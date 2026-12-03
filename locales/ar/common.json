@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "أدخل الرمز الظاهر في متصفحك",
+      "code_label": "الرمز",
+      "continue": "متابعة",
+      "cancel": "إلغاء",
+      "start_again": "البدء من جديد",
+      "wrong_code": "رمز خاطئ. {count, plural, zero {لم تتبق أي محاولة} one {تتبقى محاولة واحدة} two {تتبقى محاولتان} few {تتبقى # محاولات} many {تتبقى # محاولة} other {تتبقى # محاولة}}.",
+      "not_ready": "أكمل تسجيل الدخول في متصفحك أولاً.",
+      "failed": "تعذّر تسجيل الدخول. حاول مرة أخرى.",
+      "expired": "انتهت صلاحية عملية تسجيل الدخول هذه.",
+      "display_title": "أدخل هذا الرمز في {app}",
+      "display_warning": "أدخله فقط في {app} على هذا الجهاز. لا تعطِ هذا الرمز لأي شخص أبداً."
+    },
     "oauth_completing": "جارٍ إتمام تسجيل الدخول...",
     "oauth_error": {
       "title": "فشلت المصادقة",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "إظهار أقل",
     "folders": "المجلدات",
     "your_folders": "مجلداتك",
+    "favorites": "المفضلة",
     "create_folder": "إنشاء مجلد",
     "show_more": "المزيد",
     "show_fewer": "أقل",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "عرض القراءة",
-        "description": "يُبقي الأسطر في الرسائل بحدود 80 حرفًا، فلا تضطر عيناك إلى التنقل بعيدًا.",
+        "description": "يمنع الرسائل من التمدد على الشاشات العريضة، فلا تضطر عيناك إلى التنقل بعيدًا.",
         "full": "العرض الكامل",
+        "centered": "في المنتصف",
         "comfortable": "نحو 80 حرفًا"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "إخفاء من الشريط الجانبي",
     "move_shared_account_up": "نقل لأعلى",
     "move_shared_account_down": "نقل لأسفل",
+    "add_to_favorites": "إضافة إلى المفضلة",
+    "remove_from_favorites": "إزالة من المفضلة",
     "mute_notifications": "كتم الإشعارات",
     "unmute_notifications": "إلغاء كتم الإشعارات",
     "mute_account_notifications": "كتم إشعارات هذا الحساب",
@@ -5776,6 +5793,11 @@
     "menu": "إنشاء حدث…",
     "link_line": "البريد: {link}"
   },
+  "save_as_template": {
+    "read_failed": "تعذّرت قراءة الرسالة. حاول مرة أخرى.",
+    "images_dropped": "{count, plural, one {تعذّر تحميل صورة واحدة فتُركت.} other {تعذّر تحميل # من الصور فتُركت.}}",
+    "too_large_to_sync": "هذا القالب أكبر من 8 KB التي يحفظها الخادم لكل قالب، لذا سيبقى في هذا المتصفح فقط."
+  },
   "free_busy_share": {
     "button": "مشاركة أوقات توفري مع {group}",
     "already": "أوقات توفرك مشتركة مع {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "إيقاف المشاركة",
     "stopped_sharing": "لم يعد لدى {name} وصول إلى {item}",
     "stop_sharing_failed": "تعذّر إيقاف مشاركة {item}"
+  },
+  "saved_searches": {
+    "title": "عمليات البحث المحفوظة",
+    "save": "حفظ البحث",
+    "update": "تحديث البحث المحفوظ",
+    "name": "اسم البحث",
+    "rename": "إعادة تسمية البحث المحفوظ",
+    "rename_item": "إعادة تسمية…",
+    "delete": "حذف البحث المحفوظ",
+    "confirm_delete": "هل تريد حذف البحث المحفوظ «{name}»؟",
+    "actions": "إجراءات {name}",
+    "plugin_filter": "أزل عامل تصفية الإضافة لحفظ هذا البحث.",
+    "account_scope": "افتح مجلدًا في حساب البريد النشط لحفظ البحث."
   },
   "advanced_search": {
     "title": "بحث متقدم",
@@ -7466,6 +7501,12 @@
     "message_list": "قائمة الرسائل",
     "reading_pane": "جزء القراءة",
     "name_unread": "{name}، {count} غير مقروءة",
+    "name_count": "{name}، {count}",
+    "app_signed_out": "تم تسجيل الخروج من {name}",
+    "app_offline": "لا يوجد اتصال بـ {name}",
+    "app_unknown": "عدد {name} غير معروف",
+    "app_silent": "لا يوجد رد من {name}",
+    "app_sign_in": "تسجيل الدخول في علامة تبويب جديدة",
     "expand_folder": "توسيع {name}",
     "collapse_folder": "طي {name}",
     "resize_sidebar": "تغيير حجم الشريط الجانبي",
@@ -7529,6 +7570,7 @@
     "close": "إغلاق",
     "unread": "غير مقروء",
     "unread_count": "غير المقروءة: {count}",
+    "dismiss": "إزالة",
     "level_error": "خطأ",
     "level_warning": "تحذير"
   },

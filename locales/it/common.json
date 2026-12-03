@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Inserisci il codice mostrato nel browser",
+      "code_label": "Codice",
+      "continue": "Continua",
+      "cancel": "Annulla",
+      "start_again": "Ricomincia",
+      "wrong_code": "Codice errato. {count, plural, one {Resta # tentativo} other {Restano # tentativi}}.",
+      "not_ready": "Completa prima l'accesso nel browser.",
+      "failed": "Accesso non riuscito. Riprova.",
+      "expired": "Questo accesso è scaduto.",
+      "display_title": "Inserisci questo codice in {app}",
+      "display_warning": "Inseriscilo solo in {app} su questo dispositivo. Non dare mai questo codice a nessuno."
+    },
     "oauth_completing": "Completamento dell'accesso...",
     "oauth_error": {
       "title": "Autenticazione non riuscita",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Mostra meno",
     "folders": "Cartelle",
     "your_folders": "Le tue cartelle",
+    "favorites": "Preferiti",
     "create_folder": "Crea cartella",
     "show_more": "Altro",
     "show_fewer": "Riduci",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Larghezza di lettura",
-        "description": "Limita le righe nei messaggi a circa 80 caratteri, così gli occhi non devono spostarsi troppo.",
+        "description": "Impedisce ai messaggi di allargarsi su tutto lo schermo largo, così gli occhi non devono spostarsi troppo.",
         "full": "Larghezza intera",
+        "centered": "Centrato",
         "comfortable": "Circa 80 caratteri"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Nascondi dalla barra laterale",
     "move_shared_account_up": "Sposta su",
     "move_shared_account_down": "Sposta giù",
+    "add_to_favorites": "Aggiungi ai preferiti",
+    "remove_from_favorites": "Rimuovi dai preferiti",
     "mute_notifications": "Disattiva notifiche",
     "unmute_notifications": "Riattiva notifiche",
     "mute_account_notifications": "Disattiva notifiche per questo account",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, one {# giorno} other {# giorni}}",
     "print": "Stampa…"
   },
+  "saved_searches": {
+    "title": "Ricerche salvate",
+    "save": "Salva ricerca",
+    "update": "Aggiorna ricerca salvata",
+    "name": "Nome della ricerca",
+    "rename": "Rinomina ricerca salvata",
+    "rename_item": "Rinomina…",
+    "delete": "Elimina ricerca salvata",
+    "confirm_delete": "Eliminare la ricerca salvata «{name}»?",
+    "actions": "Azioni per {name}",
+    "plugin_filter": "Rimuovi il filtro del plugin per salvare questa ricerca.",
+    "account_scope": "Apri una cartella dell’account di posta attivo per salvare una ricerca."
+  },
   "advanced_search": {
     "title": "Ricerca avanzata",
     "from": "Da",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Crea evento…",
     "link_line": "Email: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "Impossibile leggere il messaggio. Riprova.",
+    "images_dropped": "{count, plural, one {Un'immagine non è stata caricata ed è stata omessa.} other {# immagini non sono state caricate e sono state omesse.}}",
+    "too_large_to_sync": "Questo modello supera gli 8 KB che il server conserva per modello, quindi resterà solo in questo browser."
   },
   "free_busy_share": {
     "button": "Condividi la mia disponibilità con {group}",
@@ -7466,6 +7501,12 @@
     "message_list": "Elenco messaggi",
     "reading_pane": "Riquadro di lettura",
     "name_unread": "{name}, {count} non letti",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Disconnesso da {name}",
+    "app_offline": "Nessuna connessione a {name}",
+    "app_unknown": "Conteggio di {name} sconosciuto",
+    "app_silent": "Nessuna risposta da {name}",
+    "app_sign_in": "Accedi in una nuova scheda",
     "expand_folder": "Espandi {name}",
     "collapse_folder": "Comprimi {name}",
     "resize_sidebar": "Ridimensiona la barra laterale",
@@ -7529,6 +7570,7 @@
     "close": "Chiudi",
     "unread": "Non letta",
     "unread_count": "{count} non lette",
+    "dismiss": "Ignora",
     "level_error": "Errore",
     "level_warning": "Avviso"
   },

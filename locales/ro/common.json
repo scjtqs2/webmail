@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Introdu codul din browser",
+      "code_label": "Cod",
+      "continue": "Continuă",
+      "cancel": "Anulează",
+      "start_again": "Începe din nou",
+      "wrong_code": "Cod greșit. {count, plural, one {A mai rămas # încercare} few {Au mai rămas # încercări} other {Au mai rămas # de încercări}}.",
+      "not_ready": "Termină mai întâi conectarea în browser.",
+      "failed": "Conectarea nu a reușit. Încearcă din nou.",
+      "expired": "Această conectare a expirat.",
+      "display_title": "Introdu acest cod în {app}",
+      "display_warning": "Introdu-l doar în {app} pe acest dispozitiv. Nu da niciodată acest cod nimănui."
+    },
     "oauth_completing": "Se finalizează autentificarea...",
     "oauth_error": {
       "title": "Autentificare eșuată",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Afișează mai puține",
     "folders": "Dosare",
     "your_folders": "Dosarele tale",
+    "favorites": "Favorite",
     "create_folder": "Creează dosar",
     "show_more": "Mai multe",
     "show_fewer": "Mai puține",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Lățimea de citire",
-        "description": "Limitează rândurile din mesaje la aproximativ 80 de caractere, ca privirea să nu aibă de parcurs distanțe mari.",
+        "description": "Nu lasă mesajele să se întindă pe ecranele late, ca privirea să nu aibă de parcurs distanțe mari.",
         "full": "Lățime completă",
+        "centered": "Centrată",
         "comfortable": "Aproximativ 80 de caractere"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Ascunde din bara laterală",
     "move_shared_account_up": "Mută în sus",
     "move_shared_account_down": "Mută în jos",
+    "add_to_favorites": "Adaugă la favorite",
+    "remove_from_favorites": "Elimină din favorite",
     "mute_notifications": "Dezactivează notificările",
     "unmute_notifications": "Activează notificările",
     "mute_account_notifications": "Dezactivează notificările pentru acest cont",
@@ -5776,6 +5793,11 @@
     "menu": "Creează eveniment…",
     "link_line": "E-mail: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Mesajul nu a putut fi citit. Încearcă din nou.",
+    "images_dropped": "{count, plural, one {O imagine nu a putut fi încărcată și a fost omisă.} few {# imagini nu au putut fi încărcate și au fost omise.} other {# de imagini nu au putut fi încărcate și au fost omise.}}",
+    "too_large_to_sync": "Acest șablon depășește cei 8 KB pe care serverul îi păstrează pentru fiecare șablon, așa că va rămâne doar în acest browser."
+  },
   "free_busy_share": {
     "button": "Partajează disponibilitatea mea cu {group}",
     "already": "Disponibilitatea dvs. este partajată cu {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Nu mai partaja",
     "stopped_sharing": "{name} nu mai are acces la {item}",
     "stop_sharing_failed": "Nu s-a putut opri partajarea {item}"
+  },
+  "saved_searches": {
+    "title": "Căutări salvate",
+    "save": "Salvează căutarea",
+    "update": "Actualizează căutarea salvată",
+    "name": "Numele căutării",
+    "rename": "Redenumește căutarea salvată",
+    "rename_item": "Redenumire…",
+    "delete": "Șterge căutarea salvată",
+    "confirm_delete": "Ștergi căutarea salvată „{name}”?",
+    "actions": "Acțiuni pentru {name}",
+    "plugin_filter": "Elimină filtrul extensiei pentru a salva această căutare.",
+    "account_scope": "Deschide un dosar din contul de e-mail activ pentru a salva o căutare."
   },
   "advanced_search": {
     "title": "Căutare avansată",
@@ -7466,6 +7501,12 @@
     "message_list": "Lista de mesaje",
     "reading_pane": "Panoul de citire",
     "name_unread": "{name}, {count} necitite",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Deconectat de la {name}",
+    "app_offline": "Nicio conexiune cu {name}",
+    "app_unknown": "Numărul din {name} necunoscut",
+    "app_silent": "Niciun răspuns de la {name}",
+    "app_sign_in": "Conectează-te într-o filă nouă",
     "expand_folder": "Extinde {name}",
     "collapse_folder": "Restrânge {name}",
     "resize_sidebar": "Redimensionează bara laterală",
@@ -7529,6 +7570,7 @@
     "close": "Închide",
     "unread": "Necitită",
     "unread_count": "Necitite: {count}",
+    "dismiss": "Respinge",
     "level_error": "Eroare",
     "level_warning": "Avertisment"
   },

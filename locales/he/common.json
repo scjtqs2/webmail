@@ -76,6 +76,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "הזינו את הקוד מהדפדפן",
+      "code_label": "קוד",
+      "continue": "המשך",
+      "cancel": "ביטול",
+      "start_again": "התחלה מחדש",
+      "wrong_code": "קוד שגוי. {count, plural, one {נותר ניסיון אחד} two {נותרו שני ניסיונות} other {נותרו # ניסיונות}}.",
+      "not_ready": "סיימו קודם את הכניסה בדפדפן.",
+      "failed": "הכניסה נכשלה. נסו שוב.",
+      "expired": "תוקף הכניסה הזו פג.",
+      "display_title": "הזינו את הקוד הזה ב־{app}",
+      "display_warning": "הזינו אותו רק ב־{app} במכשיר הזה. לעולם אל תמסרו את הקוד הזה לאף אחד."
+    },
     "oauth_completing": "משלים כניסה...",
     "oauth_error": {
       "title": "האימות נכשל",
@@ -207,6 +220,7 @@
     "show_fewer_tags": "הצג פחות",
     "folders": "תיקיות",
     "your_folders": "התיקיות שלך",
+    "favorites": "מועדפים",
     "create_folder": "יצירת תיקייה",
     "show_more": "עוד",
     "show_fewer": "פחות",
@@ -3486,8 +3500,9 @@
       },
       "reading_width": {
         "label": "רוחב קריאה",
-        "description": "מגביל את השורות בהודעות לכ-80 תווים, כדי שהעיניים לא יצטרכו לנוע רחוק.",
+        "description": "מונע מהודעות להתפרס על פני מסכים רחבים, כדי שהעיניים לא יצטרכו לנוע רחוק.",
         "full": "רוחב מלא",
+        "centered": "ממורכז",
         "comfortable": "כ-80 תווים"
       },
       "reading_mask": {
@@ -5583,6 +5598,19 @@
     "week_days_short": "{count, plural, one {יום אחד} two {יומיים} other {# ימים}}",
     "print": "הדפסה…"
   },
+  "saved_searches": {
+    "title": "חיפושים שמורים",
+    "save": "שמירת חיפוש",
+    "update": "עדכון חיפוש שמור",
+    "name": "שם החיפוש",
+    "rename": "שינוי שם החיפוש השמור",
+    "rename_item": "שנה שם…",
+    "delete": "מחיקת חיפוש שמור",
+    "confirm_delete": "למחוק את החיפוש השמור „{name}”?",
+    "actions": "פעולות עבור {name}",
+    "plugin_filter": "כדי לשמור את החיפוש הזה, יש להסיר את מסנן התוסף.",
+    "account_scope": "כדי לשמור חיפוש, יש לפתוח תיקייה בחשבון הדואר הפעיל."
+  },
   "advanced_search": {
     "title": "חיפוש מתקדם",
     "from": "מ",
@@ -6111,6 +6139,8 @@
     "hide_shared_account": "הסתרה מסרגל הצד",
     "move_shared_account_up": "הזזה למעלה",
     "move_shared_account_down": "הזזה למטה",
+    "add_to_favorites": "הוספה למועדפים",
+    "remove_from_favorites": "הסרה מהמועדפים",
     "mute_notifications": "השתקת התראות",
     "unmute_notifications": "ביטול השתקת התראות",
     "mute_account_notifications": "השתקת התראות לחשבון זה",
@@ -6232,6 +6262,11 @@
   "event_from_mail": {
     "menu": "יצירת אירוע…",
     "link_line": "דוא״ל: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "לא ניתן היה לקרוא את ההודעה. נסו שוב.",
+    "images_dropped": "{count, plural, one {תמונה אחת לא נטענה והושמטה.} other {# תמונות לא נטענו והושמטו.}}",
+    "too_large_to_sync": "התבנית גדולה מ־8 KB שהשרת שומר לכל תבנית, ולכן היא תישאר רק בדפדפן הזה."
   },
   "free_busy_share": {
     "button": "שתף את הזמינות שלי עם {group}",
@@ -7467,6 +7502,12 @@
     "message_list": "רשימת הודעות",
     "reading_pane": "חלונית קריאה",
     "name_unread": "{name}, {count} שלא נקראו",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "התנתקת מ-{name}",
+    "app_offline": "אין חיבור ל-{name}",
+    "app_unknown": "הספירה של {name} אינה ידועה",
+    "app_silent": "אין תשובה מ-{name}",
+    "app_sign_in": "התחברות בכרטיסייה חדשה",
     "expand_folder": "הרחב את {name}",
     "collapse_folder": "כווץ את {name}",
     "resize_sidebar": "שינוי גודל סרגל הצד",
@@ -7530,6 +7571,7 @@
     "close": "סגירה",
     "unread": "לא נקרא",
     "unread_count": "לא נקראו: {count}",
+    "dismiss": "התעלם",
     "level_error": "שגיאה",
     "level_warning": "אזהרה"
   },

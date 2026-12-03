@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Wpisz kod z przeglądarki",
+      "code_label": "Kod",
+      "continue": "Dalej",
+      "cancel": "Anuluj",
+      "start_again": "Zacznij od nowa",
+      "wrong_code": "Nieprawidłowy kod. {count, plural, one {Została # próba} few {Zostały # próby} many {Zostało # prób} other {Zostało # próby}}.",
+      "not_ready": "Najpierw dokończ logowanie w przeglądarce.",
+      "failed": "Nie udało się zalogować. Spróbuj ponownie.",
+      "expired": "To logowanie wygasło.",
+      "display_title": "Wpisz ten kod w {app}",
+      "display_warning": "Wpisz go tylko w {app} na tym urządzeniu. Nigdy nikomu nie podawaj tego kodu."
+    },
     "oauth_completing": "Kończenie logowania...",
     "oauth_error": {
       "title": "Uwierzytelnianie nie powiodło się",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Pokaż mniej",
     "folders": "Foldery",
     "your_folders": "Twoje foldery",
+    "favorites": "Ulubione",
     "create_folder": "Utwórz folder",
     "show_more": "Więcej",
     "show_fewer": "Mniej",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Szerokość czytania",
-        "description": "Utrzymuje wiersze w wiadomościach na poziomie około 80 znaków, żeby wzrok nie musiał wędrować tak daleko.",
+        "description": "Nie pozwala wiadomościom rozciągać się na szerokich ekranach, żeby wzrok nie musiał wędrować tak daleko.",
         "full": "Pełna szerokość",
+        "centered": "Wyśrodkowana",
         "comfortable": "Około 80 znaków"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Ukryj na pasku bocznym",
     "move_shared_account_up": "Przenieś w górę",
     "move_shared_account_down": "Przenieś w dół",
+    "add_to_favorites": "Dodaj do ulubionych",
+    "remove_from_favorites": "Usuń z ulubionych",
     "mute_notifications": "Wycisz powiadomienia",
     "unmute_notifications": "Włącz powiadomienia",
     "mute_account_notifications": "Wycisz powiadomienia tego konta",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
     "print": "Drukuj…"
   },
+  "saved_searches": {
+    "title": "Zapisane wyszukiwania",
+    "save": "Zapisz wyszukiwanie",
+    "update": "Zaktualizuj zapisane wyszukiwanie",
+    "name": "Nazwa wyszukiwania",
+    "rename": "Zmień nazwę zapisanego wyszukiwania",
+    "rename_item": "Zmień nazwę…",
+    "delete": "Usuń zapisane wyszukiwanie",
+    "confirm_delete": "Usunąć zapisane wyszukiwanie „{name}”?",
+    "actions": "Działania dla {name}",
+    "plugin_filter": "Usuń filtr wtyczki, aby zapisać to wyszukiwanie.",
+    "account_scope": "Otwórz folder na aktywnym koncie pocztowym, aby zapisać wyszukiwanie."
+  },
   "advanced_search": {
     "title": "Wyszukiwanie zaawansowane",
     "from": "Od",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Utwórz wydarzenie…",
     "link_line": "E-mail: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "Nie udało się odczytać wiadomości. Spróbuj ponownie.",
+    "images_dropped": "{count, plural, one {Nie udało się wczytać jednego obrazu i został pominięty.} few {Nie udało się wczytać # obrazów i zostały pominięte.} other {Nie udało się wczytać # obrazów i zostały pominięte.}}",
+    "too_large_to_sync": "Ten szablon przekracza 8 KB, które serwer przechowuje na szablon, więc zostanie tylko w tej przeglądarce."
   },
   "free_busy_share": {
     "button": "Udostępnij moją dostępność grupie {group}",
@@ -7466,6 +7501,12 @@
     "message_list": "Lista wiadomości",
     "reading_pane": "Okienko odczytu",
     "name_unread": "{name}, Nieprzeczytane: {count}",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Wylogowano z {name}",
+    "app_offline": "Brak połączenia z {name}",
+    "app_unknown": "Liczba z {name} nieznana",
+    "app_silent": "Brak odpowiedzi z {name}",
+    "app_sign_in": "Zaloguj się w nowej karcie",
     "expand_folder": "Rozwiń {name}",
     "collapse_folder": "Zwiń {name}",
     "resize_sidebar": "Zmień rozmiar paska bocznego",
@@ -7529,6 +7570,7 @@
     "close": "Zamknij",
     "unread": "Nieprzeczytane",
     "unread_count": "Nieprzeczytane: {count}",
+    "dismiss": "Odrzuć",
     "level_error": "Błąd",
     "level_warning": "Ostrzeżenie"
   },

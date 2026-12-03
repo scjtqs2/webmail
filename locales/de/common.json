@@ -79,6 +79,19 @@
       "confirm": "An die App übergeben",
       "cancel": "Im Webmail bleiben"
     },
+    "web_app": {
+      "entry_title": "Code aus dem Browser eingeben",
+      "code_label": "Code",
+      "continue": "Weiter",
+      "cancel": "Abbrechen",
+      "start_again": "Neu beginnen",
+      "wrong_code": "Falscher Code. {count, plural, one {Noch # Versuch} other {Noch # Versuche}}.",
+      "not_ready": "Schließen Sie zuerst die Anmeldung im Browser ab.",
+      "failed": "Anmeldung fehlgeschlagen. Versuchen Sie es erneut.",
+      "expired": "Diese Anmeldung ist abgelaufen.",
+      "display_title": "Geben Sie diesen Code in {app} ein",
+      "display_warning": "Geben Sie ihn nur in {app} auf diesem Gerät ein. Geben Sie diesen Code nie an andere weiter."
+    },
     "oauth_completing": "Anmeldung wird abgeschlossen...",
     "oauth_error": {
       "title": "Authentifizierung fehlgeschlagen",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Weniger anzeigen",
     "folders": "Ordner",
     "your_folders": "Eigene Ordner",
+    "favorites": "Favoriten",
     "create_folder": "Ordner erstellen",
     "show_more": "Mehr",
     "show_fewer": "Weniger",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Lesebreite",
-        "description": "Begrenzt Zeilen in Nachrichten auf etwa 80 Zeichen, damit die Augen keine weiten Wege gehen müssen.",
+        "description": "Verhindert, dass Nachrichten sich über breite Bildschirme ziehen, damit die Augen keine weiten Wege gehen müssen.",
         "full": "Volle Breite",
+        "centered": "Zentriert",
         "comfortable": "Etwa 80 Zeichen"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "In Seitenleiste ausblenden",
     "move_shared_account_up": "Nach oben verschieben",
     "move_shared_account_down": "Nach unten verschieben",
+    "add_to_favorites": "Zu Favoriten hinzufügen",
+    "remove_from_favorites": "Aus Favoriten entfernen",
     "mute_notifications": "Benachrichtigungen stummschalten",
     "unmute_notifications": "Benachrichtigungen einschalten",
     "mute_account_notifications": "Benachrichtigungen für dieses Konto stummschalten",
@@ -4224,9 +4241,9 @@
     "toast_error_empty_all": "Papierkorb konnte nicht geleert werden",
     "delete_confirm_title": "Ordner löschen",
     "delete_confirm_message": "Den Ordner \"{name}\" dauerhaft löschen? Dies kann nicht rückgängig gemacht werden.",
-    "prompt_new_subfolder": "Gib einen Namen für den neuen Unterordner ein.",
-    "prompt_new_folder": "Gib einen Namen für den neuen Ordner ein.",
-    "prompt_rename": "Gib einen neuen Namen für diesen Ordner ein.",
+    "prompt_new_subfolder": "Geben Sie einen Namen für den neuen Unterordner ein.",
+    "prompt_new_folder": "Geben Sie einen Namen für den neuen Ordner ein.",
+    "prompt_rename": "Geben Sie einen neuen Namen für diesen Ordner ein.",
     "placeholder_folder_name": "Ordnername",
     "create": "Erstellen",
     "rename_confirm": "Umbenennen",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, one {# Tag} other {# Tage}}",
     "print": "Drucken…"
   },
+  "saved_searches": {
+    "title": "Gespeicherte Suchen",
+    "save": "Suche speichern",
+    "update": "Gespeicherte Suche aktualisieren",
+    "name": "Name der Suche",
+    "rename": "Gespeicherte Suche umbenennen",
+    "rename_item": "Umbenennen…",
+    "delete": "Gespeicherte Suche löschen",
+    "confirm_delete": "Die gespeicherte Suche „{name}“ löschen?",
+    "actions": "Aktionen für {name}",
+    "plugin_filter": "Entfernen Sie den Plugin-Filter, um diese Suche zu speichern.",
+    "account_scope": "Öffnen Sie einen Ordner im aktiven E-Mail-Konto, um eine Suche zu speichern."
+  },
   "advanced_search": {
     "title": "Erweiterte Suche",
     "from": "Von",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Termin erstellen…",
     "link_line": "E-Mail: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "Die Nachricht konnte nicht gelesen werden. Versuchen Sie es erneut.",
+    "images_dropped": "{count, plural, one {Ein Bild konnte nicht geladen werden und wurde weggelassen.} other {# Bilder konnten nicht geladen werden und wurden weggelassen.}}",
+    "too_large_to_sync": "Diese Vorlage ist größer als die 8 KB, die der Server pro Vorlage speichert, und bleibt daher nur in diesem Browser."
   },
   "free_busy_share": {
     "button": "Meine Frei/Gebucht-Zeiten für {group} freigeben",
@@ -7466,6 +7501,12 @@
     "message_list": "Nachrichtenliste",
     "reading_pane": "Lesebereich",
     "name_unread": "{name}, {count} ungelesen",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Bei {name} abgemeldet",
+    "app_offline": "Keine Verbindung zu {name}",
+    "app_unknown": "Anzahl von {name} unbekannt",
+    "app_silent": "Keine Antwort von {name}",
+    "app_sign_in": "In neuem Tab anmelden",
     "expand_folder": "{name} aufklappen",
     "collapse_folder": "{name} zuklappen",
     "resize_sidebar": "Größe der Seitenleiste ändern",
@@ -7529,6 +7570,7 @@
     "close": "Schließen",
     "unread": "Ungelesen",
     "unread_count": "{count} ungelesen",
+    "dismiss": "Ausblenden",
     "level_error": "Fehler",
     "level_warning": "Warnung"
   },

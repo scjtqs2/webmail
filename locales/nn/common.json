@@ -79,6 +79,19 @@
       "confirm": "Overlever til appen",
       "cancel": "Ver i nettposten"
     },
+    "web_app": {
+      "entry_title": "Skriv inn koden frå nettlesaren",
+      "code_label": "Kode",
+      "continue": "Hald fram",
+      "cancel": "Avbryt",
+      "start_again": "Start på nytt",
+      "wrong_code": "Feil kode. {count, plural, one {# forsøk} other {# forsøk}} att.",
+      "not_ready": "Fullfør innlogginga i nettlesaren først.",
+      "failed": "Kunne ikkje logge inn. Prøv igjen.",
+      "expired": "Denne innlogginga har gått ut.",
+      "display_title": "Skriv inn denne koden i {app}",
+      "display_warning": "Skriv han berre inn i {app} på denne eininga. Gje aldri denne koden til nokon."
+    },
     "oauth_completing": "Fullfører innlogging...",
     "oauth_error": {
       "title": "Autentiseringa mislukkast",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Vis færre",
     "folders": "Mapper",
     "your_folders": "Mappene dine",
+    "favorites": "Favorittar",
     "create_folder": "Opprett mappe",
     "show_more": "Meir",
     "show_fewer": "Mindre",
@@ -3549,8 +3563,9 @@
       },
       "reading_width": {
         "label": "Lesebreidd",
-        "description": "Held linjene i meldingar til om lag 80 teikn, slik at augo ikkje treng å flytte seg så langt.",
+        "description": "Hindrar at meldingar strekkjer seg over breie skjermar, slik at augo ikkje treng å flytte seg så langt.",
         "full": "Full breidd",
+        "centered": "Midtstilt",
         "comfortable": "Om lag 80 teikn"
       },
       "reading_mask": {
@@ -4216,6 +4231,8 @@
     "hide_shared_account": "Gøym frå sidefeltet",
     "move_shared_account_up": "Flytt opp",
     "move_shared_account_down": "Flytt ned",
+    "add_to_favorites": "Legg til i favorittar",
+    "remove_from_favorites": "Fjern frå favorittar",
     "mute_notifications": "Demp varsel",
     "unmute_notifications": "Slå på varsel igjen",
     "mute_account_notifications": "Demp varsel for denne kontoen",
@@ -5784,6 +5801,11 @@
     "menu": "Opprett hending…",
     "link_line": "E-post: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Klarte ikkje lese meldinga. Prøv igjen.",
+    "images_dropped": "{count, plural, one {Eitt bilete kunne ikkje lastast inn og vart utelate.} other {# bilete kunne ikkje lastast inn og vart utelatne.}}",
+    "too_large_to_sync": "Malen er større enn dei 8 KB tenaren held per mal, så han blir berre liggjande i denne nettlesaren."
+  },
   "free_busy_share": {
     "button": "Del ledig/oppteken for meg med {group}",
     "already": "Ledig/oppteken for deg er delt med {group}",
@@ -6043,6 +6065,19 @@
     "stop_sharing_confirm": "Slutt å dela",
     "stopped_sharing": "{name} har ikkje lenger tilgang til {item}",
     "stop_sharing_failed": "Kunne ikkje slutta å dela {item}"
+  },
+  "saved_searches": {
+    "title": "Lagra søk",
+    "save": "Lagre søk",
+    "update": "Oppdater lagra søk",
+    "name": "Namn på søket",
+    "rename": "Gje lagra søk nytt namn",
+    "rename_item": "Gi nytt namn …",
+    "delete": "Slett lagra søk",
+    "confirm_delete": "Vil du slette det lagra søket «{name}»?",
+    "actions": "Handlingar for {name}",
+    "plugin_filter": "Fjern filteret frå programtillegget for å lagre dette søket.",
+    "account_scope": "Opne ei mappe i den aktive e-postkontoen for å lagre eit søk."
   },
   "advanced_search": {
     "title": "Avansert søk",
@@ -7474,6 +7509,12 @@
     "message_list": "Meldingsoversyn",
     "reading_pane": "Leseramme",
     "name_unread": "{name}, {count} ulese",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logga ut av {name}",
+    "app_offline": "Inga tilkopling til {name}",
+    "app_unknown": "Talet frå {name} er ukjent",
+    "app_silent": "Ikkje svar frå {name}",
+    "app_sign_in": "Logg inn i ei ny fane",
     "expand_folder": "Utvid {name}",
     "collapse_folder": "Kollaps {name}",
     "resize_sidebar": "Endre storleik på sidefeltet",
@@ -7537,6 +7578,7 @@
     "close": "Lukk",
     "unread": "Ulesne",
     "unread_count": "{count} ulesne",
+    "dismiss": "Avvis",
     "level_error": "Feil",
     "level_warning": "Vilkår"
   },

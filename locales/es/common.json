@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Introduce el código del navegador",
+      "code_label": "Código",
+      "continue": "Continuar",
+      "cancel": "Cancelar",
+      "start_again": "Empezar de nuevo",
+      "wrong_code": "Código incorrecto. {count, plural, one {Queda # intento} other {Quedan # intentos}}.",
+      "not_ready": "Primero termina de iniciar sesión en el navegador.",
+      "failed": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+      "expired": "Este inicio de sesión ha caducado.",
+      "display_title": "Introduce este código en {app}",
+      "display_warning": "Introdúcelo solo en {app} en este dispositivo. No le des nunca este código a nadie."
+    },
     "oauth_completing": "Completando inicio de sesión...",
     "oauth_error": {
       "title": "Error de autenticación",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Mostrar menos",
     "folders": "Carpetas",
     "your_folders": "Tus carpetas",
+    "favorites": "Favoritos",
     "create_folder": "Crear carpeta",
     "show_more": "Más",
     "show_fewer": "Menos",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Ancho de lectura",
-        "description": "Limita las líneas de los mensajes a unos 80 caracteres para que los ojos no tengan que recorrer tanto.",
+        "description": "Evita que los mensajes se extiendan por toda la pantalla ancha para que los ojos no tengan que recorrer tanto.",
         "full": "Ancho completo",
+        "centered": "Centrado",
         "comfortable": "Unos 80 caracteres"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Ocultar de la barra lateral",
     "move_shared_account_up": "Subir",
     "move_shared_account_down": "Bajar",
+    "add_to_favorites": "Añadir a favoritos",
+    "remove_from_favorites": "Quitar de favoritos",
     "mute_notifications": "Silenciar notificaciones",
     "unmute_notifications": "Activar notificaciones",
     "mute_account_notifications": "Silenciar notificaciones de esta cuenta",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, one {# día} other {# días}}",
     "print": "Imprimir…"
   },
+  "saved_searches": {
+    "title": "Búsquedas guardadas",
+    "save": "Guardar búsqueda",
+    "update": "Actualizar búsqueda guardada",
+    "name": "Nombre de la búsqueda",
+    "rename": "Cambiar el nombre de la búsqueda guardada",
+    "rename_item": "Renombrar…",
+    "delete": "Eliminar búsqueda guardada",
+    "confirm_delete": "¿Eliminar la búsqueda guardada «{name}»?",
+    "actions": "Acciones para {name}",
+    "plugin_filter": "Quita el filtro del complemento para guardar esta búsqueda.",
+    "account_scope": "Abre una carpeta de la cuenta de correo activa para guardar una búsqueda."
+  },
   "advanced_search": {
     "title": "Búsqueda avanzada",
     "from": "De",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Crear evento…",
     "link_line": "Correo: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "No se pudo leer el mensaje. Vuelve a intentarlo.",
+    "images_dropped": "{count, plural, one {No se pudo cargar una imagen y se ha omitido.} other {No se pudieron cargar # imágenes y se han omitido.}}",
+    "too_large_to_sync": "Esta plantilla supera los 8 KB que el servidor guarda por plantilla, así que solo se quedará en este navegador."
   },
   "free_busy_share": {
     "button": "Compartir mi disponibilidad con {group}",
@@ -7466,6 +7501,12 @@
     "message_list": "Lista de mensajes",
     "reading_pane": "Panel de lectura",
     "name_unread": "{name}, {count} sin leer",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Sesión cerrada en {name}",
+    "app_offline": "Sin conexión con {name}",
+    "app_unknown": "Recuento de {name} desconocido",
+    "app_silent": "Sin respuesta de {name}",
+    "app_sign_in": "Iniciar sesión en una pestaña nueva",
     "expand_folder": "Expandir {name}",
     "collapse_folder": "Contraer {name}",
     "resize_sidebar": "Cambiar el tamaño de la barra lateral",
@@ -7529,6 +7570,7 @@
     "close": "Cerrar",
     "unread": "Sin leer",
     "unread_count": "{count} sin leer",
+    "dismiss": "Descartar",
     "level_error": "Error",
     "level_warning": "Advertencia"
   },

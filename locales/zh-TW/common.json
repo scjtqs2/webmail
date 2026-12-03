@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "輸入瀏覽器中顯示的代碼",
+      "code_label": "代碼",
+      "continue": "繼續",
+      "cancel": "取消",
+      "start_again": "重新開始",
+      "wrong_code": "代碼錯誤。還剩 {count, plural, other {# 次}}機會。",
+      "not_ready": "請先在瀏覽器中完成登入。",
+      "failed": "無法登入。請再試一次。",
+      "expired": "此次登入已過期。",
+      "display_title": "在 {app} 中輸入此代碼",
+      "display_warning": "只在此裝置上的 {app} 中輸入。切勿將此代碼告訴任何人。"
+    },
     "oauth_completing": "正在完成登入…",
     "oauth_error": {
       "title": "驗證失敗",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "顯示較少",
     "folders": "信件匣",
     "your_folders": "我的資料夾",
+    "favorites": "我的最愛",
     "create_folder": "建立資料夾",
     "show_more": "更多",
     "show_fewer": "收合",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "閱讀寬度",
-        "description": "將郵件中的每行限制在約 80 個字元，減少眼睛移動的距離。",
+        "description": "避免郵件在寬螢幕上鋪得太開，減少眼睛移動的距離。",
         "full": "全寬",
+        "centered": "置中",
         "comfortable": "約 80 個字元"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "從側邊欄隱藏",
     "move_shared_account_up": "上移",
     "move_shared_account_down": "下移",
+    "add_to_favorites": "加入我的最愛",
+    "remove_from_favorites": "從我的最愛中移除",
     "mute_notifications": "靜音通知",
     "unmute_notifications": "取消靜音通知",
     "mute_account_notifications": "靜音此帳號的通知",
@@ -5776,6 +5793,11 @@
     "menu": "建立活動…",
     "link_line": "郵件：{link}"
   },
+  "save_as_template": {
+    "read_failed": "無法讀取郵件。請再試一次。",
+    "images_dropped": "{count, plural, other {有 # 張圖片無法載入，已略過。}}",
+    "too_large_to_sync": "此範本超過伺服器為每個範本保存的 8 KB 上限，因此只會保留在此瀏覽器中。"
+  },
   "free_busy_share": {
     "button": "與 {group} 共用我的忙碌/空閒時間",
     "already": "你的忙碌/空閒時間已與 {group} 共用",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "停止共用",
     "stopped_sharing": "{name} 已無法存取 {item}",
     "stop_sharing_failed": "無法停止共用 {item}"
+  },
+  "saved_searches": {
+    "title": "已儲存的搜尋",
+    "save": "儲存搜尋",
+    "update": "更新已儲存的搜尋",
+    "name": "搜尋名稱",
+    "rename": "重新命名已儲存的搜尋",
+    "rename_item": "重新命名…",
+    "delete": "刪除已儲存的搜尋",
+    "confirm_delete": "要刪除已儲存的搜尋「{name}」嗎？",
+    "actions": "「{name}」的操作",
+    "plugin_filter": "移除外掛程式的篩選條件，即可儲存這項搜尋。",
+    "account_scope": "在目前的郵件帳號中開啟資料夾，即可儲存搜尋。"
   },
   "advanced_search": {
     "title": "進階搜尋",
@@ -7466,6 +7501,12 @@
     "message_list": "郵件清單",
     "reading_pane": "閱讀窗格",
     "name_unread": "{name}，{count} 封未讀",
+    "name_count": "{name}，{count}",
+    "app_signed_out": "已登出 {name}",
+    "app_offline": "無法連線至 {name}",
+    "app_unknown": "{name} 的數量不明",
+    "app_silent": "{name} 沒有回應",
+    "app_sign_in": "在新分頁中登入",
     "expand_folder": "展開 {name}",
     "collapse_folder": "收合 {name}",
     "resize_sidebar": "調整側邊欄大小",
@@ -7529,6 +7570,7 @@
     "close": "關閉",
     "unread": "未讀",
     "unread_count": "{count} 則未讀",
+    "dismiss": "忽略",
     "level_error": "錯誤",
     "level_warning": "警告"
   },

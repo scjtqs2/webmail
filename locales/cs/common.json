@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Zadejte kód z prohlížeče",
+      "code_label": "Kód",
+      "continue": "Pokračovat",
+      "cancel": "Zrušit",
+      "start_again": "Začít znovu",
+      "wrong_code": "Špatný kód. {count, plural, one {Zbývá # pokus} few {Zbývají # pokusy} many {Zbývá # pokusu} other {Zbývá # pokusů}}.",
+      "not_ready": "Nejdřív dokončete přihlášení v prohlížeči.",
+      "failed": "Přihlášení se nezdařilo. Zkuste to znovu.",
+      "expired": "Platnost tohoto přihlášení vypršela.",
+      "display_title": "Zadejte tento kód v aplikaci {app}",
+      "display_warning": "Zadejte ho jen v aplikaci {app} na tomto zařízení. Tento kód nikdy nikomu nedávejte."
+    },
     "oauth_completing": "Dokončování přihlášení...",
     "oauth_error": {
       "title": "Ověření selhalo",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Zobrazit méně",
     "folders": "Složky",
     "your_folders": "Vaše složky",
+    "favorites": "Oblíbené",
     "create_folder": "Vytvořit složku",
     "show_more": "Více",
     "show_fewer": "Méně",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Šířka čtení",
-        "description": "Omezí řádky ve zprávách na zhruba 80 znaků, aby oči nemusely tolik cestovat.",
+        "description": "Nenechá zprávy roztáhnout se přes širokou obrazovku, aby oči nemusely tolik cestovat.",
         "full": "Plná šířka",
+        "centered": "Na střed",
         "comfortable": "Zhruba 80 znaků"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Skrýt z postranního panelu",
     "move_shared_account_up": "Posunout nahoru",
     "move_shared_account_down": "Posunout dolů",
+    "add_to_favorites": "Přidat do oblíbených",
+    "remove_from_favorites": "Odebrat z oblíbených",
     "mute_notifications": "Ztlumit oznámení",
     "unmute_notifications": "Zapnout oznámení",
     "mute_account_notifications": "Ztlumit oznámení tohoto účtu",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, one {# den} few {# dny} many {# dne} other {# dní}}",
     "print": "Tisk…"
   },
+  "saved_searches": {
+    "title": "Uložená hledání",
+    "save": "Uložit hledání",
+    "update": "Aktualizovat uložené hledání",
+    "name": "Název hledání",
+    "rename": "Přejmenovat uložené hledání",
+    "rename_item": "Přejmenovat…",
+    "delete": "Smazat uložené hledání",
+    "confirm_delete": "Smazat uložené hledání „{name}“?",
+    "actions": "Akce pro {name}",
+    "plugin_filter": "Chcete-li toto hledání uložit, odeberte filtr doplňku.",
+    "account_scope": "Chcete-li uložit hledání, otevřete složku v aktivním poštovním účtu."
+  },
   "advanced_search": {
     "title": "Pokročilé hledání",
     "from": "Od",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Vytvořit událost…",
     "link_line": "E-mail: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "Zprávu se nepodařilo přečíst. Zkuste to znovu.",
+    "images_dropped": "{count, plural, one {Jeden obrázek se nepodařilo načíst a byl vynechán.} few {# obrázky se nepodařilo načíst a byly vynechány.} other {# obrázků se nepodařilo načíst a byly vynechány.}}",
+    "too_large_to_sync": "Tato šablona je větší než 8 KB, které server ukládá na jednu šablonu, takže zůstane jen v tomto prohlížeči."
   },
   "free_busy_share": {
     "button": "Sdílet můj volný čas se skupinou {group}",
@@ -7466,6 +7501,12 @@
     "message_list": "Seznam zpráv",
     "reading_pane": "Podokno čtení",
     "name_unread": "{name}, Nepřečteno: {count}",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Odhlášeno z {name}",
+    "app_offline": "Žádné spojení s {name}",
+    "app_unknown": "Počet z {name} neznámý",
+    "app_silent": "Žádná odpověď od {name}",
+    "app_sign_in": "Přihlásit se na nové kartě",
     "expand_folder": "Rozbalit {name}",
     "collapse_folder": "Sbalit {name}",
     "resize_sidebar": "Změnit velikost postranního panelu",
@@ -7529,6 +7570,7 @@
     "close": "Zavřít",
     "unread": "Nepřečtené",
     "unread_count": "Nepřečtené: {count}",
+    "dismiss": "Skrýt",
     "level_error": "Chyba",
     "level_warning": "Upozornění"
   },

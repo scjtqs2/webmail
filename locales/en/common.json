@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Enter the code from your browser",
+      "code_label": "Code",
+      "continue": "Continue",
+      "cancel": "Cancel",
+      "start_again": "Start again",
+      "wrong_code": "Wrong code. {count, plural, one {# try} other {# tries}} left.",
+      "not_ready": "Finish signing in in your browser first.",
+      "failed": "Couldn't sign in. Try again.",
+      "expired": "This sign-in has expired.",
+      "display_title": "Enter this code in {app}",
+      "display_warning": "Only enter it in {app} on this device. Never give this code to anyone."
+    },
     "oauth_completing": "Completing sign in...",
     "oauth_error": {
       "title": "Authentication Failed",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Show less",
     "folders": "Folders",
     "your_folders": "Your folders",
+    "favorites": "Favourites",
     "create_folder": "Create folder",
     "show_more": "More",
     "show_fewer": "Less",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Reading width",
-        "description": "Keeps lines in messages to about 80 characters, so your eyes don't have to travel as far.",
+        "description": "Keeps messages from stretching across wide screens, so your eyes don't have to travel as far.",
         "full": "Full width",
+        "centered": "Centered",
         "comfortable": "About 80 characters"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Hide from sidebar",
     "move_shared_account_up": "Move up",
     "move_shared_account_down": "Move down",
+    "add_to_favorites": "Add to Favourites",
+    "remove_from_favorites": "Remove from Favourites",
     "mute_notifications": "Mute notifications",
     "unmute_notifications": "Unmute notifications",
     "mute_account_notifications": "Mute notifications for this account",
@@ -5776,6 +5793,11 @@
     "menu": "Create event…",
     "link_line": "Email: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Couldn't read the message. Try again.",
+    "images_dropped": "{count, plural, one {One image couldn't be loaded and was left out.} other {# images couldn't be loaded and were left out.}}",
+    "too_large_to_sync": "This template is larger than the 8 KB the server keeps per template, so it will stay in this browser only."
+  },
   "free_busy_share": {
     "button": "Share my free/busy with {group}",
     "already": "Your free/busy is shared with {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Stop sharing",
     "stopped_sharing": "{name} no longer has access to {item}",
     "stop_sharing_failed": "Couldn't stop sharing {item}"
+  },
+  "saved_searches": {
+    "title": "Saved searches",
+    "save": "Save search",
+    "update": "Update saved search",
+    "name": "Search name",
+    "rename": "Rename saved search",
+    "rename_item": "Rename…",
+    "delete": "Delete saved search",
+    "confirm_delete": "Delete the saved search “{name}”?",
+    "actions": "Actions for {name}",
+    "plugin_filter": "Remove the plugin filter to save this search.",
+    "account_scope": "Open a folder in the active mail account to save a search."
   },
   "advanced_search": {
     "title": "Advanced Search",
@@ -7466,6 +7501,12 @@
     "message_list": "Message list",
     "reading_pane": "Reading pane",
     "name_unread": "{name}, {count} unread",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Signed out of {name}",
+    "app_offline": "No connection to {name}",
+    "app_unknown": "{name}'s count is unknown",
+    "app_silent": "No answer from {name}",
+    "app_sign_in": "Sign in in a new tab",
     "expand_folder": "Expand {name}",
     "collapse_folder": "Collapse {name}",
     "resize_sidebar": "Resize sidebar",
@@ -7529,6 +7570,7 @@
     "close": "Close",
     "unread": "Unread",
     "unread_count": "{count} unread",
+    "dismiss": "Dismiss",
     "level_error": "Error",
     "level_warning": "Warning"
   },

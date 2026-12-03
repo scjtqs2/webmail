@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Indtast koden fra din browser",
+      "code_label": "Kode",
+      "continue": "Fortsæt",
+      "cancel": "Annuller",
+      "start_again": "Start forfra",
+      "wrong_code": "Forkert kode. {count, plural, one {# forsøg} other {# forsøg}} tilbage.",
+      "not_ready": "Gør først login færdigt i din browser.",
+      "failed": "Kunne ikke logge ind. Prøv igen.",
+      "expired": "Dette login er udløbet.",
+      "display_title": "Indtast denne kode i {app}",
+      "display_warning": "Indtast den kun i {app} på denne enhed. Giv aldrig koden til andre."
+    },
     "oauth_completing": "Fuldfører login...",
     "oauth_error": {
       "title": "Godkendelse mislykkedes",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Vis færre",
     "folders": "Mapper",
     "your_folders": "Dine mapper",
+    "favorites": "Favoritter",
     "create_folder": "Opret mappe",
     "show_more": "Mere",
     "show_fewer": "Mindre",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Læsebredde",
-        "description": "Holder linjerne i beskeder på omkring 80 tegn, så dine øjne ikke skal flytte sig så langt.",
+        "description": "Forhindrer beskeder i at strække sig hen over brede skærme, så dine øjne ikke skal flytte sig så langt.",
         "full": "Fuld bredde",
+        "centered": "Centreret",
         "comfortable": "Omkring 80 tegn"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Skjul i sidepanelet",
     "move_shared_account_up": "Flyt op",
     "move_shared_account_down": "Flyt ned",
+    "add_to_favorites": "Føj til favoritter",
+    "remove_from_favorites": "Fjern fra favoritter",
     "mute_notifications": "Slå notifikationer fra",
     "unmute_notifications": "Slå notifikationer til",
     "mute_account_notifications": "Slå notifikationer fra for denne konto",
@@ -5776,6 +5793,11 @@
     "menu": "Opret begivenhed…",
     "link_line": "E-mail: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Meddelelsen kunne ikke læses. Prøv igen.",
+    "images_dropped": "{count, plural, one {Ét billede kunne ikke indlæses og blev udeladt.} other {# billeder kunne ikke indlæses og blev udeladt.}}",
+    "too_large_to_sync": "Skabelonen er større end de 8 KB, serveren gemmer pr. skabelon, så den bliver kun i denne browser."
+  },
   "free_busy_share": {
     "button": "Del min ledig/optaget med {group}",
     "already": "Din ledig/optaget er delt med {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Stop deling",
     "stopped_sharing": "{name} har ikke længere adgang til {item}",
     "stop_sharing_failed": "Kunne ikke stoppe deling af {item}"
+  },
+  "saved_searches": {
+    "title": "Gemte søgninger",
+    "save": "Gem søgning",
+    "update": "Opdater gemt søgning",
+    "name": "Søgningens navn",
+    "rename": "Omdøb gemt søgning",
+    "rename_item": "Omdøb…",
+    "delete": "Slet gemt søgning",
+    "confirm_delete": "Vil du slette den gemte søgning »{name}«?",
+    "actions": "Handlinger for {name}",
+    "plugin_filter": "Fjern pluginfilteret for at gemme denne søgning.",
+    "account_scope": "Åbn en mappe i den aktive mailkonto for at gemme en søgning."
   },
   "advanced_search": {
     "title": "Avanceret søgning",
@@ -7466,6 +7501,12 @@
     "message_list": "Beskedliste",
     "reading_pane": "Læserude",
     "name_unread": "{name}, {count} ulæste",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logget ud af {name}",
+    "app_offline": "Ingen forbindelse til {name}",
+    "app_unknown": "Antal fra {name} ukendt",
+    "app_silent": "Intet svar fra {name}",
+    "app_sign_in": "Log ind i en ny fane",
     "expand_folder": "Udvid {name}",
     "collapse_folder": "Skjul {name}",
     "resize_sidebar": "Tilpas størrelsen på sidepanelet",
@@ -7529,6 +7570,7 @@
     "close": "Luk",
     "unread": "Ulæst",
     "unread_count": "{count} ulæste",
+    "dismiss": "Afvis",
     "level_error": "Fejl",
     "level_warning": "Advarsel"
   },

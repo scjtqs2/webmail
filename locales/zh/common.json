@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "输入浏览器中显示的代码",
+      "code_label": "代码",
+      "continue": "继续",
+      "cancel": "取消",
+      "start_again": "重新开始",
+      "wrong_code": "代码错误。还剩 {count, plural, other {# 次}}机会。",
+      "not_ready": "请先在浏览器中完成登录。",
+      "failed": "无法登录。请重试。",
+      "expired": "此次登录已过期。",
+      "display_title": "在 {app} 中输入此代码",
+      "display_warning": "只在此设备上的 {app} 中输入。切勿将此代码告诉任何人。"
+    },
     "oauth_completing": "正在完成登录…",
     "oauth_error": {
       "title": "认证失败",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "收起",
     "folders": "文件夹",
     "your_folders": "我的文件夹",
+    "favorites": "收藏夹",
     "create_folder": "新建文件夹",
     "show_more": "更多",
     "show_fewer": "收起",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "阅读宽度",
-        "description": "将邮件中的每行限制在约 80 个字符，减少眼睛移动的距离。",
+        "description": "避免邮件在宽屏上铺得太开，减少眼睛移动的距离。",
         "full": "全宽",
+        "centered": "居中",
         "comfortable": "约 80 个字符"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "从侧边栏隐藏",
     "move_shared_account_up": "上移",
     "move_shared_account_down": "下移",
+    "add_to_favorites": "添加到收藏夹",
+    "remove_from_favorites": "从收藏夹中移除",
     "mute_notifications": "静音通知",
     "unmute_notifications": "取消静音通知",
     "mute_account_notifications": "静音此账户的通知",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, other {#天}}",
     "print": "打印…"
   },
+  "saved_searches": {
+    "title": "已保存的搜索",
+    "save": "保存搜索",
+    "update": "更新已保存的搜索",
+    "name": "搜索名称",
+    "rename": "重命名已保存的搜索",
+    "rename_item": "重命名…",
+    "delete": "删除已保存的搜索",
+    "confirm_delete": "删除已保存的搜索“{name}”？",
+    "actions": "“{name}”的操作",
+    "plugin_filter": "移除插件筛选条件即可保存此搜索。",
+    "account_scope": "在当前邮件账户中打开一个文件夹，即可保存搜索。"
+  },
   "advanced_search": {
     "title": "高级搜索",
     "from": "发件人",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "创建日程…",
     "link_line": "邮件：{link}"
+  },
+  "save_as_template": {
+    "read_failed": "无法读取邮件。请重试。",
+    "images_dropped": "{count, plural, other {有 # 张图片无法加载，已略去。}}",
+    "too_large_to_sync": "此模板超过了服务器为每个模板保存的 8 KB 上限，因此只会保留在此浏览器中。"
   },
   "free_busy_share": {
     "button": "与 {group} 共享我的忙闲时间",
@@ -7466,6 +7501,12 @@
     "message_list": "邮件列表",
     "reading_pane": "阅读窗格",
     "name_unread": "{name}，{count} 封未读",
+    "name_count": "{name}，{count}",
+    "app_signed_out": "已退出 {name}",
+    "app_offline": "无法连接 {name}",
+    "app_unknown": "{name} 的数量未知",
+    "app_silent": "{name} 无响应",
+    "app_sign_in": "在新标签页中登录",
     "expand_folder": "展开 {name}",
     "collapse_folder": "折叠 {name}",
     "resize_sidebar": "调整侧边栏大小",
@@ -7529,6 +7570,7 @@
     "close": "关闭",
     "unread": "未读",
     "unread_count": "{count} 条未读",
+    "dismiss": "忽略",
     "level_error": "错误",
     "level_warning": "警告"
   },

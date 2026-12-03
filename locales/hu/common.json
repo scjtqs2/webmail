@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Add meg a böngészőben látható kódot",
+      "code_label": "Kód",
+      "continue": "Tovább",
+      "cancel": "Mégse",
+      "start_again": "Újrakezdés",
+      "wrong_code": "Hibás kód. {count, plural, one {Még # próbálkozás} other {Még # próbálkozás}}.",
+      "not_ready": "Előbb fejezd be a bejelentkezést a böngészőben.",
+      "failed": "A bejelentkezés nem sikerült. Próbáld újra.",
+      "expired": "Ez a bejelentkezés lejárt.",
+      "display_title": "Add meg ezt a kódot itt: {app}",
+      "display_warning": "Csak ezen az eszközön add meg itt: {app}. Soha senkinek ne add át ezt a kódot."
+    },
     "oauth_completing": "Bejelentkezés befejezése...",
     "oauth_error": {
       "title": "Hitelesítés sikertelen",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Kevesebb megjelenítése",
     "folders": "Mappák",
     "your_folders": "Saját mappák",
+    "favorites": "Kedvencek",
     "create_folder": "Mappa létrehozása",
     "show_more": "Több",
     "show_fewer": "Kevesebb",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Olvasási szélesség",
-        "description": "Az üzenetek sorait körülbelül 80 karakterre korlátozza, hogy a szemnek ne kelljen messzire követnie a sort.",
+        "description": "Nem engedi, hogy az üzenetek szétnyúljanak a széles képernyőn, így a szemnek nem kell messzire követnie a sort.",
         "full": "Teljes szélesség",
+        "centered": "Középre igazítva",
         "comfortable": "Körülbelül 80 karakter"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Elrejtés az oldalsávról",
     "move_shared_account_up": "Mozgatás fel",
     "move_shared_account_down": "Mozgatás le",
+    "add_to_favorites": "Hozzáadás a kedvencekhez",
+    "remove_from_favorites": "Eltávolítás a kedvencek közül",
     "mute_notifications": "Értesítések némítása",
     "unmute_notifications": "Értesítések bekapcsolása",
     "mute_account_notifications": "Fiók értesítéseinek némítása",
@@ -5776,6 +5793,11 @@
     "menu": "Esemény létrehozása…",
     "link_line": "E-mail: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Nem sikerült beolvasni az üzenetet. Próbálja újra.",
+    "images_dropped": "{count, plural, one {Egy képet nem sikerült betölteni, ezért kimaradt.} other {# képet nem sikerült betölteni, ezért kimaradtak.}}",
+    "too_large_to_sync": "Ez a sablon nagyobb annál a 8 KB-nál, amennyit a szerver sablononként tárol, ezért csak ebben a böngészőben marad meg."
+  },
   "free_busy_share": {
     "button": "Szabad/foglalt időim megosztása ezzel: {group}",
     "already": "Szabad/foglalt idői meg vannak osztva ezzel: {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Megosztás leállítása",
     "stopped_sharing": "{name} már nem fér hozzá ehhez: {item}",
     "stop_sharing_failed": "Nem sikerült leállítani a(z) {item} megosztását"
+  },
+  "saved_searches": {
+    "title": "Mentett keresések",
+    "save": "Keresés mentése",
+    "update": "Mentett keresés frissítése",
+    "name": "Keresés neve",
+    "rename": "Mentett keresés átnevezése",
+    "rename_item": "Átnevezés…",
+    "delete": "Mentett keresés törlése",
+    "confirm_delete": "Törli a(z) „{name}” mentett keresést?",
+    "actions": "Műveletek: {name}",
+    "plugin_filter": "A keresés mentéséhez távolítsa el a bővítmény szűrőjét.",
+    "account_scope": "Keresés mentéséhez nyisson meg egy mappát az aktív levelezési fiókban."
   },
   "advanced_search": {
     "title": "Speciális keresés",
@@ -7466,6 +7501,12 @@
     "message_list": "Üzenetlista",
     "reading_pane": "Olvasóablak",
     "name_unread": "{name}, {count} olvasatlan",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Kijelentkezve: {name}",
+    "app_offline": "Nincs kapcsolat: {name}",
+    "app_unknown": "{name}: a szám ismeretlen",
+    "app_silent": "{name} nem válaszol",
+    "app_sign_in": "Bejelentkezés új lapon",
     "expand_folder": "{name} kibontása",
     "collapse_folder": "{name} összecsukása",
     "resize_sidebar": "Oldalsáv átméretezése",
@@ -7529,6 +7570,7 @@
     "close": "Bezárás",
     "unread": "Olvasatlan",
     "unread_count": "{count} olvasatlan",
+    "dismiss": "Elutasítás",
     "level_error": "Hiba",
     "level_warning": "Figyelmeztetés"
   },

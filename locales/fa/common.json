@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "کد نمایش‌داده‌شده در مرورگر را وارد کنید",
+      "code_label": "کد",
+      "continue": "ادامه",
+      "cancel": "لغو",
+      "start_again": "شروع دوباره",
+      "wrong_code": "کد اشتباه است. {count, plural, one {# تلاش باقی مانده} other {# تلاش باقی مانده}}.",
+      "not_ready": "ابتدا ورود را در مرورگر کامل کنید.",
+      "failed": "ورود ممکن نشد. دوباره تلاش کنید.",
+      "expired": "مهلت این ورود به پایان رسیده است.",
+      "display_title": "این کد را در {app} وارد کنید",
+      "display_warning": "آن را فقط در {app} روی همین دستگاه وارد کنید. این کد را هرگز به کسی ندهید."
+    },
     "oauth_completing": "در حال تکمیل ورود...",
     "oauth_error": {
       "title": "احراز هویت ناموفق",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "نمایش کمتر",
     "folders": "پوشه‌ها",
     "your_folders": "پوشه‌های شما",
+    "favorites": "موارد دلخواه",
     "create_folder": "ایجاد پوشه",
     "show_more": "بیشتر",
     "show_fewer": "کمتر",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "عرض خواندن",
-        "description": "خطوط پیام‌ها را حدود ۸۰ نویسه نگه می‌دارد تا چشم‌هایتان مجبور نباشد مسیر زیادی را طی کند.",
+        "description": "نمی‌گذارد پیام‌ها در صفحه‌های عریض کش بیایند تا چشم‌هایتان مجبور نباشد مسیر زیادی را طی کند.",
         "full": "عرض کامل",
+        "centered": "وسط‌چین",
         "comfortable": "حدود ۸۰ نویسه"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "پنهان کردن از نوار کناری",
     "move_shared_account_up": "انتقال به بالا",
     "move_shared_account_down": "انتقال به پایین",
+    "add_to_favorites": "افزودن به موارد دلخواه",
+    "remove_from_favorites": "حذف از موارد دلخواه",
     "mute_notifications": "بی‌صدا کردن اعلان‌ها",
     "unmute_notifications": "فعال کردن اعلان‌ها",
     "mute_account_notifications": "بی‌صدا کردن اعلان‌های این حساب",
@@ -5776,6 +5793,11 @@
     "menu": "ایجاد رویداد…",
     "link_line": "ایمیل: {link}"
   },
+  "save_as_template": {
+    "read_failed": "خواندن پیام ممکن نشد. دوباره امتحان کنید.",
+    "images_dropped": "{count, plural, one {یک تصویر بارگذاری نشد و کنار گذاشته شد.} other {# تصویر بارگذاری نشدند و کنار گذاشته شدند.}}",
+    "too_large_to_sync": "این قالب بزرگ‌تر از ۸ KB است که سرور برای هر قالب نگه می‌دارد، پس فقط در این مرورگر می‌ماند."
+  },
   "free_busy_share": {
     "button": "هم‌رسانی آزاد/مشغول من با {group}",
     "already": "آزاد/مشغول شما با {group} هم‌رسانی شده است",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "توقف هم‌رسانی",
     "stopped_sharing": "{name} دیگر به {item} دسترسی ندارد",
     "stop_sharing_failed": "توقف هم‌رسانی {item} ممکن نشد"
+  },
+  "saved_searches": {
+    "title": "جستجوهای ذخیره‌شده",
+    "save": "ذخیرهٔ جستجو",
+    "update": "به‌روزرسانی جستجوی ذخیره‌شده",
+    "name": "نام جستجو",
+    "rename": "تغییر نام جستجوی ذخیره‌شده",
+    "rename_item": "تغییر نام…",
+    "delete": "حذف جستجوی ذخیره‌شده",
+    "confirm_delete": "جستجوی ذخیره‌شدهٔ «{name}» حذف شود؟",
+    "actions": "عملیات برای {name}",
+    "plugin_filter": "برای ذخیرهٔ این جستجو، فیلتر افزونه را بردارید.",
+    "account_scope": "برای ذخیرهٔ جستجو، پوشه‌ای را در حساب ایمیل فعال باز کنید."
   },
   "advanced_search": {
     "title": "جستجوی پیشرفته",
@@ -7466,6 +7501,12 @@
     "message_list": "فهرست پیام‌ها",
     "reading_pane": "قاب خواندن",
     "name_unread": "{name}، {count} خوانده‌نشده",
+    "name_count": "{name}، {count}",
+    "app_signed_out": "از {name} خارج شده‌اید",
+    "app_offline": "اتصال به {name} برقرار نیست",
+    "app_unknown": "تعداد {name} نامشخص است",
+    "app_silent": "پاسخی از {name} نیامد",
+    "app_sign_in": "ورود در زبانه‌ای جدید",
     "expand_folder": "باز کردن {name}",
     "collapse_folder": "بستن {name}",
     "resize_sidebar": "تغییر اندازه نوار کناری",
@@ -7529,6 +7570,7 @@
     "close": "بستن",
     "unread": "خوانده‌نشده",
     "unread_count": "{count} خوانده‌نشده",
+    "dismiss": "رد کردن",
     "level_error": "خطا",
     "level_warning": "هشدار"
   },

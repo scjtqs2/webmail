@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Zadajte kód z prehliadača",
+      "code_label": "Kód",
+      "continue": "Pokračovať",
+      "cancel": "Zrušiť",
+      "start_again": "Začať znova",
+      "wrong_code": "Nesprávny kód. {count, plural, one {Zostáva # pokus} few {Zostávajú # pokusy} many {Zostáva # pokusu} other {Zostáva # pokusov}}.",
+      "not_ready": "Najprv dokončite prihlásenie v prehliadači.",
+      "failed": "Prihlásenie zlyhalo. Skúste to znova.",
+      "expired": "Platnosť tohto prihlásenia vypršala.",
+      "display_title": "Zadajte tento kód v aplikácii {app}",
+      "display_warning": "Zadajte ho len v aplikácii {app} na tomto zariadení. Tento kód nikdy nikomu nedávajte."
+    },
     "oauth_completing": "Dokončovanie prihlásenia...",
     "oauth_error": {
       "title": "Overenie zlyhalo",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Zobraziť menej",
     "folders": "Priečinky",
     "your_folders": "Vaše priečinky",
+    "favorites": "Obľúbené",
     "create_folder": "Vytvoriť priečinok",
     "show_more": "Viac",
     "show_fewer": "Menej",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Šírka čítania",
-        "description": "Obmedzí riadky v správach na približne 80 znakov, aby oči nemuseli prechádzať veľké vzdialenosti.",
+        "description": "Nenechá správy roztiahnuť sa cez širokú obrazovku, aby oči nemuseli prechádzať veľké vzdialenosti.",
         "full": "Plná šírka",
+        "centered": "Na stred",
         "comfortable": "Približne 80 znakov"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Skryť z bočného panela",
     "move_shared_account_up": "Posunúť nahor",
     "move_shared_account_down": "Posunúť nadol",
+    "add_to_favorites": "Pridať do obľúbených",
+    "remove_from_favorites": "Odstrániť z obľúbených",
     "mute_notifications": "Stlmiť upozornenia",
     "unmute_notifications": "Zapnúť upozornenia",
     "mute_account_notifications": "Stlmiť upozornenia tohto účtu",
@@ -5776,6 +5793,11 @@
     "menu": "Vytvoriť udalosť…",
     "link_line": "E-mail: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Správu sa nepodarilo prečítať. Skúste to znova.",
+    "images_dropped": "{count, plural, one {Jeden obrázok sa nepodarilo načítať a bol vynechaný.} few {# obrázky sa nepodarilo načítať a boli vynechané.} other {# obrázkov sa nepodarilo načítať a boli vynechané.}}",
+    "too_large_to_sync": "Táto šablóna je väčšia ako 8 KB, ktoré server ukladá na jednu šablónu, takže zostane iba v tomto prehliadači."
+  },
   "free_busy_share": {
     "button": "Zdieľať môj voľný čas so skupinou {group}",
     "already": "Váš voľný čas je zdieľaný so skupinou {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Prestať zdieľať",
     "stopped_sharing": "{name} už nemá prístup k {item}",
     "stop_sharing_failed": "Zdieľanie {item} sa nepodarilo zrušiť"
+  },
+  "saved_searches": {
+    "title": "Uložené vyhľadávania",
+    "save": "Uložiť vyhľadávanie",
+    "update": "Aktualizovať uložené vyhľadávanie",
+    "name": "Názov vyhľadávania",
+    "rename": "Premenovať uložené vyhľadávanie",
+    "rename_item": "Premenovať…",
+    "delete": "Odstrániť uložené vyhľadávanie",
+    "confirm_delete": "Odstrániť uložené vyhľadávanie „{name}“?",
+    "actions": "Akcie pre {name}",
+    "plugin_filter": "Ak chcete uložiť toto vyhľadávanie, odstráňte filter doplnku.",
+    "account_scope": "Ak chcete uložiť vyhľadávanie, otvorte priečinok v aktívnom poštovom účte."
   },
   "advanced_search": {
     "title": "Pokročilé hľadanie",
@@ -7466,6 +7501,12 @@
     "message_list": "Zoznam správ",
     "reading_pane": "Tabla na čítanie",
     "name_unread": "{name}, Neprečítané: {count}",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Odhlásené z {name}",
+    "app_offline": "Žiadne spojenie s {name}",
+    "app_unknown": "Počet z {name} neznámy",
+    "app_silent": "Žiadna odpoveď od {name}",
+    "app_sign_in": "Prihlásiť sa na novej karte",
     "expand_folder": "Rozbaliť {name}",
     "collapse_folder": "Zbaliť {name}",
     "resize_sidebar": "Zmeniť veľkosť bočného panela",
@@ -7529,6 +7570,7 @@
     "close": "Zavrieť",
     "unread": "Neprečítané",
     "unread_count": "Neprečítané: {count}",
+    "dismiss": "Zavrieť",
     "level_error": "Chyba",
     "level_warning": "Varovanie"
   },

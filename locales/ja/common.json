@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "ブラウザに表示されたコードを入力",
+      "code_label": "コード",
+      "continue": "続ける",
+      "cancel": "キャンセル",
+      "start_again": "最初からやり直す",
+      "wrong_code": "コードが違います。残り{count, plural, other {#回}}です。",
+      "not_ready": "先にブラウザでサインインを完了してください。",
+      "failed": "サインインできませんでした。もう一度お試しください。",
+      "expired": "このサインインは期限切れです。",
+      "display_title": "このコードを{app}に入力してください",
+      "display_warning": "このデバイスの{app}にだけ入力してください。このコードは誰にも教えないでください。"
+    },
     "oauth_completing": "サインイン処理中...",
     "oauth_error": {
       "title": "認証に失敗しました",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "表示を減らす",
     "folders": "フォルダ",
     "your_folders": "マイフォルダ",
+    "favorites": "お気に入り",
     "create_folder": "フォルダを作成",
     "show_more": "もっと見る",
     "show_fewer": "折りたたむ",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "閲覧幅",
-        "description": "メッセージの行を約80文字に収め、視線の移動を少なくします。",
+        "description": "ワイド画面でメッセージが横に広がりすぎないようにし、視線の移動を少なくします。",
         "full": "全幅",
+        "centered": "中央寄せ",
         "comfortable": "約80文字"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "サイドバーから非表示",
     "move_shared_account_up": "上へ移動",
     "move_shared_account_down": "下へ移動",
+    "add_to_favorites": "お気に入りに追加",
+    "remove_from_favorites": "お気に入りから削除",
     "mute_notifications": "通知をミュート",
     "unmute_notifications": "通知のミュートを解除",
     "mute_account_notifications": "このアカウントの通知をミュート",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, other {#日}}",
     "print": "印刷…"
   },
+  "saved_searches": {
+    "title": "保存済みの検索",
+    "save": "検索を保存",
+    "update": "保存済みの検索を更新",
+    "name": "検索名",
+    "rename": "保存済みの検索の名前を変更",
+    "rename_item": "名前を変更…",
+    "delete": "保存済みの検索を削除",
+    "confirm_delete": "保存済みの検索「{name}」を削除しますか？",
+    "actions": "「{name}」の操作",
+    "plugin_filter": "この検索を保存するには、プラグインのフィルターを解除してください。",
+    "account_scope": "検索を保存するには、使用中のメールアカウントのフォルダーを開いてください。"
+  },
   "advanced_search": {
     "title": "詳細検索",
     "from": "差出人",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "予定を作成…",
     "link_line": "メール: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "メッセージを読み込めませんでした。もう一度お試しください。",
+    "images_dropped": "{count, plural, other {# 件の画像を読み込めなかったため、含めませんでした。}}",
+    "too_large_to_sync": "このテンプレートはサーバーがテンプレートごとに保存できる 8 KB を超えているため、このブラウザーにのみ保存されます。"
   },
   "free_busy_share": {
     "button": "自分の空き時間を {group} と共有",
@@ -7466,6 +7501,12 @@
     "message_list": "メッセージ一覧",
     "reading_pane": "閲覧ウィンドウ",
     "name_unread": "{name}、未読 {count} 件",
+    "name_count": "{name}、{count}",
+    "app_signed_out": "{name} からサインアウトしました",
+    "app_offline": "{name} に接続できません",
+    "app_unknown": "{name} の件数は不明です",
+    "app_silent": "{name} から応答がありません",
+    "app_sign_in": "新しいタブでサインイン",
     "expand_folder": "{name}を展開",
     "collapse_folder": "{name}を折りたたむ",
     "resize_sidebar": "サイドバーのサイズを変更",
@@ -7529,6 +7570,7 @@
     "close": "閉じる",
     "unread": "未読",
     "unread_count": "未読 {count} 件",
+    "dismiss": "非表示",
     "level_error": "エラー",
     "level_warning": "警告"
   },

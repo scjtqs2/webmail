@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Skriv inn koden fra nettleseren",
+      "code_label": "Kode",
+      "continue": "Fortsett",
+      "cancel": "Avbryt",
+      "start_again": "Start på nytt",
+      "wrong_code": "Feil kode. {count, plural, one {# forsøk} other {# forsøk}} igjen.",
+      "not_ready": "Fullfør innloggingen i nettleseren først.",
+      "failed": "Kunne ikke logge inn. Prøv igjen.",
+      "expired": "Denne innloggingen er utløpt.",
+      "display_title": "Skriv inn denne koden i {app}",
+      "display_warning": "Skriv den bare inn i {app} på denne enheten. Gi aldri denne koden til noen."
+    },
     "oauth_completing": "Fullfører pålogging...",
     "oauth_error": {
       "title": "Autentisering mislyktes",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Vis færre",
     "folders": "Mapper",
     "your_folders": "Dine mapper",
+    "favorites": "Favoritter",
     "create_folder": "Opprett mappe",
     "show_more": "Mer",
     "show_fewer": "Mindre",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Lesebredde",
-        "description": "Holder linjene i meldinger på rundt 80 tegn, slik at øynene slipper å bevege seg så langt.",
+        "description": "Hindrer at meldinger strekker seg over brede skjermer, slik at øynene slipper å bevege seg så langt.",
         "full": "Full bredde",
+        "centered": "Midtstilt",
         "comfortable": "Rundt 80 tegn"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Skjul fra sidepanelet",
     "move_shared_account_up": "Flytt opp",
     "move_shared_account_down": "Flytt ned",
+    "add_to_favorites": "Legg til i favoritter",
+    "remove_from_favorites": "Fjern fra favoritter",
     "mute_notifications": "Demp varsler",
     "unmute_notifications": "Slå på varsler",
     "mute_account_notifications": "Demp varsler for denne kontoen",
@@ -5776,6 +5793,11 @@
     "menu": "Opprett hendelse…",
     "link_line": "E-post: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Kunne ikke lese meldingen. Prøv igjen.",
+    "images_dropped": "{count, plural, one {Ett bilde kunne ikke lastes inn og ble utelatt.} other {# bilder kunne ikke lastes inn og ble utelatt.}}",
+    "too_large_to_sync": "Malen er større enn de 8 KB serveren lagrer per mal, så den blir bare liggende i denne nettleseren."
+  },
   "free_busy_share": {
     "button": "Del min ledig/opptatt med {group}",
     "already": "Din ledig/opptatt er delt med {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Slutt å dele",
     "stopped_sharing": "{name} har ikke lenger tilgang til {item}",
     "stop_sharing_failed": "Kunne ikke slutte å dele {item}"
+  },
+  "saved_searches": {
+    "title": "Lagrede søk",
+    "save": "Lagre søk",
+    "update": "Oppdater lagret søk",
+    "name": "Navn på søket",
+    "rename": "Gi lagret søk nytt navn",
+    "rename_item": "Gi nytt navn…",
+    "delete": "Slett lagret søk",
+    "confirm_delete": "Vil du slette det lagrede søket «{name}»?",
+    "actions": "Handlinger for {name}",
+    "plugin_filter": "Fjern programtilleggets filter for å lagre dette søket.",
+    "account_scope": "Åpne en mappe i den aktive e-postkontoen for å lagre et søk."
   },
   "advanced_search": {
     "title": "Avansert søk",
@@ -7466,6 +7501,12 @@
     "message_list": "Meldingsliste",
     "reading_pane": "Leserute",
     "name_unread": "{name}, {count} uleste",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logget ut av {name}",
+    "app_offline": "Ingen forbindelse til {name}",
+    "app_unknown": "Antall fra {name} ukjent",
+    "app_silent": "Ikke svar fra {name}",
+    "app_sign_in": "Logg inn i en ny fane",
     "expand_folder": "Utvid {name}",
     "collapse_folder": "Skjul {name}",
     "resize_sidebar": "Endre størrelse på sidepanelet",
@@ -7529,6 +7570,7 @@
     "close": "Lukk",
     "unread": "Ulest",
     "unread_count": "{count} uleste",
+    "dismiss": "Avvis",
     "level_error": "Feil",
     "level_warning": "Advarsel"
   },

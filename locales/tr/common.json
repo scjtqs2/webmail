@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Tarayıcınızdaki kodu girin",
+      "code_label": "Kod",
+      "continue": "Devam",
+      "cancel": "İptal",
+      "start_again": "Baştan başla",
+      "wrong_code": "Yanlış kod. {count, plural, one {# deneme} other {# deneme}} kaldı.",
+      "not_ready": "Önce tarayıcıda oturum açmayı tamamlayın.",
+      "failed": "Oturum açılamadı. Tekrar deneyin.",
+      "expired": "Bu oturum açma işleminin süresi doldu.",
+      "display_title": "Bu kodu {app} uygulamasına girin",
+      "display_warning": "Yalnızca bu cihazdaki {app} uygulamasına girin. Bu kodu asla kimseyle paylaşmayın."
+    },
     "oauth_completing": "Giriş tamamlanıyor...",
     "oauth_error": {
       "title": "Kimlik Doğrulama Başarısız",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Daha az göster",
     "folders": "Klasörler",
     "your_folders": "Klasörleriniz",
+    "favorites": "Favoriler",
     "create_folder": "Klasör oluştur",
     "show_more": "Diğer",
     "show_fewer": "Daha az",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Okuma genişliği",
-        "description": "İletilerdeki satırları yaklaşık 80 karakterle sınırlar, böylece gözleriniz uzağa gitmek zorunda kalmaz.",
+        "description": "İletilerin geniş ekranlarda yayılmasını önler, böylece gözleriniz uzağa gitmek zorunda kalmaz.",
         "full": "Tam genişlik",
+        "centered": "Ortalanmış",
         "comfortable": "Yaklaşık 80 karakter"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Kenar çubuğundan gizle",
     "move_shared_account_up": "Yukarı taşı",
     "move_shared_account_down": "Aşağı taşı",
+    "add_to_favorites": "Favorilere ekle",
+    "remove_from_favorites": "Favorilerden kaldır",
     "mute_notifications": "Bildirimleri sessize al",
     "unmute_notifications": "Bildirimleri aç",
     "mute_account_notifications": "Bu hesabın bildirimlerini sessize al",
@@ -5776,6 +5793,11 @@
     "menu": "Etkinlik oluştur…",
     "link_line": "E-posta: {link}"
   },
+  "save_as_template": {
+    "read_failed": "İleti okunamadı. Yeniden deneyin.",
+    "images_dropped": "{count, plural, one {Bir görsel yüklenemedi ve dışarıda bırakıldı.} other {# görsel yüklenemedi ve dışarıda bırakıldı.}}",
+    "too_large_to_sync": "Bu şablon, sunucunun şablon başına sakladığı 8 KB'tan büyük; bu yüzden yalnızca bu tarayıcıda kalacak."
+  },
   "free_busy_share": {
     "button": "Müsaitlik durumumu {group} ile paylaş",
     "already": "Müsaitlik durumunuz {group} ile paylaşılıyor",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Paylaşmayı durdur",
     "stopped_sharing": "{name} artık {item} öğesine erişemiyor",
     "stop_sharing_failed": "{item} paylaşımı durdurulamadı"
+  },
+  "saved_searches": {
+    "title": "Kayıtlı aramalar",
+    "save": "Aramayı kaydet",
+    "update": "Kayıtlı aramayı güncelle",
+    "name": "Arama adı",
+    "rename": "Kayıtlı aramayı yeniden adlandır",
+    "rename_item": "Yeniden adlandır…",
+    "delete": "Kayıtlı aramayı sil",
+    "confirm_delete": "“{name}” adlı kayıtlı arama silinsin mi?",
+    "actions": "{name} için işlemler",
+    "plugin_filter": "Bu aramayı kaydetmek için eklenti filtresini kaldırın.",
+    "account_scope": "Aramayı kaydetmek için etkin posta hesabında bir klasör açın."
   },
   "advanced_search": {
     "title": "Gelişmiş Arama",
@@ -7466,6 +7501,12 @@
     "message_list": "İleti listesi",
     "reading_pane": "Okuma bölmesi",
     "name_unread": "{name}, {count} okunmamış",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "{name} oturumu kapandı",
+    "app_offline": "{name} ile bağlantı yok",
+    "app_unknown": "{name} sayısı bilinmiyor",
+    "app_silent": "{name} yanıt vermiyor",
+    "app_sign_in": "Yeni sekmede oturum aç",
     "expand_folder": "Genişlet: {name}",
     "collapse_folder": "Daralt: {name}",
     "resize_sidebar": "Kenar çubuğunu yeniden boyutlandır",
@@ -7529,6 +7570,7 @@
     "close": "Kapat",
     "unread": "Okunmamış",
     "unread_count": "{count} okunmamış",
+    "dismiss": "Kapat",
     "level_error": "Hata",
     "level_warning": "Uyarı"
   },

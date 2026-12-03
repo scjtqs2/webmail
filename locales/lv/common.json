@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Ievadiet pārlūkā redzamo kodu",
+      "code_label": "Kods",
+      "continue": "Turpināt",
+      "cancel": "Atcelt",
+      "start_again": "Sākt no jauna",
+      "wrong_code": "Nepareizs kods. {count, plural, zero {Atlikuši # mēģinājumi} one {Atlicis # mēģinājums} other {Atlikuši # mēģinājumi}}.",
+      "not_ready": "Vispirms pabeidziet pierakstīšanos pārlūkā.",
+      "failed": "Neizdevās pierakstīties. Mēģiniet vēlreiz.",
+      "expired": "Šīs pierakstīšanās derīgums ir beidzies.",
+      "display_title": "Ievadiet šo kodu lietotnē {app}",
+      "display_warning": "Ievadiet to tikai lietotnē {app} šajā ierīcē. Nekad nevienam nedodiet šo kodu."
+    },
     "oauth_completing": "Pabeidz pierakstīšanos...",
     "oauth_error": {
       "title": "Autentifikācijas kļūda",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Rādīt mazāk",
     "folders": "Mapes",
     "your_folders": "Jūsu mapes",
+    "favorites": "Izlase",
     "create_folder": "Izveidot mapi",
     "show_more": "Vairāk",
     "show_fewer": "Mazāk",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Lasīšanas platums",
-        "description": "Ierobežo rindas ziņās līdz aptuveni 80 rakstzīmēm, lai acīm nebūtu tālu jāpārvietojas.",
+        "description": "Neļauj ziņām izstiepties pāri platiem ekrāniem, lai acīm nebūtu tālu jāpārvietojas.",
         "full": "Pilns platums",
+        "centered": "Centrēts",
         "comfortable": "Aptuveni 80 rakstzīmes"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Paslēpt no sānjoslas",
     "move_shared_account_up": "Pārvietot uz augšu",
     "move_shared_account_down": "Pārvietot uz leju",
+    "add_to_favorites": "Pievienot izlasei",
+    "remove_from_favorites": "Noņemt no izlases",
     "mute_notifications": "Izslēgt paziņojumus",
     "unmute_notifications": "Ieslēgt paziņojumus",
     "mute_account_notifications": "Izslēgt šī konta paziņojumus",
@@ -5721,6 +5738,19 @@
     "week_days_short": "{count, plural, zero {# dienas} one {# diena} other {# dienas}}",
     "print": "Drukāt…"
   },
+  "saved_searches": {
+    "title": "Saglabātie meklējumi",
+    "save": "Saglabāt meklējumu",
+    "update": "Atjaunināt saglabāto meklējumu",
+    "name": "Meklējuma nosaukums",
+    "rename": "Pārdēvēt saglabāto meklējumu",
+    "rename_item": "Pārsaukt…",
+    "delete": "Dzēst saglabāto meklējumu",
+    "confirm_delete": "Vai dzēst saglabāto meklējumu „{name}”?",
+    "actions": "Darbības ar {name}",
+    "plugin_filter": "Lai saglabātu šo meklējumu, noņemiet spraudņa filtru.",
+    "account_scope": "Lai saglabātu meklējumu, atveriet mapi aktīvajā pasta kontā."
+  },
   "advanced_search": {
     "title": "Izvērstā meklēšana",
     "from": "No",
@@ -6420,6 +6450,11 @@
   "event_from_mail": {
     "menu": "Izveidot notikumu…",
     "link_line": "E-pasts: {link}"
+  },
+  "save_as_template": {
+    "read_failed": "Neizdevās nolasīt vēstuli. Mēģiniet vēlreiz.",
+    "images_dropped": "{count, plural, one {# attēlu neizdevās ielādēt, un tas tika izlaists.} other {# attēlus neizdevās ielādēt, un tie tika izlaisti.}}",
+    "too_large_to_sync": "Šī veidne ir lielāka par 8 KB, ko serveris glabā vienai veidnei, tāpēc tā paliks tikai šajā pārlūkā."
   },
   "free_busy_share": {
     "button": "Kopīgot manu brīvs/aizņemts ar {group}",
@@ -7466,6 +7501,12 @@
     "message_list": "Ziņojumu saraksts",
     "reading_pane": "Lasīšanas rūts",
     "name_unread": "{name}, Nelasīti: {count}",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Izrakstījies no {name}",
+    "app_offline": "Nav savienojuma ar {name}",
+    "app_unknown": "{name} skaits nav zināms",
+    "app_silent": "Nav atbildes no {name}",
+    "app_sign_in": "Pierakstīties jaunā cilnē",
     "expand_folder": "Izvērst {name}",
     "collapse_folder": "Sakļaut {name}",
     "resize_sidebar": "Mainīt sānjoslas izmēru",
@@ -7529,6 +7570,7 @@
     "close": "Aizvērt",
     "unread": "Nelasīts",
     "unread_count": "Nelasīti: {count}",
+    "dismiss": "Noraidīt",
     "level_error": "Kļūda",
     "level_warning": "Brīdinājums"
   },

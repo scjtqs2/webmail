@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Introdueix el codi del navegador",
+      "code_label": "Codi",
+      "continue": "Continua",
+      "cancel": "Cancel·la",
+      "start_again": "Torna a començar",
+      "wrong_code": "Codi incorrecte. {count, plural, one {Queda # intent} other {Queden # intents}}.",
+      "not_ready": "Primer acaba d'iniciar la sessió al navegador.",
+      "failed": "No s'ha pogut iniciar la sessió. Torna-ho a provar.",
+      "expired": "Aquest inici de sessió ha caducat.",
+      "display_title": "Introdueix aquest codi a {app}",
+      "display_warning": "Introdueix-lo només a {app} en aquest dispositiu. No donis mai aquest codi a ningú."
+    },
     "oauth_completing": "Completant l'inici de sessió...",
     "oauth_error": {
       "title": "Ha fallat l'autenticació",
@@ -216,6 +229,7 @@
     "show_fewer_tags": "Mostra'n menys",
     "folders": "Carpetes",
     "your_folders": "Les teves carpetes",
+    "favorites": "Preferits",
     "create_folder": "Crea una carpeta",
     "show_more": "Més",
     "show_fewer": "Menys",
@@ -3541,8 +3555,9 @@
       },
       "reading_width": {
         "label": "Amplada de lectura",
-        "description": "Limita les línies dels missatges a uns 80 caràcters perquè els ulls no hagin de fer tant recorregut.",
+        "description": "Evita que els missatges s'estenguin per tota la pantalla ampla perquè els ulls no hagin de fer tant recorregut.",
         "full": "Amplada completa",
+        "centered": "Centrada",
         "comfortable": "Uns 80 caràcters"
       },
       "reading_mask": {
@@ -4208,6 +4223,8 @@
     "hide_shared_account": "Amaga de la barra lateral",
     "move_shared_account_up": "Mou amunt",
     "move_shared_account_down": "Mou avall",
+    "add_to_favorites": "Afegeix als preferits",
+    "remove_from_favorites": "Treu dels preferits",
     "mute_notifications": "Silencia les notificacions",
     "unmute_notifications": "Activa les notificacions",
     "mute_account_notifications": "Silencia les notificacions d'aquest compte",
@@ -5776,6 +5793,11 @@
     "menu": "Crea un esdeveniment…",
     "link_line": "Correu: {link}"
   },
+  "save_as_template": {
+    "read_failed": "No s'ha pogut llegir el missatge. Torna-ho a provar.",
+    "images_dropped": "{count, plural, one {No s'ha pogut carregar una imatge i s'ha deixat fora.} other {No s'han pogut carregar # imatges i s'han deixat fora.}}",
+    "too_large_to_sync": "Aquesta plantilla supera els 8 kB que el servidor desa per plantilla, així que només es quedarà en aquest navegador."
+  },
   "free_busy_share": {
     "button": "Comparteix la meva disponibilitat amb {group}",
     "already": "La vostra disponibilitat està compartida amb {group}",
@@ -6035,6 +6057,19 @@
     "stop_sharing_confirm": "Deixa de compartir",
     "stopped_sharing": "{name} ja no té accés a {item}",
     "stop_sharing_failed": "No s'ha pogut deixar de compartir {item}"
+  },
+  "saved_searches": {
+    "title": "Cerques desades",
+    "save": "Desa la cerca",
+    "update": "Actualitza la cerca desada",
+    "name": "Nom de la cerca",
+    "rename": "Canvia el nom de la cerca desada",
+    "rename_item": "Canvia el nom…",
+    "delete": "Suprimeix la cerca desada",
+    "confirm_delete": "Vols suprimir la cerca desada «{name}»?",
+    "actions": "Accions per a {name}",
+    "plugin_filter": "Treu el filtre del connector per desar aquesta cerca.",
+    "account_scope": "Obre una carpeta del compte de correu actiu per desar una cerca."
   },
   "advanced_search": {
     "title": "Cerca avançada",
@@ -7466,6 +7501,12 @@
     "message_list": "Llista de missatges",
     "reading_pane": "Panell de lectura",
     "name_unread": "{name}, {count} sense llegir",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Sessió tancada a {name}",
+    "app_offline": "Sense connexió amb {name}",
+    "app_unknown": "Recompte de {name} desconegut",
+    "app_silent": "Sense resposta de {name}",
+    "app_sign_in": "Inicia la sessió en una pestanya nova",
     "expand_folder": "Desplega {name}",
     "collapse_folder": "Plega {name}",
     "resize_sidebar": "Canvia la mida de la barra lateral",
@@ -7529,6 +7570,7 @@
     "close": "Tanca",
     "unread": "No llegida",
     "unread_count": "{count} sense llegir",
+    "dismiss": "Descarta",
     "level_error": "Error",
     "level_warning": "Avís"
   },
