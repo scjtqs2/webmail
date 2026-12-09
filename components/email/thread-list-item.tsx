@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { spamApplicableIn } from "@/lib/spam-applicable";
-import { cleanPreview, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { cleanMailListPreview } from "@/lib/mail-list-preview";
 import { rowA11yProps, rowLabel } from "./list-a11y";
 import { emailListDate } from "@/lib/email-date";
 import { emailPriority, type MessagePriority } from "@/lib/message-priority";
@@ -195,7 +196,8 @@ function RowChips({ email, loadAttachments, onOpenAttachment, mountainView, mvRo
   const showAttachmentChips = useSettingsStore((state) => state.showAttachmentChips && densityShowsAttachmentChips(state.density));
   const variant = mountainView || mvRow ? "mountain-view" : "default";
   const code = useListVerificationCode(email);
-  const leading = code ? <VerificationCodeChip code={code} variant={variant} /> : undefined;
+  // A compact one-line row shows its code before the subject (InlineRowCode).
+  const leading = code && !(mvRow && !showAttachmentChips) ? <VerificationCodeChip code={code} variant={variant} /> : undefined;
   // The sender column is w-32 (lg:w-40) and the row line has gap-3 after it.
   const className = cn(variant === "mountain-view" ? "mt-2" : "mt-1.5", mvRow && "-mt-0.5 pb-2.5 ps-[8.75rem] lg:ps-[10.75rem]");
   // Most rows have no attachment: no loader for them, nor an empty chip row.
@@ -206,6 +208,16 @@ function RowChips({ email, loadAttachments, onOpenAttachment, mountainView, mvRo
     return <ListAttachmentChips email={email} load={loadAttachments} onOpen={onOpenAttachment} leading={leading} variant={variant} max={variant === "mountain-view" ? 3 : 2} className={className} />;
   }
   return leading ? <div className={cn("flex", className)}>{leading}</div> : null;
+}
+
+/**
+ * A compact one-line Mountain View row has no chip line under it (no
+ * attachment chips there): its verification code sits before the subject,
+ * small enough for the row's 28 or 32px (#2031).
+ */
+function InlineRowCode({ email }: { email: Email }) {
+  const code = useListVerificationCode(email);
+  return code ? <VerificationCodeChip code={code} variant="mountain-view" className="h-6 me-2 gap-1.5 ps-2 pe-2.5 text-xs" /> : null;
 }
 
 /**
@@ -486,7 +498,11 @@ interface ThreadListItemProps {
   onOpenConversation?: (thread: ThreadGroup) => void;
   /** The reading pane shows the conversation: the row opens it there and never unfolds. */
   conversationInReader?: boolean;
-  onToggleStar?: (email: Email) => void;
+  /**
+   * A conversation row passes all of its messages: starred while any of them
+   * is, its star takes the star off all of them (#1985).
+   */
+  onToggleStar?: (email: Email, conversation?: Email[]) => void;
   /** A conversation row passes all of its messages: the change covers them all (#1683). */
   onMarkAsRead?: (email: Email, read: boolean, conversation?: Email[]) => void;
   onDelete?: (email: Email) => void;
@@ -629,7 +645,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
     // together.
     const mvRow = interfaceLayout === 'mountain-view' && oneLineRow;
     const mvMobileRow = interfaceLayout === 'mountain-view' && isMobile;
-    const trimmedPreview = cleanPreview(email.preview);
+    const trimmedPreview = cleanMailListPreview(email.preview);
     const inlinePreview = showPreview && trimmedPreview ? ` ${trimmedPreview}` : '';
     // Search hits carry server snippets with the matched terms marked; they
     // replace the plain subject / preview so the user sees why a mail matched.
@@ -967,6 +983,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                     ) : (sender?.name || (sender?.email && formatAddress(sender.email)) || tUnknown)}
                   </span>
                   <div className={cn("flex min-w-0 flex-1 items-center overflow-hidden text-sm", mvRow ? "gap-0" : "gap-2")}>
+                    {mvRow && !densityShowsAttachmentChips(density) && <InlineRowCode email={email} />}
                     {showTagChips && tagIds.length > 0 && (
                       <span className={cn(ROW_TAG_GROUP_CLASS, mvRow && "me-2")}>
                         {tagIds.map((id) => (
@@ -1280,7 +1297,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
     // together.
     const mvRow = interfaceLayout === 'mountain-view' && oneLineRow;
     const mvMobileRow = interfaceLayout === 'mountain-view' && isMobile;
-    const trimmedPreview = cleanPreview(latestEmail.preview);
+    const trimmedPreview = cleanMailListPreview(latestEmail.preview);
     const inlinePreview = showPreview && trimmedPreview ? ` ${trimmedPreview}` : '';
     // In a search the matched mail need not be the thread's latest one: show
     // the snippet of whichever email in the thread carries one.
@@ -1359,7 +1376,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
         case 'archive': onArchive?.(latestEmail); break;
         case 'delete': onDelete?.(latestEmail); break;
         case 'markRead': onMarkAsRead?.(latestEmail, hasUnread, thread.emails); break;
-        case 'star': onToggleStar?.(latestEmail); break;
+        case 'star': onToggleStar?.(latestEmail, thread.emails); break;
         case 'spam': onMarkAsSpam?.(latestEmail); break;
         default: break;
       }
@@ -1645,7 +1662,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                 checked={isChecked}
                 onToggleChecked={handleThreadCheckboxClick}
                 starred={!!hasStarred}
-                onToggleStar={onToggleStar ? () => onToggleStar(latestEmail) : undefined}
+                onToggleStar={onToggleStar ? () => onToggleStar(latestEmail, thread.emails) : undefined}
                 selectLabel={selectRowLabel}
                 starLabel={tHover('star')}
               />
@@ -1782,6 +1799,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                     </span>
                     )}
                     <div className={cn("flex min-w-0 flex-1 items-center overflow-hidden text-sm", mvRow ? "gap-0" : "gap-2")}>
+                      {mvRow && !densityShowsAttachmentChips(density) && <InlineRowCode email={latestEmail} />}
                       {showTagChips && tagIds.length > 0 && (
                         <span className={cn(ROW_TAG_GROUP_CLASS, mvRow && "me-2")}>
                           {tagIds.map((id) => (
@@ -1939,7 +1957,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                       {mvMobileRow && !(showPreview && density !== 'extra-compact' && density !== 'compact') && (
                         <MvMobileStar
                           starred={!!hasStarred}
-                          onToggle={onToggleStar ? () => onToggleStar(latestEmail) : undefined}
+                          onToggle={onToggleStar ? () => onToggleStar(latestEmail, thread.emails) : undefined}
                           label={tHover('star')}
                         />
                       )}
@@ -1981,7 +1999,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                       {mvMobileRow && (
                         <MvMobileStar
                           starred={!!hasStarred}
-                          onToggle={onToggleStar ? () => onToggleStar(latestEmail) : undefined}
+                          onToggle={onToggleStar ? () => onToggleStar(latestEmail, thread.emails) : undefined}
                           label={tHover('star')}
                         />
                       )}
@@ -2004,8 +2022,9 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
             <EmailHoverActions
               email={latestEmail}
               unread={hasUnread}
+              starred={hasStarred}
               backgroundClassName={rowTint ? rowTint : mvRow ? mvHoverBackground(isChecked, hasUnread, isSelected) : ((isSelected || isChecked) ? "bg-accent" : "bg-muted")}
-              onToggleStar={onToggleStar ? () => onToggleStar(latestEmail) : undefined}
+              onToggleStar={onToggleStar ? () => onToggleStar(latestEmail, thread.emails) : undefined}
               onMarkAsRead={onMarkAsRead ? (read) => onMarkAsRead(latestEmail, read, thread.emails) : undefined}
               onDelete={onDelete ? () => onDelete(latestEmail) : undefined}
               onArchive={onArchive ? () => onArchive(latestEmail) : undefined}

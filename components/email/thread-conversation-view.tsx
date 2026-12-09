@@ -11,7 +11,7 @@ import { gateAppLinkClick, isPlainLinkClick, openCheckedLink } from "@/lib/sideb
 import { stripBidiControls } from "@/lib/bidi";
 import { requestInternalMailto } from "@/lib/protocol-handlers/mailto";
 import { emailListDate } from "@/lib/email-date";
-import { getRenderableHtmlBody } from "@/lib/email-body-selection";
+import { getPlainTextBody, getRenderableHtmlBody } from "@/lib/email-body-selection";
 import { findVerificationCode, verificationCodeBodyText } from "@/lib/verification-code";
 import { VerificationCodeChip } from "./verification-code-chip";
 import { StructuredMailCards } from "./structured-mail/structured-mail-cards";
@@ -22,7 +22,7 @@ import { ExternalSenderChip } from "./external-sender-chip";
 import { ReceivedLabelChip } from "./received-label-chip";
 import { ImportanceChip } from "./importance-chip";
 import { collectReferencedCids, isEmbeddedInBody, isReportPart, normalizeCid, rewriteCidReferences } from "@/lib/attachment-visibility";
-import { collapsePlainTextQuotes, setupQuoteCollapse } from "@/lib/quote-collapse";
+import { collapsePlainTextQuotes, groupNativeReplyQuote, setupQuoteCollapse } from "@/lib/quote-collapse";
 import { measureEmailFrameHeight } from "@/lib/email-frame-height";
 import { forwardFrameKeys } from "@/lib/email-frame-keys";
 import { fitEmailBodyWidth } from "@/lib/email-fit-width";
@@ -39,7 +39,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { useSenderWarning } from "@/hooks/use-sender-warning";
 import { useBrandDomain } from "@/hooks/use-brand-domain";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatFileSize, cn, cleanPreview } from "@/lib/utils";
+import { formatDate, formatFileSize, cn } from "@/lib/utils";
+import { cleanMailListPreview } from "@/lib/mail-list-preview";
 import { IconButton } from "@/components/ui/icon-button";
 import { MailConversationSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import {
@@ -555,7 +556,7 @@ function EmailCard({
           </div>
           {!isExpanded && density !== 'extra-compact' && (
             <p dir="auto" className="text-sm text-muted-foreground mt-1 line-clamp-2">
-              {cleanPreview(email.preview) || t('email_viewer.no_preview_available')}
+              {cleanMailListPreview(email.preview) || t('email_viewer.no_preview_available')}
             </p>
           )}
         </div>
@@ -746,6 +747,8 @@ export function ConversationEmailBody({
   const watermark = useWatermarkText(email);
   const wopiStatus = useWopiStatus(true);
   const hideInlineImageAttachments = useSettingsStore((state) => state.hideInlineImageAttachments);
+  // "Always collapse quoted text" (Settings > Reading).
+  const alwaysCollapseQuotes = useSettingsStore((state) => state.alwaysCollapseQuotes);
   const emailAlwaysLightMode = useSettingsStore((state) => state.emailAlwaysLightMode);
   const plainTextFont = useSettingsStore((state) => state.plainTextFont);
   const reading = useMailReading({ wide: onCard });
@@ -858,7 +861,7 @@ export function ConversationEmailBody({
     // blocking, like any other mail body (#797).
     if (pluginBody.html) {
       const withCids = rewriteCidReferences(pluginBody.html, { ...cidBlobUrls, ...pluginBody.cidUrls }, TRANSPARENT_BLOCKED_PIXEL);
-      const { html, blockedExternalContent } = sanitizeEmailBodyForIframe(withCids, !allowExternal, remoteProxyBase);
+      const { html, blockedExternalContent } = sanitizeEmailBodyForIframe(groupNativeReplyQuote(withCids), !allowExternal, remoteProxyBase);
       if (blockedExternalContent) {
         if (!hasBlockedContent) setHasBlockedContent(true);
         return { html: collapseBlockedImageContainers(html), isHtml: true };
@@ -870,7 +873,7 @@ export function ConversationEmailBody({
         html: collapsePlainTextQuotes(plainTextToSafeHtml(pluginBody.text, 'text-primary hover:underline'), {
           show: t('email_viewer.show_quoted_text'),
           hide: t('email_viewer.hide_quoted_text'),
-        }),
+        }, { always: alwaysCollapseQuotes }),
         isHtml: false,
       };
     }
@@ -884,6 +887,7 @@ export function ConversationEmailBody({
         if (email.attachments) {
           htmlContent = rewriteCidReferences(htmlContent, cidBlobUrls, TRANSPARENT_BLOCKED_PIXEL);
         }
+        htmlContent = groupNativeReplyQuote(htmlContent);
 
         let blockedExternalContent = false;
 
@@ -928,7 +932,7 @@ export function ConversationEmailBody({
           html: collapsePlainTextQuotes(plainTextToSafeHtml(text, 'text-primary hover:underline'), {
             show: t('email_viewer.show_quoted_text'),
             hide: t('email_viewer.hide_quoted_text'),
-          }),
+          }, { always: alwaysCollapseQuotes }),
           isHtml: false,
         };
       }
@@ -947,26 +951,23 @@ export function ConversationEmailBody({
   // `hasBlockedContent` is only read to skip a redundant setState; as a
   // dependency it would re-run the sanitizer once the banner shows.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, allowExternal, remoteProxyBase, cidBlobUrls, pluginBody, t]);
+  }, [email, allowExternal, remoteProxyBase, cidBlobUrls, pluginBody, t, alwaysCollapseQuotes]);
 
   // "Show mail as plain text" (Settings > Accessibility): the message's own
   // text/plain part, or a readable conversion of the HTML.
   const mailViewMode = useSettingsStore((state) => state.mailViewMode);
   const shownContent = useMemo(() => {
     if (mailViewMode !== 'plain' || !formattedContent.isHtml) return formattedContent;
-    const textPart = !pluginBody.html ? email.textBody?.[0] : undefined;
-    let text = textPart?.partId && textPart.partId !== email.htmlBody?.[0]?.partId && (textPart.type || 'text/plain').toLowerCase() === 'text/plain'
-      ? email.bodyValues?.[textPart.partId]?.value ?? null
-      : null;
+    let text = !pluginBody.html ? getPlainTextBody(email, true) : null;
     if (!text?.trim()) text = htmlToReadableText(formattedContent.html);
     return {
       html: collapsePlainTextQuotes(plainTextToSafeHtml(text, 'text-primary hover:underline'), {
         show: t('email_viewer.show_quoted_text'),
         hide: t('email_viewer.hide_quoted_text'),
-      }),
+      }, { always: alwaysCollapseQuotes }),
       isHtml: false,
     };
-  }, [mailViewMode, formattedContent, pluginBody.html, email, t]);
+  }, [mailViewMode, formattedContent, pluginBody.html, email, t, alwaysCollapseQuotes]);
   const emailContent = useMemo(
     () => (phishingMarked ? { ...shownContent, html: turnOffLinks(shownContent.html, { title: tPhishing('link_off'), note: tPhishing('link_off_note') }) } : shownContent),
     [shownContent, phishingMarked, tPhishing],
@@ -1070,7 +1071,7 @@ export function ConversationEmailBody({
       setupQuoteCollapse(doc, {
         show: t('email_viewer.show_quoted_text'),
         hide: t('email_viewer.hide_quoted_text'),
-      }, () => resize());
+      }, () => resize(), { always: useSettingsStore.getState().alwaysCollapseQuotes });
       // Text size and minimum size, before the first resize.
       applyMailTextSize(doc, {
         factor: reading.textFactor,

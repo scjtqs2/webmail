@@ -1,5 +1,6 @@
 import { recordJmapCall, reportJmapFailure } from "@/lib/error-reporting/client";
 import { getDesktopBridge } from '@/lib/desktop/bridge';
+import { throwIfSignatureRefused } from './signature-error';
 import { onConnectionsReset } from '@/lib/desktop/connections-reset';
 import { desktopJmapBase, desktopJmapOrigin, isDesktopProxiedServer, withDesktopBlobType } from '@/lib/desktop/jmap-route';
 import { advertisesMailboxMetadata, advertisesPrivateMailboxMetadata, type BulwarkMetadataChange, bulwarkEntries, metadataChangePath,escapeMetadataPathSegment, MAX_METADATA_ENTRY_BYTES, METADATA_CAPABILITY, MetadataPatchError, MetadataRefusedError, MetadataTooLargeError, MetadataUnsupportedError, metadataValueBytes, namespaceFor } from "./bulwark-metadata";
@@ -922,7 +923,21 @@ function anchorRecurringTaskStart<T extends Partial<CalendarTask>>(task: T): T {
 
 /** A task as Stalwart keeps it: dates as LocalDateTimes, a series with a start. */
 function prepareTaskDates<T extends Partial<CalendarTask>>(task: T): T {
-  return anchorRecurringTaskStart(completeBareTaskDates(task));
+  const result = anchorRecurringTaskStart(completeBareTaskDates(task));
+
+  // Timed tasks need an explicit zone for consistent due times across
+  // CalDAV and ActiveSync clients (#1974).
+  if (
+    typeof task.due === 'string' &&
+    !BARE_DATE.test(task.due) &&
+    task.showWithoutTime === false &&
+    task.timeZone === undefined
+  ) {
+    const timeZone = getUserTimeZone();
+    if (timeZone) return { ...result, timeZone };
+  }
+
+  return result;
 }
 
 /**
@@ -1698,6 +1713,38 @@ function createDelayedSubmissionEnvelope(fromEmail: string, holdForSeconds?: num
   };
 }
 
+type EnvelopeAddress = { email: string; parameters?: Record<string, string | null> | null };
+
+/**
+ * The envelope of a submission that replaces `original` (reschedule, Send
+ * now): MAIL FROM and RCPT TO keep the parameters the original asked for
+ * (RET, NOTIFY, REQUIRETLS ...), and only the hold changes (#1987).
+ */
+function rescheduledEnvelope(
+  fromEmail: string,
+  holdForSeconds: number | undefined,
+  original: { mailFrom?: EnvelopeAddress | null; rcptTo?: EnvelopeAddress[] | null } | undefined,
+  recipients: Array<string | EmailAddress>,
+): Record<string, unknown> | undefined {
+  const mailFromParameters: Record<string, string | null> = Object.fromEntries(
+    Object.entries(original?.mailFrom?.parameters ?? {}).filter(([key]) => !/^HOLD(?:FOR|UNTIL)$/i.test(key)),
+  );
+  if (holdForSeconds) mailFromParameters.HOLDFOR = String(holdForSeconds);
+  const rcptTo = original?.rcptTo?.length
+    ? original.rcptTo.map((rcpt) => (rcpt.parameters && Object.keys(rcpt.parameters).length > 0
+      ? { email: rcpt.email, parameters: rcpt.parameters }
+      : { email: rcpt.email }))
+    : normalizeEnvelopeRecipients(recipients);
+  if (Object.keys(mailFromParameters).length === 0 && rcptTo.length === 0) return undefined;
+  return {
+    mailFrom: {
+      email: fromEmail,
+      ...(Object.keys(mailFromParameters).length > 0 ? { parameters: mailFromParameters } : {}),
+    },
+    rcptTo,
+  };
+}
+
 type SubmissionCapability = {
   maxDelayedSend?: number;
   submissionExtensions?: unknown;
@@ -2213,11 +2260,16 @@ export class JMAPClient implements IJMAPClient {
       }
     }
 
+    // A redirected answer may have lost the Authorization header on the way
+    // (Safari, see fetchSessionResponse): it says nothing about the
+    // credentials, either way. Counted as accepted, it reset every refusal
+    // in WebKit, which then never signed out (#1966).
+    if (response.redirected) return response;
     if (response.status !== 401) {
       this.authAcceptedAt = Date.now();
       this.refusedSince = 0;
       this.refusedHolds = 0;
-    } else if (reauthRefused && !response.redirected) {
+    } else if (reauthRefused) {
       await this.noteCredentialsRefused(response);
     }
     return response;
@@ -2312,13 +2364,7 @@ export class JMAPClient implements IJMAPClient {
     // A proxy in front of the session URL answers the header-less redirected
     // request with 401 instead of Stalwart's silent 200 - the credentials are
     // fine, Safari just dropped them. Retry the final URL directly. (#892)
-    if (response.redirected && response.status === 401) {
-      return fetch(response.url, withJmapCredentials({
-        method: 'GET',
-        cache: 'no-store',
-        headers: { 'Authorization': this.authHeader },
-      }));
-    }
+    if (response.redirected && response.status === 401) return this.resendSessionRequest(response.url);
     if (!response.ok || !response.redirected) return response;
 
     const peek = await response.clone().json().catch(() => null);
@@ -2326,11 +2372,26 @@ export class JMAPClient implements IJMAPClient {
     const hasUsername = typeof peek?.username === 'string' && peek.username.length > 0;
     if (hasAccounts || hasUsername) return response;
 
-    return fetch(response.url, withJmapCredentials({
+    return this.resendSessionRequest(response.url);
+  }
+
+  /**
+   * The session request again, straight to the URL the redirect ended at. It
+   * is a sign-in like any other: when the server answers it with 429 (Stalwart
+   * banning the address), nothing goes out until the wait is over (#1966).
+   */
+  private async resendSessionRequest(url: string): Promise<Response> {
+    const response = await fetch(url, withJmapCredentials({
       method: 'GET',
       cache: 'no-store',
       headers: { 'Authorization': this.authHeader },
     }));
+    if (response.status === 429) {
+      const retryAfterMs = JMAPClient.parseRetryAfter(response);
+      this.setRateLimited(retryAfterMs);
+      throw new RateLimitError(retryAfterMs, response.headers.get('Retry-After'));
+    }
+    return response;
   }
 
   private async refreshSession(): Promise<void> {
@@ -2726,7 +2787,9 @@ export class JMAPClient implements IJMAPClient {
         ["Quota/get", {
           accountId: this.accountId,
         }, "0"]
-      ], ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:quota"]);
+        // A server lists only the quota types of the capabilities named
+        // here (RFC 9425, Stalwart 1.2.3+): the mail one, or no mail quota.
+      ], ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:quota", "urn:ietf:params:jmap:mail"]);
 
       if (response.methodResponses?.[0]?.[0] === "Quota/get") {
         return toStorageQuota((response.methodResponses[0][1].list || []) as JMAPQuota[]);
@@ -5537,6 +5600,7 @@ export class JMAPClient implements IJMAPClient {
 
       if (result.notCreated?.["new-identity"]) {
         const error = result.notCreated["new-identity"];
+        throwIfSignatureRefused(error);
         if (error.type === "forbidden") {
           throw new Error("You are not authorized to send from this email address");
         }
@@ -5578,6 +5642,7 @@ export class JMAPClient implements IJMAPClient {
 
       if (result.notUpdated?.[identityId]) {
         const error = result.notUpdated[identityId];
+        throwIfSignatureRefused(error);
         if (error.type === "notFound") {
           throw new Error("Identity not found (may have been deleted)");
         }
@@ -7570,7 +7635,7 @@ export class JMAPClient implements IJMAPClient {
     }
   }
 
-  private async getEmailSubmissionForReschedule(submissionId: string, accountId?: string): Promise<{ identityId?: string; envelope?: { rcptTo?: Array<{ email: string }> }; sendAt?: string } | undefined> {
+  private async getEmailSubmissionForReschedule(submissionId: string, accountId?: string): Promise<{ identityId?: string; envelope?: { mailFrom?: EnvelopeAddress | null; rcptTo?: EnvelopeAddress[] | null }; sendAt?: string } | undefined> {
     const response = await this.request([
       ['EmailSubmission/get', {
         accountId: accountId ?? await this.resolveSubmissionAccountId(submissionId),
@@ -7578,7 +7643,7 @@ export class JMAPClient implements IJMAPClient {
         properties: ['identityId', 'envelope', 'sendAt'],
       }, '0'],
     ]);
-    return response.methodResponses?.[0]?.[1]?.list?.[0] as { identityId?: string; envelope?: { rcptTo?: Array<{ email: string }> }; sendAt?: string } | undefined;
+    return response.methodResponses?.[0]?.[1]?.list?.[0] as { identityId?: string; envelope?: { mailFrom?: EnvelopeAddress | null; rcptTo?: EnvelopeAddress[] | null }; sendAt?: string } | undefined;
   }
 
   /**
@@ -11154,7 +11219,14 @@ export class JMAPClient implements IJMAPClient {
     // Drop what the server sets itself; keep the uid so it stays the same task.
     const { id: _id, created: _cr, updated: _up, sequence: _sq, isDraft: _idr, isOrigin: _io, baseEventId: _be, blobId: _bl, utcStart: _us, utcEnd: _ue, ...rest } = original as Record<string, unknown>;
     // The patch may name members by path ("alerts/<id>/acknowledged").
-    const created = await this.createCalendarTask(applyPatchObject(rest, patch) as Partial<CalendarTask>, destAccountId);
+    const task = applyPatchObject(rest, patch) as Partial<CalendarTask>;
+
+    // Moving an existing task must not assign a new default time zone.
+    // Preserve floating times as well as explicitly assigned zones (#1974).
+    const created = await this.createCalendarTask(
+      { ...task, timeZone: task.timeZone ?? null },
+      destAccountId,
+    );
     await this.deleteCalendarEvent(source.id, false, source.accountId);
     return created.id;
   }
@@ -12086,6 +12158,14 @@ export class JMAPClient implements IJMAPClient {
   private static readonly SECONDARY_POLL_INTERVAL = 20_000;
   private static readonly SSE_RECONNECT_DELAY = 3_000;
   private static readonly SSE_PING_TIMEOUT = 90_000; // 3x the 30s ping interval
+  // How long the stream's response may take. Firefox hands it over only with
+  // the first data, the ping after 30s, so the 30s of an ordinary request
+  // cut it off just before (#2003).
+  private static readonly SSE_CONNECT_TIMEOUT = JMAPClient.SSE_PING_TIMEOUT;
+  // A stream that failed to open is tried again after 3s, 6s, 12s ... up to this.
+  private static readonly SSE_RETRY_MAX_DELAY = 300_000;
+  // Failed opens in a row, for the retry's backoff.
+  private sseConnectFailures = 0;
   // The 30s ping interval the stream is opened with, plus slack for a late one.
   private static readonly SSE_LIVE_WINDOW = 45_000;
 
@@ -12186,11 +12266,18 @@ export class JMAPClient implements IJMAPClient {
     this.authenticatedFetch(url, {
       headers: { 'Accept': 'text/event-stream' },
       signal: controller.signal,
-    }).then(response => {
+    }, { timeoutMs: JMAPClient.SSE_CONNECT_TIMEOUT }).then(response => {
       if (controller.signal.aborted) return;
       if (!response.ok || !response.body) {
         this.fallbackToPolling();
+        this.retrySSELater();
         return;
+      }
+      this.sseConnectFailures = 0;
+      // The stream is back: the poll that stood in for it stops.
+      if (this.pollingInterval) {
+        clearInterval(this.pollingInterval);
+        this.pollingInterval = null;
       }
       this.readSSEStream(response.body, controller);
       // A reopened stream does not replay missed events. Reuse the guarded,
@@ -12206,8 +12293,25 @@ export class JMAPClient implements IJMAPClient {
         this.scheduleSSEReconnect();
         return;
       }
+      // Poll meanwhile, and try the stream again rather than poll for good.
       this.fallbackToPolling();
+      this.retrySSELater();
     });
+  }
+
+  /** Open the stream again after a failed open, with a growing delay. */
+  private retrySSELater(): void {
+    if (this.intentionallyDisconnected || !this.sseWanted) return;
+    const delay = Math.min(JMAPClient.SSE_RECONNECT_DELAY * 2 ** this.sseConnectFailures, JMAPClient.SSE_RETRY_MAX_DELAY);
+    this.sseConnectFailures += 1;
+    if (this.sseReconnectTimeout) clearTimeout(this.sseReconnectTimeout);
+    this.sseReconnectTimeout = setTimeout(() => {
+      this.sseReconnectTimeout = null;
+      // Closed meanwhile, or opened again by another path (back online).
+      if (this.intentionallyDisconnected || !this.sseWanted || this.sseAbortController) return;
+      const url = this.getEventSourceUrl();
+      if (url) this.connectSSE(url);
+    }, delay);
   }
 
   private async readSSEStream(body: ReadableStream<Uint8Array>, controller: AbortController): Promise<void> {
@@ -13375,7 +13479,7 @@ export class JMAPClient implements IJMAPClient {
       // after making room takes the time spent off it.
       const holdFor = () => until === undefined ? undefined : Math.max(1, Math.ceil((until - Date.now()) / 1000));
       const send = () => {
-        const envelope = createDelayedSubmissionEnvelope(fromEmail, holdFor(), envelopeRecipients);
+        const envelope = rescheduledEnvelope(fromEmail, holdFor(), existingEnvelope, envelopeRecipients);
         return this.request([
           ['EmailSubmission/set', {
             accountId: submissionAccountId,

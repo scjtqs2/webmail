@@ -131,7 +131,7 @@ import { useNewMailAlerts } from "@/hooks/use-new-mail-alerts";
 import { useMailStatusAnnouncements } from "@/hooks/use-mail-status-announcements";
 import { cn, formatDateTime, generateUUID, getMailboxPath } from "@/lib/utils";
 import { localizeMailboxName } from "@/lib/mailbox-label";
-import { KEYWORD_PREFIX, KEYWORD_PREFIX_LEGACY, conversationInList, emailKeyFor, getThreadTagIds, groupEmailsByThread, threadKeyFor } from "@/lib/thread-utils";
+import { KEYWORD_PREFIX, KEYWORD_PREFIX_LEGACY, conversationInList, emailKeyFor, getThreadTagIds, groupEmailsByThread, starToggleTargets, threadKeyFor } from "@/lib/thread-utils";
 import { shownListEmails, stepListEmail } from "@/lib/list-step";
 import { listBesideReader, returnToListAfterAction } from "@/lib/return-to-list";
 import { refreshRepliedThread } from "@/lib/replied-thread";
@@ -474,7 +474,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     client: NonNullable<EmailBlobContext['client']>; accountId?: string;
     threadId: string; emailId: string; startedAt: number; promise: Promise<Email[] | null>;
   } | null>(null);
-  const mvConversationOpenSeqRef = useRef(0);
   // The open that put a message on screen together with its conversation (or
   // with none, a message alone in its thread). The effect below then has
   // nothing to fetch, and resetting and setting it again would draw the whole
@@ -1195,14 +1194,18 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     if (!readerConversationView || disableThreading || isScheduledView) return [selectedEmail];
     return conversationInList(selectedEmail, activeEmails);
   }, [selectedEmail, readerConversationView, disableThreading, isScheduledView, activeEmails]);
-  const toggleStarWithUndo = async (email: Email): Promise<void> => {
+  // A conversation row's star covers its whole conversation (#1985).
+  const toggleStarWithUndo = async (email: Email, conversation?: Email[]): Promise<void> => {
     if (!client) return;
-    const wasStarred = email.keywords?.$flagged === true;
-    const points = keywordRestorePoints([email], ['$flagged']);
-    if (!(await toggleStar(client, email.id, emailKeyFor(email)))) return;
+    const changing = starToggleTargets(email, conversation);
+    const wasStarred = changing[0].keywords?.$flagged === true;
+    const points = keywordRestorePoints(changing, ['$flagged']);
+    const results = await Promise.all(changing.map((e) => toggleStar(client, e.id, emailKeyFor(e))));
+    const done = points.filter((_, i) => results[i]);
+    if (done.length === 0) return;
     recordQuietUndo(
       t(wasStarred ? 'notifications.email_unstarred' : 'notifications.email_starred'),
-      undoKeywordAction(client, points, undo),
+      undoKeywordAction(client, done, undo),
     );
   };
 
@@ -1263,6 +1266,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     return true;
   };
 
+  // The shortcuts are memoised on a few values; Reply reads state that comes
+  // later, such as the reply draft found for the open message (#2022). They
+  // call the handlers of the latest render, as the reader's buttons do.
+  const replyHandlersRef = useRef<{ reply: () => void; replyAll: () => void }>({ reply: () => {}, replyAll: () => {} });
   const keyboardHandlers = useMemo(() => ({
     onNextEmail: () => {
       const next = stepFrom(1);
@@ -1309,11 +1316,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     },
     onReply: () => {
       if (isScheduledView) return;
-      if (selectedEmail) handleReply();
+      if (selectedEmail) replyHandlersRef.current.reply();
     },
     onReplyAll: () => {
       if (isScheduledView) return;
-      if (selectedEmail) handleReplyAll();
+      if (selectedEmail) replyHandlersRef.current.replyAll();
     },
     onForward: () => {
       if (isScheduledView) return;
@@ -2595,7 +2602,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), MV_CONVERSATION_WAIT_MS)),
           ]);
           if (conversation !== undefined) {
-            setMvConversationResult(conversation ? { emails: conversation, source, threadId: email.threadId } : null);
+            setMvConversationResult((prev) => conversation ? { emails: withLoadedBodies(conversation, email.threadId)(prev), source, threadId: email.threadId } : null);
             mvConversationSettledRef.current = {
               emailId: email.id, threadId: email.threadId, client: source.client, accountId: source.accountId,
             };
@@ -4039,6 +4046,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       pluginOpenEmailRef.current ? pluginOpenEmailRef.current(email) : new Error('the mail page is not ready')
     ));
   }, [isEmbedded]);
+
+  replyHandlersRef.current = { reply: () => void handleReply(), replyAll: () => void handleReplyAll() };
 
   const handleForward = async () => {
     await closeOpenComposer();
@@ -5829,7 +5838,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   };
 
   useEffect(() => {
-    ++mvConversationOpenSeqRef.current;
     const settled = mvConversationSettledRef.current;
     mvConversationSettledRef.current = null;
     if (!mvConversationThreadId || !client || !mvConversationRef) {
@@ -5841,7 +5849,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       && settled.client === mvBlobSource.client && settled.accountId === mvBlobSource.accountId) {
       // The open already has the conversation on screen with the message.
       setMvConversationLoading(null);
-      return () => { ++mvConversationOpenSeqRef.current; };
+      return;
     }
     let cancelled = false;
     setMvConversationResult(null);
@@ -5853,7 +5861,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       } : null);
       setMvConversationLoading(null);
     });
-    return () => { cancelled = true; ++mvConversationOpenSeqRef.current; };
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the open message, not on every list refresh
   }, [mvConversationThreadId, mvConversationRef?.id, mvBlobSource.client, mvBlobSource.accountId, client]);
 
@@ -5959,10 +5967,18 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     }, { discarded: tComposeUx('draft_discarded'), undo: tComposeUx('undo') }, () => setReplyDraft(kept));
   };
 
-  const patchMvConversation = (id: string, patch: (e: Email) => Email) =>
-    setMvConversationResult(prev => prev ? {
-      ...prev, emails: prev.emails.map(e => e.id === id ? patch(e) : e),
-    } : null);
+  // Only the conversation the message is in: another may be on screen by now.
+  const patchMvConversation = (target: Email, patch: (e: Email) => Email) =>
+    setMvConversationResult(prev => prev && prev.threadId === target.threadId ? {
+      ...prev, emails: prev.emails.map(e => e.id === target.id ? patch(e) : e),
+    } : prev);
+  // The conversation an open fetched, with the bodies its cards loaded while
+  // the open was on its way: those cards ask only once. (#2010)
+  const withLoadedBodies = (emails: Email[], threadId: string) => (prev: typeof mvConversationResult) => {
+    if (!prev || prev.threadId !== threadId) return emails;
+    const loaded = new Map(prev.emails.filter((e) => e.bodyValues).map((e) => [e.id, e]));
+    return emails.map((e) => (e.bodyValues ? e : loaded.get(e.id) ?? e));
+  };
 
   // An unfolded conversation message needs its body: the thread fetch above
   // only carries list properties.
@@ -5970,9 +5986,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     if (!client) return null;
     const { threadClient, accountId } = mvConversationRoute(target, client);
     if (!threadClient) return null;
-    const openSeq = mvConversationOpenSeqRef.current;
     const fetched = await threadClient.getEmail(target.id, accountId);
-    if (!fetched || openSeq !== mvConversationOpenSeqRef.current) return null;
+    if (!fetched) return null;
     const full: Email = {
       ...fetched,
       accountId: target.accountId,
@@ -5980,7 +5995,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       sourceClientAccountId: target.sourceClientAccountId,
       sourceAccountId: target.sourceAccountId,
     };
-    patchMvConversation(target.id, (e) => ({ ...full, keywords: e.keywords }));
+    patchMvConversation(target, (e) => ({ ...full, keywords: e.keywords }));
     return full;
   };
 
@@ -6006,7 +6021,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         await threadClient.markAsRead(target.id, true, accountId);
         void emailHooks.onEmailReadStateChange.emit({ emailIds: [target.id], read: true });
       }
-      patchMvConversation(target.id, (e) => ({ ...e, keywords: { ...e.keywords, $seen: true } }));
+      patchMvConversation(target, (e) => ({ ...e, keywords: { ...e.keywords, $seen: true } }));
     } catch (error) {
       console.error('Failed to mark conversation message read:', error);
     }
@@ -6334,8 +6349,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             return new Error('the login of the message went away');
           }
           if (conversation !== undefined) {
-            setMvConversationResult(conversation ? {
-              emails: conversation, source, threadId: fullEmail.threadId,
+            setMvConversationResult((prev) => conversation ? {
+              emails: withLoadedBodies(conversation, fullEmail.threadId)(prev), source, threadId: fullEmail.threadId,
             } : null);
             mvConversationSettledRef.current = {
               emailId: fullEmail.id, threadId: fullEmail.threadId, client: source.client, accountId: source.accountId,
@@ -6823,9 +6838,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           </ErrorBoundary>
         </div>
 
-        {/* Sidebar resize handle (desktop only, hidden when collapsed, and
-            absent under Mountain View, whose navigation has a fixed width) */}
-        {!isMobile && !sidebarCollapsed && !inlineApp && !fullscreenReading && !mvShell && (
+        {/* Sidebar resize handle (desktop only, hidden when collapsed). Mountain
+            View's navigation takes the same saved width, so it resizes the
+            same way (#2007). */}
+        {!isMobile && !sidebarCollapsed && !inlineApp && !fullscreenReading && (
           <StableResizeHandle
             pane="sidebar"
             value={sidebarWidth}
@@ -7224,8 +7240,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 onMarkAsRead={async (email, read, conversation) => {
                   await markReadWithUndo(conversation ?? email, read).catch(toastUpdateFailure);
                 }}
-                onToggleStar={async (email) => {
-                  await toggleStarWithUndo(email).catch(toastUpdateFailure);
+                onToggleStar={async (email, conversation) => {
+                  await toggleStarWithUndo(email, conversation).catch(toastUpdateFailure);
                 }}
                 onTogglePinned={async (email) => {
                   await handleTogglePinned(email);

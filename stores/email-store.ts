@@ -134,6 +134,7 @@ export interface EmailRestoreBatch {
   client: IJMAPClient;
   accountId?: string;
   points: EmailRestorePoint[];
+  messages?: Record<string, { key: string; subject?: string }>;
 }
 
 /**
@@ -198,6 +199,7 @@ export function restoreBatchesFor(emails: Email[], client: IJMAPClient, source?:
       batches.push(batch);
     }
     if (!batch.points.some(p => p.id === email.id)) batch.points.push(point);
+    batch.messages = { ...batch.messages, [email.id]: { key: emailKeyFor(email), subject: email.subject } };
   }
   return batches;
 }
@@ -448,8 +450,8 @@ interface EmailStore {
   /**
    * Shows a list row in the viewer while its body is on its way: selects it
    * and marks the body loading in one store write, so the click renders once.
-   * Plugins hear onEmailOpen only from finishOpenEmail, with the full message:
-   * a row has no body, headers or attachments to show them.
+   * Plugins hear onEmailOpen only once the full message is in: a row has no
+   * body, headers or attachments to show them.
    */
   beginOpenEmail: (row: Email) => void;
   /** The fetched message replaces the row beginOpenEmail showed (one write). */
@@ -800,6 +802,25 @@ function getNextSelectedEmailAfterRemoval(state: { emails: Email[]; selectedEmai
   }
 
   return null;
+}
+
+/**
+ * The thread cache with one keyword set on the messages `target` matches,
+ * or the same map when none of them is cached.
+ */
+function withCachedKeyword(
+  cache: Map<string, Email[]>,
+  target: (email: Email) => boolean,
+  keyword: string,
+  value: boolean,
+): Map<string, Email[]> {
+  let next: Map<string, Email[]> | null = null;
+  for (const [key, members] of cache) {
+    if (!members.some(target)) continue;
+    next ??= new Map(cache);
+    next.set(key, members.map((e) => (target(e) ? { ...e, keywords: { ...e.keywords, [keyword]: value } } : e)));
+  }
+  return next ?? cache;
 }
 
 /**
@@ -1937,6 +1958,30 @@ function folderListState(s: EmailStore): FolderList {
 
 /** The list row beginOpenEmail put in the viewer, until its message arrives. */
 let openingRow: Email | null = null;
+/** The message plugins last heard onEmailOpen for, until they hear its close. */
+let announcedEmailId: string | null = null;
+/** selectEmail is writing: what it selects counts as open, body or not. */
+let selectingEmail = false;
+
+/**
+ * Tell plugins the open message changed, whatever wrote it: a click, the
+ * keyboard, or a move, archive or delete putting the next row in the reader
+ * and the fetch of that message (#1975). A row shown while its message is on
+ * its way is not open yet: plugins hear the open with the full message.
+ */
+function announceOpenEmail(email: Email | null): void {
+  if (announcedEmailId !== null && email?.id !== announcedEmailId) {
+    const closing = announcedEmailId;
+    announcedEmailId = null;
+    // Plain data only: handlers in a sandbox get a copy, and the raw store
+    // object carries fields no plugin permission covers.
+    if (emailHooks.onEmailClose.size > 0) emailHooks.onEmailClose.emitSync({ emailId: closing });
+  }
+  if (!email || email.id === announcedEmailId || email === openingRow) return;
+  if (!selectingEmail && !email.bodyValues) return;
+  announcedEmailId = email.id;
+  if (emailHooks.onEmailOpen.size > 0) emailHooks.onEmailOpen.emitSync(emailToReadView(email));
+}
 
 // Pending delayed "mark thread read" timers, by thread key. Collapsing the
 // thread, or opening a message outside it, cancels its timer.
@@ -4108,47 +4153,28 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       console.error(`Failed to fetch mailboxes for account ${accountId}:`, error);
     }
   },
+  // Plugins hear onEmailOpen / onEmailClose from announceOpenEmail, which
+  // follows selectedEmail (the subscription at the end of this file).
   selectEmail: (email) => {
-    const prev = get().selectedEmail;
-    set({ selectedEmail: email, lastSelectedEmailKey: email ? emailKeyFor(email) : get().lastSelectedEmailKey });
-    // Plain data only: handlers in a sandbox get a copy, and the raw store
-    // object carries fields no plugin permission covers.
-    if (prev && (!email || email.id !== prev.id) && emailHooks.onEmailClose.size > 0) {
-      emailHooks.onEmailClose.emitSync({ emailId: prev.id });
-    }
-    if (email && (!prev || email.id !== prev.id) && emailHooks.onEmailOpen.size > 0) {
-      emailHooks.onEmailOpen.emitSync(emailToReadView(email));
+    selectingEmail = true;
+    try {
+      set({ selectedEmail: email, lastSelectedEmailKey: email ? emailKeyFor(email) : get().lastSelectedEmailKey });
+    } finally {
+      selectingEmail = false;
     }
   },
   beginOpenEmail: (row) => {
-    const prev = get().selectedEmail;
     openingRow = row;
     set({ selectedEmail: row, lastSelectedEmailKey: emailKeyFor(row), isLoadingEmail: true });
-    if (prev && row.id !== prev.id && emailHooks.onEmailClose.size > 0) {
-      emailHooks.onEmailClose.emitSync({ emailId: prev.id });
-    }
   },
   finishOpenEmail: (email) => {
-    const prev = get().selectedEmail;
-    const announced = prev !== null && prev !== openingRow;
     openingRow = null;
     set({ selectedEmail: email, lastSelectedEmailKey: emailKeyFor(email), isLoadingEmail: false });
-    if (announced && prev.id !== email.id && emailHooks.onEmailClose.size > 0) {
-      emailHooks.onEmailClose.emitSync({ emailId: prev.id });
-    }
-    if ((!announced || prev.id !== email.id) && emailHooks.onEmailOpen.size > 0) {
-      emailHooks.onEmailOpen.emitSync(emailToReadView(email));
-    }
   },
   abandonOpenEmail: (previous) => {
-    const showing = get().selectedEmail;
-    const wasRow = showing !== null && showing === openingRow;
     openingRow = null;
-    set({ selectedEmail: previous, isLoadingEmail: false });
     // beginOpenEmail announced the close of `previous`; it is open again.
-    if (wasRow && previous && showing.id !== previous.id && emailHooks.onEmailOpen.size > 0) {
-      emailHooks.onEmailOpen.emitSync(emailToReadView(previous));
-    }
+    set({ selectedEmail: previous, isLoadingEmail: false });
   },
   holdListRow: (rowKey) => {
     const { listHold, emails, isScheduledView } = get();
@@ -6065,7 +6091,11 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       if (onMoved) {
         const picked = restoreBatchesFor([email], client)[0]?.points ?? [];
         const points = [...restorePoints, ...picked.filter(p => !restorePoints.some(r => r.id === p.id))];
-        onMoved([{ client: effectiveClient, accountId, points }]);
+        const messages = Object.fromEntries(points.map(p => [p.id, {
+          key: emailKeyFor({ id: p.id, sourceClientAccountId: email.sourceClientAccountId, sourceAccountId: email.sourceAccountId }),
+          subject: p.id === email.id ? email.subject : undefined,
+        }]));
+        onMoved([{ client: effectiveClient, accountId, points, messages }]);
       }
     } catch (error) {
       set({
@@ -6497,6 +6527,8 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
           selectedEmail: (!!state.selectedEmail && target(state.selectedEmail))
             ? { ...state.selectedEmail, keywords: { ...state.selectedEmail.keywords, $flagged: !isFlagged } }
             : state.selectedEmail,
+          // An unfolded conversation's messages show their own star (#1985).
+          threadEmailsCache: withCachedKeyword(state.threadEmailsCache, target, '$flagged', !isFlagged),
           // In the starred cross view, un-starring drops the mail out of the
           // hasKeyword:$flagged filter. Retain the row so it stays visible until the
           // view is re-opened; re-starring makes it match again, so drop retention.
@@ -9802,6 +9834,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
 // every path that changes it (clicks, keyboard, a batch action clearing the
 // selection, an account switch) fires them once.
 useEmailStore.subscribe((state, prev) => {
+  if (state.selectedEmail !== prev.selectedEmail) announceOpenEmail(state.selectedEmail);
   if (state.selectedEmailKeys !== prev.selectedEmailKeys && emailHooks.onEmailSelectionChange.size > 0) {
     const changed = state.selectedEmailKeys.size !== prev.selectedEmailKeys.size
       || [...state.selectedEmailKeys].some(key => !prev.selectedEmailKeys.has(key));
