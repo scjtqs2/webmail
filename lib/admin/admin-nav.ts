@@ -32,6 +32,7 @@ export const ADMIN_PAGE_IDS = [
   'themes',
   'marketplace',
   'version',
+  'license',
   'telemetry',
   'monitoring',
   'logs',
@@ -269,6 +270,18 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
       { id: 'status', keywords: 'running latest release severity advisory' },
       { id: 'schedule', keywords: 'last checked next' },
       { id: 'source', keywords: 'endpoint disabled env' },
+    ],
+  },
+  {
+    id: 'license',
+    group: 'system',
+    keywords: 'licence license subscription support contract lts security notices activation code key enterprise supporter',
+    sections: [
+      { id: 'licence', keywords: 'upload file activation code customer plan status valid until expired hosts replace remove manage subscription' },
+      { id: 'users', keywords: 'active accounts 90 days licensed number seats over' },
+      { id: 'sync', keywords: 'renewal usage report licence server sync now what is sent' },
+      { id: 'notices', keywords: 'security release announcement' },
+      { id: 'support', keywords: 'request ticket help response time diagnostics reference' },
     ],
   },
   {

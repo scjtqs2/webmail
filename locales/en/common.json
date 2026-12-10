@@ -8810,6 +8810,7 @@
         "themes": "Themes",
         "marketplace": "Marketplace",
         "version": "Updates",
+        "license": "Licence",
         "telemetry": "Usage stats",
         "monitoring": "Monitoring",
         "logs": "Audit log"
@@ -8835,6 +8836,7 @@
         "themes": "Themes installed for every user, defaults and what users may pick",
         "marketplace": "Plugins and themes from the extension directory",
         "version": "The running version and the hourly update check",
+        "license": "A support subscription for this Bulwark, if you have one",
         "telemetry": "The anonymous daily heartbeat, off unless you turn it on",
         "monitoring": "Error reports, metrics, health checks and tracing for your own tools",
         "logs": "Who changed what in this panel, and when"
@@ -8934,6 +8936,13 @@
           "schedule": "Schedule",
           "source": "Source"
         },
+        "license": {
+          "licence": "Licence",
+          "users": "Users",
+          "sync": "Daily sync",
+          "notices": "Notices",
+          "support": "Support"
+        },
         "telemetry": {
           "status": "Status",
           "accounts": "Account activity",
@@ -8997,7 +9006,13 @@
       "stalwart_description": "Stalwart mail server features",
       "recent_activity": "Recent activity",
       "no_activity": "No activity recorded yet",
-      "all_entries": "All entries"
+      "all_entries": "All entries",
+      "licence_attention": "Licence: {parts}. Nothing is switched off.",
+      "licence_expired": "expired",
+      "licence_ends_in": "{count, plural, one {ends in # day} other {ends in # days}}",
+      "licence_over": "{count, plural, one {# user more than licensed} other {# users more than licensed}}",
+      "licence_sync_failed": "the last sync failed",
+      "open_licence": "Open Licence"
     },
     "org": {
       "applies_to": "Applies to",
