@@ -99,8 +99,6 @@ import {
   Archive,
   Star,
   MoreVertical,
-  ChevronDown,
-  ChevronUp,
   ChevronLeft,
   ChevronRight,
   Mail,
@@ -109,8 +107,6 @@ import {
   Printer,
   ExternalLink,
   FileText,
-  File,
-  Shield,
   Image,
   Tag,
   X,
@@ -128,8 +124,7 @@ import {
   FolderInput,
   Sun,
   Moon,
-  PlayCircle,
-  PenSquare,
+  Play,
   CalendarClock,
   CalendarX,
   Maximize2,
@@ -139,7 +134,7 @@ import {
   BookOpen,
   ArrowLeft,
   Pencil,
-  Inbox,
+  Inbox, FilePen, UserCheck, Hand, AlertTriangle,
 } from "@/components/icons";
 import { MailMessageSkeleton, MailMessageToolbarSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import { useLocale, useTranslations } from "next-intl";
@@ -201,7 +196,7 @@ import { VerificationCodeChip } from "./verification-code-chip";
 import { StructuredMailCards } from "./structured-mail/structured-mail-cards";
 import { BookingCalendarActions } from "./structured-mail/booking-calendar-actions";
 import { useStructuredMail } from "./structured-mail/use-structured-mail";
-import { ConversationEmailBody, type ConversationAttachmentHandler, useConversationExternalContent, useMarkReadWhenShown, conversationVisibleAttachments } from "./thread-conversation-view";
+import { ConversationEmailBody, type ConversationAttachmentHandler, useConversationExternalContent, useMarkReadWhenShown } from "./thread-conversation-view";
 import type { TnefAttachment } from "@/lib/tnef";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { PluginActions, useMessageActionTarget, type MessageActionTarget } from "@/components/plugins/plugin-actions";
@@ -614,7 +609,7 @@ export function ContactSidebarPanel({
             className="inline-flex items-center justify-center gap-2 h-9 px-3 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow transition-all duration-200 focus-visible:outline-hidden"
             title={t('contact_sidebar.action_email_title')}
           >
-            <Send className="w-4 h-4" />
+            <Mail className="w-4 h-4" />
             {t('contact_sidebar.action_email')}
           </MailtoLink>
           <div className="flex gap-2">
@@ -998,9 +993,6 @@ export function MvExpandedConversationCard({
   const brandDomain = useBrandDomain(pluginSender ? undefined : email);
   const hasBody = !!email.bodyValues;
   const [showDetails, setShowDetails] = useState(false);
-  // The details panel, as the open message has it (#1744).
-  const hideInlineImageAttachments = useSettingsStore((state) => state.hideInlineImageAttachments);
-  const mailViewMode = useSettingsStore((state) => state.mailViewMode);
   const client = useAuthStore((state) => state.client);
   const hasDetailsSlotOffers = usePluginSlotOffers('email-details-section').length > 0;
   const pluginEmailView = useMemo(
@@ -1133,7 +1125,6 @@ export function MvExpandedConversationCard({
             currentUserEmail={currentUserEmail}
             onViewContact={onViewContact}
             brandDomain={brandDomain}
-            attachments={conversationVisibleAttachments(email, hideInlineImageAttachments, mailViewMode === 'plain')}
             listHeaders={email.headers ? extractListHeaders(email.headers) : null}
             pluginEmailView={pluginEmailView}
             hasPluginSection={hasDetailsSlotOffers}
@@ -3919,7 +3910,7 @@ export function EmailViewer({
   const replyDraftCard = replyDraft && (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-destructive shrink-0">
-        <File className="w-4 h-4" />
+        <FilePen className="w-4 h-4" />
         {tList('draft')}
       </span>
       <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{replyDraft.preview}</span>
@@ -4706,7 +4697,7 @@ export function EmailViewer({
                   <span>{tDemoWelcome('feature_shortcuts')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-primary shrink-0" />
+                  <Hand className="w-4 h-4 text-primary shrink-0" />
                   <span>{tDemoWelcome('feature_privacy')}</span>
                 </div>
               </div>
@@ -4714,7 +4705,7 @@ export function EmailViewer({
                 onClick={startTour}
                 className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
               >
-                <PlayCircle className="w-4 h-4" />
+                <Play className="w-4 h-4" />
                 {tWelcome('start_tour')}
               </button>
               <p className="text-xs text-muted-foreground mt-2">{tDemoWelcome('hint')}</p>
@@ -4874,7 +4865,7 @@ export function EmailViewer({
               aria-label={t('tooltips.previous')}
               title={t('tooltips.previous')}
             >
-              <ChevronUp className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5" />
             </Button>
             <Button
               variant="ghost"
@@ -4885,7 +4876,7 @@ export function EmailViewer({
               aria-label={t('tooltips.next')}
               title={t('tooltips.next')}
             >
-              <ChevronDown className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5" />
             </Button>
           </>
         )}
@@ -5996,7 +5987,6 @@ export function EmailViewer({
             currentUserEmail={currentUserEmail}
             onViewContact={viewContact}
             brandDomain={brandDomain}
-            attachments={effectiveAttachments}
             listHeaders={listHeaders}
             pluginEmailView={pluginEmailView}
             hasPluginSection={hasDetailsSlotOffers}
@@ -6015,7 +6005,7 @@ export function EmailViewer({
                   "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm",
                   senderVerification.status === 'failed' ? "bg-destructive/15 text-destructive" : "bg-warning/15 text-warning",
                 )}>
-                  <ShieldAlert className="w-5 h-5" />
+                  <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[0.6875rem] font-semibold text-muted-foreground">
@@ -6094,7 +6084,7 @@ export function EmailViewer({
           <div className="border-b border-border bg-warning/10">
             <div className="px-6 py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2 text-warning">
-                <File className="w-4 h-4" />
+                <FilePen className="w-4 h-4" />
                 <span className="text-sm font-medium">{t('draft_banner')}</span>
               </div>
             </div>
@@ -6155,7 +6145,7 @@ export function EmailViewer({
                             }}
                             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors min-h-[36px]"
                           >
-                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <UserCheck className="w-3.5 h-3.5" />
                             {t('trust_sender')}
                           </button>
                         )}
@@ -6454,7 +6444,7 @@ export function EmailViewer({
                             </>
                           ) : (
                             <>
-                              <Reply className="w-4 h-4 me-1" />
+                              <Send className="w-4 h-4 me-1" />
                               {t('send')}
                             </>
                           )}

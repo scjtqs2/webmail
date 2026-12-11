@@ -28,6 +28,8 @@ import {
   TablePaste,
 } from "@/components/email/table-paste";
 import { selectedRect } from "@tiptap/pm/tables";
+import { NodeSelection } from "@tiptap/pm/state";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { ReplyQuoteCollapse } from "@/components/email/reply-quote-collapse";
 import { QuotedHtml, restoreCaretAfterContentSync, serializeEditorContent } from "@/components/email/quoted-html";
 import { keepLoadedParagraphSpacing, paragraphStyleWithoutSpacing, trailingParagraphBreakRule } from "@/components/email/paragraph-breaks";
@@ -56,7 +58,6 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  ArrowLeftRight,
   Link as LinkIcon,
   Undo,
   Redo,
@@ -69,13 +70,10 @@ import {
   Table as TableIcon,
   Baseline,
   Highlighter,
-  Trash2,
   Rows3,
-  Columns3,
-  Palette,
   ChevronRight,
   ImageIcon,
-  Ellipsis,
+  TextDirectionRtl, RowInsertTop, RowInsertBottom, ColumnInsertLeft, ColumnInsertRight, RowRemove, ColumnRemove, TableOff, MoreVertical,
 } from "@/components/icons";
 
 /**
@@ -89,14 +87,15 @@ const FOLDABLE_GROUPS = [
   { id: "headings", buttons: 2, separators: 1 },
   { id: "table", buttons: 1, separators: 0 },
   { id: "blocks", buttons: 2, separators: 0 },
+  // Last, for a phone: without them the row still had no room for More.
+  { id: "marks", buttons: 2, separators: 0 },
 ] as const;
 type FoldableGroup = (typeof FOLDABLE_GROUPS)[number]["id"];
 /**
- * Always in the row: font size, bold, italic, underline, strikethrough, the
- * two colours, the lists, link, an image's description and More (12), with
- * their 3 separators.
+ * Always in the row: font size, bold, italic, the two colours, the lists,
+ * link, an image's description and More (10), with their 3 separators.
  */
-const FIXED_TOOLBAR = { buttons: 12, separators: 3 };
+const FIXED_TOOLBAR = { buttons: 10, separators: 3 };
 
 /**
  * How many of FOLDABLE_GROUPS go behind "More formatting" for one row of
@@ -183,10 +182,16 @@ interface RichTextEditorProps {
   /** A contact was picked who isn't a recipient yet. */
   onMentionAdd?: (candidate: MentionCandidate) => void;
   /**
-   * Hide the formatting toolbar on a phone. It wraps onto two rows there and,
-   * with the address fields, left little room for the text above the keyboard.
+   * A small bar over selected text (bold, italic, underline, the lists, link)
+   * while the toolbar is folded away. Only with a mouse: a touch selection
+   * brings up the system's own menu there.
    */
-  collapseToolbarOnMobile?: boolean;
+  selectionToolbar?: boolean;
+  /**
+   * Alt+F10 with the toolbar folded away: the toolbar is asked for, and the
+   * focus moves into it once it shows.
+   */
+  onShowToolbar?: () => void;
   /**
    * Where the formatting toolbar sits: above the text (the default), pinned
    * to the bottom of the editor as Gmail's compose window has it, or folded
@@ -521,6 +526,134 @@ function findAltTarget(editor: Editor, request: AltRequest | undefined): { pos: 
   return found;
 }
 
+/**
+ * The bar over selected text while the toolbar is folded away: bold, italic,
+ * underline, the two lists and link. It shows once the selection is made
+ * (the pointer up, or a selection by keyboard), above the text or below it
+ * where there is no room, and goes with the selection or the focus. Only
+ * with a mouse: a touch selection brings up the system's own menu, which it
+ * would cover. The buttons keep the text's focus and selection, so they are
+ * not Tab stops; the keyboard has the shortcuts and Alt+F10.
+ */
+function SelectionFormatBar({ editor, onLink }: { editor: Editor; onLink: () => void }) {
+  const tToolbar = useTranslations("email_composer.toolbar");
+  const tComposer = useTranslations("email_composer");
+  const mouse = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const barRef = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  // Bumped on every selection change and scroll: the position is worked out again.
+  const [tick, setTick] = useState(0);
+  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!mouse) {
+      setShown(false);
+      return;
+    }
+    const dom = editor.view.dom;
+    let pressed = false;
+    const update = () => {
+      const { selection } = editor.state;
+      setShown(!pressed && editor.isEditable && editor.isFocused && !selection.empty && !(selection instanceof NodeSelection));
+      setTick((n) => n + 1);
+    };
+    const onPointerDown = () => { pressed = true; setShown(false); };
+    const onPointerUp = () => {
+      if (!pressed) return;
+      pressed = false;
+      // After ProseMirror has read the finished selection.
+      requestAnimationFrame(update);
+    };
+    const onBlur = () => setShown(false);
+    const onMove = () => setTick((n) => n + 1);
+    editor.on("selectionUpdate", update);
+    editor.on("focus", update);
+    editor.on("blur", onBlur);
+    dom.addEventListener("pointerdown", onPointerDown);
+    dom.ownerDocument.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("focus", update);
+      editor.off("blur", onBlur);
+      dom.removeEventListener("pointerdown", onPointerDown);
+      dom.ownerDocument.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [editor, mouse]);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!shown || !bar || editor.isDestroyed) {
+      setPlace(null);
+      return;
+    }
+    const { from, to } = editor.state.selection;
+    let start: { top: number; bottom: number; left: number };
+    let end: { top: number; bottom: number; right: number };
+    try {
+      start = editor.view.coordsAtPos(from);
+      end = editor.view.coordsAtPos(to);
+    } catch {
+      setPlace(null);
+      return;
+    }
+    const gap = 8;
+    const width = bar.offsetWidth;
+    const height = bar.offsetHeight;
+    const view = bar.ownerDocument.documentElement;
+    // Centred over the selection's first line, or under its last where the top has no room.
+    const sameLine = Math.abs(start.top - end.top) < 4;
+    const middle = sameLine ? (start.left + end.right) / 2 : start.left + width / 2;
+    const left = Math.min(Math.max(gap, middle - width / 2), view.clientWidth - width - gap);
+    // Inside the text area: over the fields or the tools above it, it would hide them.
+    const textTop = Math.max(0, editor.view.dom.getBoundingClientRect().top);
+    const above = start.top - height - gap;
+    const top = above >= textTop ? above : end.bottom + gap;
+    setPlace((prev) => (prev && prev.top === top && prev.left === left ? prev : { top, left }));
+  }, [shown, tick, editor]);
+
+  if (!shown) return null;
+  const keep = (event: React.MouseEvent) => event.preventDefault();
+  const button = (item: string, label: string, pressed: boolean | undefined, run: () => void, icon: React.ReactNode) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      data-selection-format={item}
+      onMouseDown={keep}
+      onClick={run}
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      className={cn("grid h-8 w-8 place-items-center rounded hover:bg-accent", pressed && "bg-accent text-accent-foreground")}
+    >
+      {icon}
+    </button>
+  );
+  return createPortal(
+    <div
+      ref={barRef}
+      role="toolbar"
+      aria-label={tComposer("formatting")}
+      data-selection-format-bar=""
+      className="fixed z-[55] flex items-center gap-0.5 rounded-md border border-border bg-popover p-0.5 text-popover-foreground shadow-md"
+      style={place ? { top: place.top, left: place.left } : { top: 0, left: 0, visibility: "hidden" }}
+    >
+      {button("bold", tToolbar("bold"), editor.isActive("bold"), () => editor.chain().focus().toggleBold().run(), <Bold className="w-4 h-4" />)}
+      {button("italic", tToolbar("italic"), editor.isActive("italic"), () => editor.chain().focus().toggleItalic().run(), <Italic className="w-4 h-4" />)}
+      {button("underline", tToolbar("underline"), editor.isActive("underline"), () => editor.chain().focus().toggleUnderline().run(), <UnderlineIcon className="w-4 h-4" />)}
+      <ToolbarSeparator />
+      {button("bullet-list", tToolbar("bullet_list"), editor.isActive("bulletList"), () => editor.chain().focus().toggleBulletList().run(), <List className="w-4 h-4" />)}
+      {button("ordered-list", tToolbar("ordered_list"), editor.isActive("orderedList"), () => editor.chain().focus().toggleOrderedList().run(), <ListOrdered className="w-4 h-4" />)}
+      <ToolbarSeparator />
+      {button("link", tToolbar("link"), editor.isActive("link"), onLink, <LinkIcon className="w-4 h-4" />)}
+    </div>,
+    editor.view.dom.ownerDocument.body,
+  );
+}
+
 export function RichTextEditor({
   content,
   onChange,
@@ -534,7 +667,8 @@ export function RichTextEditor({
   findMentionContacts,
   mentionAddsTo = 'to',
   onMentionAdd,
-  collapseToolbarOnMobile = false,
+  selectionToolbar = false,
+  onShowToolbar,
   toolbarPlacement = 'top',
   toolbar = 'full',
   ariaLabel,
@@ -572,6 +706,10 @@ export function RichTextEditor({
   const mentionListRef = useRef<RecipientMentionListHandle>(null);
   // Alt+F10 in the text moves to the toolbar, as in other editors.
   const focusToolbarRef = useRef<(() => boolean) | null>(null);
+  // A folded toolbar is asked for first; the focus follows once it shows.
+  const onShowToolbarRef = useRef(onShowToolbar);
+  onShowToolbarRef.current = onShowToolbar;
+  const focusToolbarOnShowRef = useRef(false);
   // Images waiting for a description, one dialog at a time: a new image is
   // found by its src (it has no alt yet), an existing one by its position.
   const [altQueue, setAltQueue] = useState<AltRequest[]>([]);
@@ -677,9 +815,17 @@ export function RichTextEditor({
       attributes: editorA11yAttributes({ ariaLabel, ariaInvalid, ariaDescribedBy, defaultTextStyle, spellcheck, lang }),
       handleKeyDown: (view, event) => {
         if (handlePlainPasteKey(view, event)) return true;
-        if (event.altKey && event.key === "F10" && focusToolbarRef.current?.()) {
-          event.preventDefault();
-          return true;
+        if (event.altKey && event.key === "F10") {
+          if (focusToolbarRef.current?.()) {
+            event.preventDefault();
+            return true;
+          }
+          if (onShowToolbarRef.current) {
+            focusToolbarOnShowRef.current = true;
+            onShowToolbarRef.current();
+            event.preventDefault();
+            return true;
+          }
         }
         // Ctrl+K inserts a link, as in Gmail, Outlook and Word.
         if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k" && addLinkRef.current) {
@@ -1015,10 +1161,15 @@ export function RichTextEditor({
   // After every render: buttons come and go (RTL, undo turning disabled).
   useLayoutEffect(() => {
     syncToolbarTabStops();
+    // Alt+F10 asked for the folded toolbar: into it, now that it shows.
+    if (focusToolbarOnShowRef.current && toolbarPlacement !== 'hidden') {
+      focusToolbarOnShowRef.current = false;
+      focusToolbarRef.current?.();
+    }
   });
   focusToolbarRef.current = () => {
     const toolbar = toolbarRef.current;
-    if (!toolbar || getComputedStyle(toolbar).display === "none") return false;
+    if (!toolbar || toolbarPlacement === 'hidden' || getComputedStyle(toolbar).display === "none") return false;
     syncToolbarTabStops();
     const stop = toolbar.querySelector<HTMLButtonElement>('[data-toolbar-item][tabindex="0"]');
     stop?.focus();
@@ -1131,6 +1282,17 @@ export function RichTextEditor({
     return null;
   };
 
+  const underlineButton = (
+    <ToolbarButton
+      item="underline"
+      pressed={editor.isActive("underline")}
+      onClick={() => editor.chain().focus().toggleUnderline().run()}
+      title={tToolbar("underline")}
+    >
+      <UnderlineIcon className="w-4 h-4" />
+    </ToolbarButton>
+  );
+
   const onToolbarKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     // Keys inside a popover are the popover's.
@@ -1241,7 +1403,6 @@ export function RichTextEditor({
             ? "order-last bottom-0 mx-2 mb-1 rounded-lg border border-border/60 shadow-sm"
             : "top-0 border-b border-border/50",
           toolbarPlacement === 'hidden' && "hidden",
-          collapseToolbarOnMobile && "max-md:hidden"
         )}
       >
         {/* Font size - two baseline-aligned A's read as "size" at a glance;
@@ -1330,15 +1491,8 @@ export function RichTextEditor({
         >
           <Italic className="w-4 h-4" />
         </ToolbarButton>
-        <ToolbarButton
-          item="underline"
-          pressed={editor.isActive("underline")}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          title={tToolbar("underline")}
-        >
-          <UnderlineIcon className="w-4 h-4" />
-        </ToolbarButton>
-        {!short && <>
+        {short ? underlineButton : place("marks", <>
+        {underlineButton}
         <ToolbarButton
           item="strike"
           pressed={editor.isActive("strike")}
@@ -1347,6 +1501,8 @@ export function RichTextEditor({
         >
           <Strikethrough className="w-4 h-4" />
         </ToolbarButton>
+        </>)}
+        {!short && <>
         <div ref={colorWrapperRef} className="relative">
           <ToolbarButton
             ref={colorButtonRef}
@@ -1533,7 +1689,7 @@ export function RichTextEditor({
             }}
             title={tToolbar("text_direction")}
           >
-            <ArrowLeftRight className="w-4 h-4" />
+            <TextDirectionRtl className="w-4 h-4" />
           </ToolbarButton>
         )}
 
@@ -1597,10 +1753,10 @@ export function RichTextEditor({
                 className="p-2 min-w-[200px]"
               >
                 <div className="flex flex-col gap-0.5">
-                  {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("add_row_above"), () => editor.chain().focus().addRowBefore().run())}
-                  {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("add_row_below"), () => editor.chain().focus().addRowAfter().run())}
-                  {tableMenuItem(<Columns3 className="w-4 h-4" aria-hidden />, tToolbar("add_column_before"), () => editor.chain().focus().addColumnBefore().run())}
-                  {tableMenuItem(<Columns3 className="w-4 h-4" aria-hidden />, tToolbar("add_column_after"), () => editor.chain().focus().addColumnAfter().run())}
+                  {tableMenuItem(<RowInsertTop className="w-4 h-4" aria-hidden />, tToolbar("add_row_above"), () => editor.chain().focus().addRowBefore().run())}
+                  {tableMenuItem(<RowInsertBottom className="w-4 h-4" aria-hidden />, tToolbar("add_row_below"), () => editor.chain().focus().addRowAfter().run())}
+                  {tableMenuItem(<ColumnInsertLeft className="w-4 h-4" aria-hidden />, tToolbar("add_column_before"), () => editor.chain().focus().addColumnBefore().run())}
+                  {tableMenuItem(<ColumnInsertRight className="w-4 h-4" aria-hidden />, tToolbar("add_column_after"), () => editor.chain().focus().addColumnAfter().run())}
                   {/* Cell background colour - its own submenu so the
                       palette does not crowd the insert/delete items. The
                       nested popover renders inside this menu's DOM, so
@@ -1615,7 +1771,7 @@ export function RichTextEditor({
                       className="flex items-center gap-2 px-2 py-1.5 text-sm rounded hover:bg-accent focus-visible:bg-accent text-start w-full"
                       onClick={() => setCellBgMenuOpen((v) => !v)}
                     >
-                      <Palette className="w-4 h-4" aria-hidden /> {tToolbar("cell_background")}
+                      <Highlighter className="w-4 h-4" aria-hidden /> {tToolbar("cell_background")}
                       <ChevronRight className="w-3 h-3 ms-auto opacity-60" aria-hidden />
                     </button>
                     {cellBgMenuOpen && (
@@ -1645,11 +1801,11 @@ export function RichTextEditor({
                     )}
                   </div>
                   <div className="h-px bg-border my-1" role="separator" />
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_row"), () => editor.chain().focus().deleteRow().run())}
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_column"), () => editor.chain().focus().deleteColumn().run())}
+                  {tableMenuItem(<RowRemove className="w-4 h-4" aria-hidden />, tToolbar("delete_row"), () => editor.chain().focus().deleteRow().run())}
+                  {tableMenuItem(<ColumnRemove className="w-4 h-4" aria-hidden />, tToolbar("delete_column"), () => editor.chain().focus().deleteColumn().run())}
                   {tableMenuItem(<Rows3 className="w-4 h-4" aria-hidden />, tToolbar("toggle_header_row"), () => editor.chain().focus().toggleHeaderRowStyled().run())}
                   <div className="h-px bg-border my-1" role="separator" />
-                  {tableMenuItem(<Trash2 className="w-4 h-4" aria-hidden />, tToolbar("delete_table"), () => editor.chain().focus().deleteTable().run(), true)}
+                  {tableMenuItem(<TableOff className="w-4 h-4" aria-hidden />, tToolbar("delete_table"), () => editor.chain().focus().deleteTable().run(), true)}
                 </div>
               </ToolbarPopover>
             ) : (
@@ -1742,7 +1898,7 @@ export function RichTextEditor({
               onClick={() => setMoreOpen((v) => !v)}
               title={tWindows("more_formatting")}
             >
-              <Ellipsis className="w-4 h-4" />
+              <MoreVertical className="w-4 h-4" />
             </ToolbarButton>
             {moreOpen && (
               <ToolbarPopover
@@ -1763,6 +1919,10 @@ export function RichTextEditor({
 
       {/* Editor */}
       <EditorContent editor={editor} />
+
+      {selectionToolbar && toolbarPlacement === 'hidden' && (
+        <SelectionFormatBar editor={editor} onLink={addLink} />
+      )}
 
       <MentionChipCard
         editor={editor}

@@ -11,13 +11,9 @@ import { Button, TOUCH_HIT_AREA } from "@/components/ui/button";
 import {
   Inbox,
   Send,
-  File,
   Star,
   Trash2,
   Archive,
-  Ban,
-  ChevronsLeft,
-  ChevronsRight,
   ChevronRight,
   ChevronDown,
   ChevronUp,
@@ -32,20 +28,15 @@ import {
   RotateCcw,
   Tag,
   FlaskConical,
-  PlayCircle,
+  Play,
   Loader2,
-  AlertTriangle,
   NotebookPen,
-  Pencil,
   PenSquare,
   Plus,
   CalendarClock,
   BellOff,
-  Mails,
-  MailOpen,
-  MoreHorizontal,
   MoreVertical,
-  Search,
+  Search, PanelLeftOpen, PanelLeftClose, AlarmSnooze, Mail, FilePen, ShieldAlert, LabelImportant, Stack2, CursorText,
 } from "@/components/icons";
 import { cn, buildMailboxTree, MailboxNode } from "@/lib/utils";
 import { FOLDER_CHEVRON_SLOT, FOLDER_ROW_PX_BASE, FolderRowsSkeleton } from "@/components/boot-skeleton/mail-skeleton";
@@ -93,6 +84,7 @@ import { toast } from "@/stores/toast-store";
 import { toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
 import { debug } from "@/lib/debug";
 import { AccountSwitcher } from "./account-switcher";
+import { isAllAccountsMailbox, useAllAccountsReachable } from "@/hooks/use-all-accounts";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { buildSettingsPath, SCHEDULED_MAILBOX_ID, scopedScheduledMailboxId } from "@/lib/deep-links";
 import { useTour } from "@/components/tour/tour-provider";
@@ -217,9 +209,8 @@ const RailLabelsContext = createContext(false);
  */
 const SIDEBAR_HEAD_BUTTON = "text-muted-foreground hover:bg-muted hover:text-foreground";
 
-// Compose in the folder sidebar: pill corners for the main action, in a tint
-// of the primary colour so it doesn't outshine the folders.
-const SIDEBAR_COMPOSE = "min-w-0 h-9 justify-start gap-2 px-3 rounded-full bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary";
+/** "All accounts" lists its folders in the order an account's system folders come in. */
+const ALL_ACCOUNTS_ORDER: UnifiedMailboxRole[] = ['inbox', 'drafts', 'sent', 'archive', 'junk', 'trash'];
 
 /** Keeps Tab and Shift+Tab inside `root`, wrapping at either end. */
 function trapTab(e: React.KeyboardEvent, root: HTMLElement | null) {
@@ -249,15 +240,15 @@ const getIconForMailbox = (role?: string, hasChildren?: boolean, isExpanded?: bo
   switch (role) {
     case "inbox": return Inbox;
     case "sent": return Send;
-    case "drafts": return File;
+    case "drafts": return FilePen;
     case "trash": return Trash2;
-    case "junk": return Ban;
+    case "junk": return ShieldAlert;
     case "archive": return Archive;
     case "shared": return Users;
-    case "important": return AlertTriangle;
+    case "important": return LabelImportant;
     case "memos": return NotebookPen;
     case "scheduled": return CalendarClock;
-    case "snoozed": return BellOff;
+    case "snoozed": return AlarmSnooze;
     case "flagged": return Star;
   }
 
@@ -408,6 +399,9 @@ interface SidebarRowProps {
   depth?: number;
   isSelected?: boolean;
   isVirtual?: boolean;
+  /** No menu of its own, among rows that have one: on touch, keep the ⋮'s
+   *  room so the count lines up with theirs. */
+  reserveMenuSpace?: boolean;
   unread?: number;
   total?: number;
   onClick?: () => void;
@@ -443,6 +437,7 @@ function SidebarRow({
   depth = 0,
   isSelected = false,
   isVirtual = false,
+  reserveMenuSpace = false,
   unread,
   total,
   onClick,
@@ -705,6 +700,9 @@ function SidebarRow({
           <MoreVertical />
         </IconButton>
       )}
+      {!hasMenu && reserveMenuSpace && !isCollapsed && coarsePointer && (
+        <span aria-hidden="true" data-testid="folder-row-menu-space" className="ms-1 w-8 flex-shrink-0" />
+      )}
     </div>
   );
 }
@@ -717,20 +715,9 @@ function SidebarRow({
  */
 function FolderInitial({ name, className }: { name: string; className?: string }) {
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?';
+  // The pack's folder glyph, with the initial drawn into its body.
   return (
-    <svg
-      aria-hidden="true"
-      data-testid="folder-initial-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      {/* Lucide's folder outline. */}
-      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    <Folder aria-hidden="true" data-testid="folder-initial-icon" className={className}>
       <text
         data-testid="folder-initial"
         x="12"
@@ -746,7 +733,7 @@ function FolderInitial({ name, className }: { name: string; className?: string }
       >
         {initial}
       </text>
-    </svg>
+    </Folder>
   );
 }
 
@@ -1015,7 +1002,7 @@ function MailboxTreeRows({
     ))}
     {visibleCount < rows.length && (
       <SidebarRow
-        icon={<MoreHorizontal className="w-4 h-4 text-muted-foreground" />}
+        icon={<ChevronDown className="w-4 h-4 text-muted-foreground" />}
         label={t('show_more')}
         depth={0}
         isSelected={false}
@@ -1170,7 +1157,7 @@ function ShowAllTagsRow({
 
   return (
     <SidebarRow
-      icon={<MoreHorizontal className="w-4 h-4 text-muted-foreground" />}
+      icon={<ChevronDown className="w-4 h-4 text-muted-foreground" />}
       label={showAll ? t('show_fewer_tags') : t('show_all_tags', { count: hiddenCount })}
       depth={0}
       onClick={onToggle}
@@ -1485,7 +1472,7 @@ function DemoBanner({ ruled }: { ruled: boolean }) {
       <FlaskConical className="w-4 h-4 flex-shrink-0" />
       <span className="flex-1 truncate">{t("demo_banner")}</span>
       <IconButton label={t("demo_tour")} onClick={handleStartTour} className={buttonClass}>
-        <PlayCircle className="w-3.5 h-3.5" />
+        <Play className="w-3.5 h-3.5" />
       </IconButton>
       <IconButton label={t("demo_reset")} onClick={handleReset} disabled={isResetting} className={buttonClass}>
         {isResetting ? (
@@ -1919,9 +1906,6 @@ function SidebarImpl({
   const personalSelectedKeyword = selectedKeywordAccountId ? null : selectedKeyword;
   const isEmbedded = useIsEmbedded();
   const sidebarAccountSwitcher = useSettingsStore(s => s.sidebarAccountSwitcher);
-  // Compose is in this column only when the setting puts it here; by default
-  // it floats over the message list, or it heads the app rail.
-  const composeHere = useSettingsStore(s => s.composePlacement === 'sidebar') && !isDrawer && !!onCompose;
   const enableUnifiedMailbox = useSettingsStore(s => s.enableUnifiedMailbox);
   const includeGroupInUnified = useSettingsStore(s => s.includeGroupInUnified);
   const showSharedMailAccounts = useSettingsStore(s => s.showSharedMailAccounts);
@@ -1953,6 +1937,13 @@ function SidebarImpl({
     (multiAccountMode || enableUnifiedMailbox) &&
     (crossAccountActive || (includeGroupInUnified && hasGroupInboxes) || anyCrossViewEnabled);
   const { unifiedCounts } = useEmailStore(useShallow((state) => ({ unifiedCounts: state.unifiedCounts })));
+  // The default layout's "All accounts", a choice of the account menu: while
+  // one of its folders is open the sidebar lists the merged folders in place
+  // of the account's own, and they are no longer a block above the account's.
+  // Mountain View has its own merged inbox in its account popover, and the
+  // Pro panes list every account side by side.
+  const allAccountsChoice = useAllAccountsReachable() && !mvShell && !multiAccountMode;
+  const allAccountsView = allAccountsChoice && !selectedKeyword && isAllAccountsMailbox(selectedMailbox);
   // While the other logins are still reconnecting after a load, the unified
   // counts cover only the ones already back: say how many, so a partial total
   // is not read as the whole. Gone as soon as the restore finishes, whatever
@@ -2105,7 +2096,7 @@ function SidebarImpl({
       const node = nodesById.get(id);
       return node && !node.id.startsWith('shared-') ? [node] : [];
     });
-  const favoritesShown = favoriteNodes.length > 0;
+  const favoritesShown = favoriteNodes.length > 0 && !allAccountsView;
   const favoritesHeadingId = useId();
 
   // Mountain View's navigation is one flat list of the few places mail
@@ -2119,7 +2110,7 @@ function SidebarImpl({
   // Under the collapsible unified section the folders need a heading of their
   // own; without one they read as part of that section, and collapsing it
   // seemed to leave half of it behind (#1470).
-  const unifiedSectionShown = showUnified || anyCrossViewEnabled;
+  const unifiedSectionShown = (showUnified || anyCrossViewEnabled) && !allAccountsChoice;
   const mvFoldersHeadless = mvFlat && !unifiedSectionShown && !favoritesShown;
   const isPrimaryFolder = (node: MailboxNode) =>
     node.role === 'inbox' || node.role === 'sent' || node.role === 'drafts';
@@ -2220,6 +2211,7 @@ function SidebarImpl({
         testRole="scheduled"
         testName="scheduled"
         testMailboxId={mailboxId}
+        reserveMenuSpace
       />
     );
   };
@@ -2515,10 +2507,10 @@ function SidebarImpl({
     switch (role) {
       case 'inbox': return Inbox;
       case 'sent': return Send;
-      case 'drafts': return File;
+      case 'drafts': return FilePen;
       case 'trash': return Trash2;
       case 'archive': return Archive;
-      case 'junk': return Ban;
+      case 'junk': return ShieldAlert;
       default: return Folder;
     }
   };
@@ -2640,6 +2632,70 @@ function SidebarImpl({
       totalEmails: count.totalEmails,
     });
   };
+
+  // While the other logins are still loading, how many are in.
+  const unifiedStatus = unifiedProgress && (
+    <span
+      className="ms-2 text-xs font-normal tabular-nums text-muted-foreground animate-pulse"
+      title={t("all_accounts_loading", unifiedProgress)}
+      data-testid="unified-accounts-loading"
+    >
+      <span aria-hidden="true">{unifiedProgress.loaded}/{unifiedProgress.total}</span>
+      <span className="sr-only">{t("all_accounts_loading", unifiedProgress)}</span>
+    </span>
+  );
+
+  // The rows of the merged folders: one per role across the accounts, then
+  // the cross views. Under "All accounts" they carry the plain folder names.
+  const renderUnifiedRows = (plain: boolean) => (
+    <>
+      {showUnified && (plain ? [...unifiedCounts].sort((a, b) => ALL_ACCOUNTS_ORDER.indexOf(a.role) - ALL_ACCOUNTS_ORDER.indexOf(b.role)) : unifiedCounts).map((count) => {
+        const unifiedId = UNIFIED_MAILBOX_IDS[count.role];
+        const Icon = getUnifiedIcon(count.role);
+        const isSelected = !selectedKeyword && selectedMailbox === unifiedId;
+        return (
+          <SidebarRow
+            key={unifiedId}
+            icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons, count.role)} />}
+            label={plain ? t(`mailboxes.${count.role === 'junk' ? 'spam' : count.role}`) : t(`unified_${count.role}`)}
+            testRole={count.role}
+            testName={`unified-${count.role}`}
+            testMailboxId={unifiedId}
+            depth={0}
+            isSelected={isSelected}
+            unread={count.unreadEmails}
+            total={count.totalEmails}
+            countMode={commonFolderCountMode(folderCountModes, unifiedRoleMailboxIds(unifiedScope, count.role))}
+            onClick={() => onMailboxSelect?.(unifiedId)}
+            onContextMenu={(e) => handleUnifiedMailboxContextMenu(e, count)}
+            isCollapsed={isCollapsed}
+          />
+        );
+      })}
+      {[
+        { show: showCrossUnread, id: CROSS_VIEW_IDS.unread, Icon: Mail, label: t('unified_all_unread'), unread: crossUnreadCount },
+        { show: showCrossStarred, id: CROSS_VIEW_IDS.starred, Icon: Star, label: t('unified_all_starred'), unread: undefined as number | undefined },
+        { show: showCrossAll, id: CROSS_VIEW_IDS.all, Icon: Stack2, label: t('unified_all_mail'), unread: crossUnreadCount },
+      ].map(({ show, id, Icon, label, unread }) => {
+        if (!show) return null;
+        const isSelected = !selectedKeyword && selectedMailbox === id;
+        return (
+          <SidebarRow
+            key={id}
+            icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons)} />}
+            label={label}
+            testName={id}
+            testMailboxId={id}
+            depth={0}
+            isSelected={isSelected}
+            unread={unread}
+            onClick={() => onMailboxSelect?.(id)}
+            isCollapsed={isCollapsed}
+          />
+        );
+      })}
+    </>
+  );
 
   // `buildMailboxTree()` groups shared mailboxes that carry no accountId under
   // the placeholder id "unknown" (lib/utils.ts). Such a node cannot be a valid
@@ -2938,61 +2994,13 @@ function SidebarImpl({
               title={isCollapsed ? t("expand_tooltip") : t("collapse_tooltip")}
             >
               {/* The arrows point the way the column goes; the app's global RTL mirror turns them in RTL. */}
-              {isCollapsed ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
+              {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
             </Button>
 
-            {/* The account switcher heads the folders by default. With
-                Compose set to the sidebar it sits under the switcher, or in
-                its place with the switcher off, where the rail's avatar is
-                the one account switcher (usability test 2026-11-04,
-                mail-27). Phones keep the round button over the list, since
-                this pane is a drawer there. */}
             {!isCollapsed && sidebarAccountSwitcher && (
               <AccountSwitcher variant="expanded" className="flex-1" />
             )}
-            {!isCollapsed && !sidebarAccountSwitcher && composeHere && (
-              <Button
-                onClick={onCompose}
-                variant="ghost"
-                className={cn("flex-1", SIDEBAR_COMPOSE)}
-                data-sidebar-compose=""
-                data-tour="compose-button"
-                title={t("compose_hint")}
-              >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t("compose")}</span>
-              </Button>
-            )}
           </div>
-          {!isCollapsed && sidebarAccountSwitcher && composeHere && (
-            <div className="px-2 pb-2">
-              <Button
-                onClick={onCompose}
-                variant="ghost"
-                className={cn("w-full", SIDEBAR_COMPOSE)}
-                data-sidebar-compose=""
-                data-tour="compose-button"
-                title={t("compose_hint")}
-              >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t("compose")}</span>
-              </Button>
-            </div>
-          )}
-          {isCollapsed && composeHere && (
-            <div className={cn("flex justify-center pb-2", railLabels && "w-[calc(100%-13rem)]")}>
-              <IconButton
-                onClick={onCompose}
-                className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
-                data-sidebar-compose=""
-                data-tour="compose-button"
-                label={t("compose")}
-                title={t("compose_hint")}
-              >
-                <PenSquare />
-              </IconButton>
-            </div>
-          )}
         </div>
       )}
 
@@ -3010,7 +3018,7 @@ function SidebarImpl({
             title={t("compose_hint")}
             aria-label={t("compose")}
           >
-            <Pencil className="w-6 h-6 flex-shrink-0" />
+            <PenSquare className="w-6 h-6 flex-shrink-0" />
             {!isCollapsed && <span className="min-w-0 truncate text-sm font-medium">{t("compose")}</span>}
           </button>
         </div>
@@ -3076,70 +3084,27 @@ function SidebarImpl({
               onToggle={toggleUnified}
               isCollapsed={isCollapsed}
               first={!favoritesShown}
-              status={unifiedProgress && (
-                <span
-                  className="ms-2 text-xs font-normal tabular-nums text-muted-foreground animate-pulse"
-                  title={t("all_accounts_loading", unifiedProgress)}
-                  data-testid="unified-accounts-loading"
-                >
-                  <span aria-hidden="true">{unifiedProgress.loaded}/{unifiedProgress.total}</span>
-                  <span className="sr-only">{t("all_accounts_loading", unifiedProgress)}</span>
-                </span>
-              )}
+              status={unifiedStatus}
             />
-            {((unifiedExpanded && !isCollapsed) || isCollapsed) && (
-              <>
-                {showUnified && unifiedCounts.map((count) => {
-                  const unifiedId = UNIFIED_MAILBOX_IDS[count.role];
-                  const Icon = getUnifiedIcon(count.role);
-                  const isSelected = !selectedKeyword && selectedMailbox === unifiedId;
-                  return (
-                    <SidebarRow
-                      key={unifiedId}
-                      icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons, count.role)} />}
-                      label={t(`unified_${count.role}`)}
-                      testRole={count.role}
-                      testName={`unified-${count.role}`}
-                      testMailboxId={unifiedId}
-                      depth={0}
-                      isSelected={isSelected}
-                      unread={count.unreadEmails}
-                      total={count.totalEmails}
-                      countMode={commonFolderCountMode(folderCountModes, unifiedRoleMailboxIds(unifiedScope, count.role))}
-                      onClick={() => onMailboxSelect?.(unifiedId)}
-                      onContextMenu={(e) => handleUnifiedMailboxContextMenu(e, count)}
-                      isCollapsed={isCollapsed}
-                    />
-                  );
-                })}
-                {[
-                  { show: showCrossUnread, id: CROSS_VIEW_IDS.unread, Icon: MailOpen, label: t('unified_all_unread'), unread: crossUnreadCount },
-                  { show: showCrossStarred, id: CROSS_VIEW_IDS.starred, Icon: Star, label: t('unified_all_starred'), unread: undefined as number | undefined },
-                  { show: showCrossAll, id: CROSS_VIEW_IDS.all, Icon: Mails, label: t('unified_all_mail'), unread: crossUnreadCount },
-                ].map(({ show, id, Icon, label, unread }) => {
-                  if (!show) return null;
-                  const isSelected = !selectedKeyword && selectedMailbox === id;
-                  return (
-                    <SidebarRow
-                      key={id}
-                      icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons)} />}
-                      label={label}
-                      testName={id}
-                      testMailboxId={id}
-                      depth={0}
-                      isSelected={isSelected}
-                      unread={unread}
-                      onClick={() => onMailboxSelect?.(id)}
-                      isCollapsed={isCollapsed}
-                    />
-                  );
-                })}
-              </>
-            )}
+            {((unifiedExpanded && !isCollapsed) || isCollapsed) && renderUnifiedRows(false)}
           </div>
         )}
 
-        {useMultiAccount ? (
+        {allAccountsView ? (
+          // "All accounts" from the account menu: the merged folders, with the
+          // plain folder names, in place of the account's.
+          <div data-testid="all-accounts-folders">
+            <SidebarSectionHeader
+              label={t("folders")}
+              expanded={foldersExpanded}
+              onToggle={toggleFolders}
+              isCollapsed={isCollapsed}
+              first
+              status={unifiedStatus}
+            />
+            {((foldersExpanded && !isCollapsed) || isCollapsed) && renderUnifiedRows(true)}
+          </div>
+        ) : useMultiAccount ? (
           accountGroups.map(({ account, isActive, tree, shared }) => {
             const expanded = !collapsedAccountGroups.has(account.id);
             const isViewing = isActive ? viewingAccountId === null : viewingAccountId === account.id;
@@ -3291,7 +3256,7 @@ function SidebarImpl({
           </div>
         )}
 
-        {!useMultiAccount && renderCustomFolders(OWN_FOLDERS_KEY, customTree, {
+        {!useMultiAccount && !allAccountsView && renderCustomFolders(OWN_FOLDERS_KEY, customTree, {
           selected: selectedKeyword ? "" : selectedMailbox,
           onSelect: onMailboxSelect,
         })}
@@ -3325,16 +3290,16 @@ function SidebarImpl({
           </div>
         )}
 
-        {tagsAboveShared && renderTags()}
+        {tagsAboveShared && !allAccountsView && renderTags()}
 
-        {!useMultiAccount && showSecondary && renderSharedSection(sharedAccounts, {
+        {!useMultiAccount && !allAccountsView && showSecondary && renderSharedSection(sharedAccounts, {
           expanded: sharedExpanded,
           onToggle: toggleShared,
           selected: selectedKeyword ? "" : selectedMailbox,
           onSelect: onMailboxSelect,
         })}
 
-        {!tagsAboveShared && renderTags()}
+        {!tagsAboveShared && !allAccountsView && renderTags()}
 
         {!!savedSearches?.length && (
           <section aria-label={tSaved("title")}>
@@ -3356,7 +3321,7 @@ function SidebarImpl({
                     className="absolute end-1 top-1/2 -translate-y-1/2"
                     onClick={(event) => savedSearchMenu.openContextMenuFrom(event.currentTarget, search, "end")}
                   >
-                    <MoreHorizontal className="size-4" />
+                    <MoreVertical className="size-4" />
                   </IconButton>
                 )}
               </div>
@@ -3367,7 +3332,7 @@ function SidebarImpl({
               position={savedSearchMenu.contextMenu.position}
               onClose={savedSearchMenu.closeContextMenu}
             >
-              <ContextMenuItem icon={Pencil} label={tSaved("rename_item")} onClick={() => runSavedSearchAction("rename")} />
+              <ContextMenuItem icon={CursorText} label={tSaved("rename_item")} onClick={() => runSavedSearchAction("rename")} />
               <ContextMenuItem icon={Trash2} label={tSaved("delete")} destructive onClick={() => runSavedSearchAction("delete")} />
             </ContextMenu>
           </section>

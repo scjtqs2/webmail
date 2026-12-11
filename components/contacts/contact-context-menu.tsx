@@ -12,14 +12,12 @@ import {
   Pencil,
   Mail,
   Phone,
-  ClipboardCopy,
   Download,
-  Users,
   Trash2,
   Merge,
   Printer,
   FolderInput,
-  CheckSquare,
+  CheckSquare, Copy, UsersPlus,
 } from "@/components/icons";
 import type { ContactCard } from "@/lib/jmap/types";
 import { getContactPrimaryEmail } from "@/stores/contact-store";
@@ -151,7 +149,7 @@ export function ContactContextMenu({
           </>
         )}
         <ContextMenuItem
-          icon={Users}
+          icon={UsersPlus}
           label={tMenu("contacts_bulk_add_to_group")}
           onClick={handle(() => onBatchAddToGroup?.())}
           disabled={!onBatchAddToGroup}
@@ -205,7 +203,7 @@ export function ContactContextMenu({
       {!inDetail && <ContextMenuSeparator />}
       {onAddToGroup && (
         <ContextMenuItem
-          icon={Users}
+          icon={UsersPlus}
           label={tMenu("contacts_add_to_group")}
           onClick={handle(onAddToGroup)}
         />
@@ -222,14 +220,14 @@ export function ContactContextMenu({
       )}
       {email && (
         <ContextMenuItem
-          icon={ClipboardCopy}
+          icon={Copy}
           label={t("detail.copy_email")}
           onClick={handle(() => handleCopy(email))}
         />
       )}
       {phone && (
         <ContextMenuItem
-          icon={ClipboardCopy}
+          icon={Copy}
           label={t("detail.copy_phone")}
           onClick={handle(() => handleCopy(phone))}
         />

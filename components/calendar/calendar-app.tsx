@@ -4,7 +4,7 @@ import { hoverOpens } from "@/lib/open-on-hover";
 import { useState, useEffect, useCallback, useRef, useMemo, type TouchEvent as ReactTouchEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { Plus, ListTodo, CalendarDays, Upload, Globe, RefreshCw, Search } from "@/components/icons";
+import { Plus, Upload, RefreshCw, Search, ListCheck, CalendarPlus, CalendarDot, Rss, Columns1, Columns3, LayoutGrid, LayoutList, type AppIcon } from "@/components/icons";
 import {
   addMonths, subMonths, addWeeks, subWeeks, addDays, subDays,
   differenceInCalendarDays, format, parseISO, startOfWeek,
@@ -222,6 +222,24 @@ export interface CalendarAppProps {
   surface?: "calendar" | "tasks";
 }
 
+/** Where a phone keeps the view picked on it (this device only). */
+export const PHONE_VIEW_KEY = "calendar-phone-view";
+
+/** The view a phone opens on: the one last picked there, else Agenda. */
+export function readPhoneView(tasksAppOn: boolean): CalendarViewMode {
+  try {
+    const stored = localStorage.getItem(PHONE_VIEW_KEY);
+    if (stored && isCalendarViewMode(stored) && !(stored === "tasks" && tasksAppOn)) return stored;
+  } catch { /* storage blocked: the default */ }
+  return "agenda";
+}
+
+function writePhoneView(mode: CalendarViewMode): void {
+  try {
+    localStorage.setItem(PHONE_VIEW_KEY, mode);
+  } catch { /* storage blocked: the phone opens on Agenda next time */ }
+}
+
 export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" }: CalendarAppProps = {}) {
   const tasksSurface = surface === "tasks";
   // Static Lite build: the route params are empty, read the link from the URL.
@@ -317,8 +335,33 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       router.push("/tasks");
       return;
     }
+    // A phone keeps its own view, on this device: the desktop's stays.
+    if (isMobile) {
+      writePhoneView(mode);
+      showViewMode(mode);
+      return;
+    }
     storeSetViewMode(mode);
-  }, [tasksSurface, tasksAppOn, storeSetViewMode, router]);
+  }, [tasksSurface, tasksAppOn, storeSetViewMode, showViewMode, router, isMobile]);
+
+  // Phones open on the week strip and the list (Agenda), or on the view
+  // last picked on this phone; a link that names a view wins. Back at
+  // desktop width the desktop's view returns.
+  const phoneViewShown = useRef(false);
+  const desktopViewRef = useRef<CalendarViewMode | null>(null);
+  useEffect(() => {
+    if (tasksSurface) return;
+    if (isMobile && !phoneViewShown.current) {
+      phoneViewShown.current = true;
+      desktopViewRef.current = useCalendarStore.getState().viewMode;
+      const linked = linkSegments?.[0];
+      if (linked && isCalendarViewMode(linked)) return;
+      showViewMode(readPhoneView(tasksAppOn));
+    } else if (!isMobile && phoneViewShown.current) {
+      phoneViewShown.current = false;
+      if (desktopViewRef.current) showViewMode(desktopViewRef.current);
+    }
+  }, [isMobile, tasksSurface, linkSegments, showViewMode, tasksAppOn]);
   const activeLocalAccountId = useAccountStore((s) => s.activeAccountId);
   const lastEventCalendarIds = useCalendarStore((s) => s.lastEventCalendarIds);
   const rememberEventCalendar = useCalendarStore((s) => s.rememberEventCalendar);
@@ -742,11 +785,12 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       case "month": next = subMonths(base, 1); break;
       case "week": next = subWeeks(base, 1); break;
       case "day": next = subDays(base, 1); break;
-      case "agenda": next = subMonths(base, 1); break;
+      // A phone's agenda pages by the week of its strip.
+      case "agenda": next = isMobile ? subWeeks(base, 1) : subMonths(base, 1); break;
       case "tasks": return;
     }
     jumpTo(next);
-  }, [normalizedViewMode, selectedDate, visibleDate, jumpTo]);
+  }, [normalizedViewMode, selectedDate, visibleDate, jumpTo, isMobile]);
 
   const navigateNext = useCallback(() => {
     const base = visibleDate ?? selectedDate;
@@ -755,11 +799,11 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       case "month": next = addMonths(base, 1); break;
       case "week": next = addWeeks(base, 1); break;
       case "day": next = addDays(base, 1); break;
-      case "agenda": next = addMonths(base, 1); break;
+      case "agenda": next = isMobile ? addWeeks(base, 1) : addMonths(base, 1); break;
       case "tasks": return;
     }
     jumpTo(next);
-  }, [normalizedViewMode, selectedDate, visibleDate, jumpTo]);
+  }, [normalizedViewMode, selectedDate, visibleDate, jumpTo, isMobile]);
 
   const goToToday = useCallback(() => {
     jumpTo(displayNow());
@@ -2110,12 +2154,12 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // front (in the Pro shell: its focused tab).
   const tCommon = useTranslations("common");
   const tShell = useTranslations("shell");
-  const paletteViews: { mode: CalendarViewMode; key: string }[] = [
-    { mode: "day", key: "d" },
-    { mode: "week", key: "w" },
-    { mode: "month", key: "m" },
-    { mode: "agenda", key: "a" },
-    { mode: "tasks", key: "k" },
+  const paletteViews: { mode: CalendarViewMode; key: string; icon: AppIcon }[] = [
+    { mode: "day", key: "d", icon: Columns1 },
+    { mode: "week", key: "w", icon: Columns3 },
+    { mode: "month", key: "m", icon: LayoutGrid },
+    { mode: "agenda", key: "a", icon: LayoutList },
+    { mode: "tasks", key: "k", icon: ListCheck },
   ];
   // File > New event and New task in the desktop app's menus, from any app.
   useAppCommands(tasksSurface ? {
@@ -2151,23 +2195,23 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   }, tasksSurface ? inFront : true);
 
   useRegisterCommands(appName, tasksSurface ? [
-    { id: "new-task", label: t("events.new_task"), icon: ListTodo, shortcut: "n", run: openCreateTaskModal },
+    { id: "new-task", label: t("events.new_task"), icon: ListCheck, shortcut: "n", run: openCreateTaskModal },
     { id: "refresh", label: tCommon("refresh"), icon: RefreshCw, shortcut: "F5", run: () => { void refreshCalendar(); } },
   ] : [
-    { id: "new-event", label: t("events.new_event"), icon: Plus, shortcut: "n", run: () => openCreateModal() },
-    { id: "new-task", label: t("events.new_task"), icon: ListTodo, run: openCreateTaskModal, when: () => enableCalendarTasks },
+    { id: "new-event", label: t("events.new_event"), icon: CalendarPlus, shortcut: "n", run: () => openCreateModal() },
+    { id: "new-task", label: t("events.new_task"), icon: ListCheck, run: openCreateTaskModal, when: () => enableCalendarTasks },
     { id: "search-events", label: t("search.title"), icon: Search, shortcut: "/", run: openSearch },
-    { id: "today", label: t("events.go_to_today"), icon: CalendarDays, shortcut: "t", run: goToToday, when: () => normalizedViewMode !== "tasks" },
-    ...paletteViews.map(({ mode, key }) => ({
+    { id: "today", label: t("events.go_to_today"), icon: CalendarDot, shortcut: "t", run: goToToday, when: () => normalizedViewMode !== "tasks" },
+    ...paletteViews.map(({ mode, key, icon }) => ({
       id: `view-${mode}`,
       label: t(`commands.${mode}`),
-      icon: CalendarDays,
+      icon,
       shortcut: key,
       run: () => { setMobileReturnToMonth(false); leaveSearch(); setViewMode(mode); },
       when: () => mode !== normalizedViewMode && (mode !== "tasks" || enableCalendarTasks),
     })),
     { id: "import", label: t("toolbar.import"), icon: Upload, run: () => setShowImportModal(true), when: () => !demoMode },
-    { id: "subscribe", label: t("toolbar.subscribe"), icon: Globe, run: () => setShowSubscriptionModal(true), when: () => canSubscribe },
+    { id: "subscribe", label: t("toolbar.subscribe"), icon: Rss, run: () => setShowSubscriptionModal(true), when: () => canSubscribe },
     { id: "refresh", label: tCommon("refresh"), icon: RefreshCw, shortcut: "F5", run: () => { void refreshCalendar(); } },
   ], inFront);
 
@@ -2232,12 +2276,6 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
     const hidden = new Set(company.hiddenIds);
     return expandRecurringEvents(company.events.filter((e) => !Object.keys(e.calendarIds).some((id) => hidden.has(id))), dateRange.start, dateRange.end);
   }, [company.events, company.hiddenIds, dateRange]);
-
-  // The phone toolbar's calendar list: the user's own and the company calendars.
-  const toolbarCalendars = useMemo(
-    () => (company.calendars.length > 0 ? [...displayCalendars, ...company.calendars] : displayCalendars),
-    [displayCalendars, company.calendars],
-  );
 
   const allCalendars = useMemo(() => {
     const withBirthdays = showBirthdayCalendar
@@ -2518,6 +2556,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               timeFormat={timeFormat}
               currentUserEmails={currentUserEmails}
               onCreateEvent={() => openCreateModal()}
+              layout={isMobile ? "phone" : "list"}
+              weekStartsOn={weekStartsOn}
+              onPickDay={jumpTo}
             />
           );
         case "tasks": {
@@ -2557,10 +2598,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
                 <TaskToolbar
                   filter={taskStore.filter}
                   onFilterChange={taskStore.setFilter}
-                  onCreateTask={openCreateTaskModal}
                   taskIds={listedTaskIds}
                   compact={isMobile}
-                  showCreate={!tasksSurface}
                 />
               )}
               {/* A plugin may draw the list itself (the calendar-task-view
@@ -2648,9 +2687,6 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       onPrint={printOff ? undefined : () => { void requestPrint({ kind: "calendar-view" }); }}
       isMobile={isMobile}
       onNavigateBack={isMobile && mobileReturnToMonth && normalizedViewMode === "day" ? navigateBackToMonth : undefined}
-      calendars={toolbarCalendars}
-      selectedCalendarIds={shownCalendarIds}
-      onToggleVisibility={toggleShownCalendar}
       // With Tasks as its own app the calendar offers its four views.
       enableCalendarTasks={enableCalendarTasks && !tasksAppOn}
       title={tasksSurface ? appName : undefined}

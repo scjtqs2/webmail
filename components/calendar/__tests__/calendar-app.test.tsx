@@ -29,7 +29,6 @@ vi.mock('@/components/plugins/app-top-banner-slot', () => ({ AppTopBannerSlot: (
 vi.mock('@/hooks/use-refresh-gesture', () => ({ useRefreshGesture: () => ({ indicator: null }) }));
 vi.mock('@/hooks/use-calendar-push-refresh', () => ({ useCalendarPushRefresh: () => {} }));
 vi.mock('@/hooks/use-account-principal-emails', () => ({ useAccountPrincipalEmails: () => [] }));
-vi.mock('../participant-availability', () => ({ ParticipantAvailability: () => null }));
 const config = vi.hoisted(() => ({ demoMode: false }));
 vi.mock('@/hooks/use-config', () => ({ useConfig: () => config }));
 const lite = vi.hoisted(() => ({ on: false }));
@@ -38,7 +37,7 @@ vi.mock('@/lib/lite', async (importOriginal) => ({
   get IS_LITE() { return lite.on; },
 }));
 
-import { CalendarApp } from '../calendar-app';
+import { CalendarApp, PHONE_VIEW_KEY } from '../calendar-app';
 import { useRegisteredCommandGroups } from '@/lib/command-registry';
 import { interceptLeave } from '@/lib/leave-guard';
 
@@ -116,8 +115,12 @@ function renderApp() {
 beforeEach(() => {
   media.mobile = false;
   media.desktop = true;
+  localStorage.removeItem(PHONE_VIEW_KEY);
   setUp();
 });
+
+// A phone opens on the view last picked on it; these tests leave it on one.
+const phoneLeftOn = (view: string) => localStorage.setItem(PHONE_VIEW_KEY, view);
 
 describe('CalendarApp keyboard shortcuts', () => {
   it('leaves Ctrl, Cmd and Alt combinations to the browser', () => {
@@ -204,6 +207,7 @@ describe('CalendarApp in the Tasks view', () => {
   it('creates a task with the phone create button', () => {
     media.mobile = true;
     media.desktop = false;
+    phoneLeftOn('tasks');
     renderApp();
     // The floating button, after the drawer's.
     fireEvent.click(screen.getAllByRole('button', { name: 'events.new_task' }).at(-1)!);
@@ -225,12 +229,12 @@ describe('CalendarApp recurring event editor', () => {
   it('goes back to the editor with the changes when the scope question is cancelled', async () => {
     renderApp();
     openEditorOn();
-    fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Standup moved' } });
+    fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Standup moved' } });
     fireEvent.click(screen.getByRole('button', { name: 'form.save' }));
     const scope = await screen.findByRole('dialog', { name: 'edit_title' });
     fireEvent.click(within(scope).getByRole('button', { name: 'cancel' }));
     expect(screen.queryByRole('dialog', { name: 'edit_title' })).toBeNull();
-    expect(screen.getByPlaceholderText('form.title')).toHaveValue('Standup moved');
+    expect(screen.getByPlaceholderText('form.title_example')).toHaveValue('Standup moved');
     expect(store.updateEvent).not.toHaveBeenCalled();
   });
 });
@@ -239,17 +243,17 @@ describe('CalendarApp unsaved editor changes', () => {
   it('asks before Escape drops a typed title, and keeps it on Keep editing', async () => {
     renderApp();
     fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' });
-    fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Lunch' } });
-    fireEvent.keyDown(screen.getByPlaceholderText('form.title'), { key: 'Escape' });
+    fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Lunch' } });
+    fireEvent.keyDown(screen.getByPlaceholderText('form.title_example'), { key: 'Escape' });
     const ask = await screen.findByRole('alertdialog', { name: 'discard.title' });
     fireEvent.click(within(ask).getByRole('button', { name: 'discard.keep' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByPlaceholderText('form.title')).toHaveValue('Lunch');
+    expect(screen.getByPlaceholderText('form.title_example')).toHaveValue('Lunch');
 
     fireEvent.click(screen.getByText('form.cancel'));
     const again = await screen.findByRole('alertdialog', { name: 'discard.title' });
     fireEvent.click(within(again).getByRole('button', { name: 'discard.confirm' }));
-    await waitFor(() => expect(screen.queryByPlaceholderText('form.title')).toBeNull());
+    await waitFor(() => expect(screen.queryByPlaceholderText('form.title_example')).toBeNull());
   });
 
   it('opens the editor on n without typing the n into its title', async () => {
@@ -258,27 +262,27 @@ describe('CalendarApp unsaved editor changes', () => {
     document.body.dispatchEvent(press);
     // A key whose keydown is not cancelled goes on to type its character
     expect(press.defaultPrevented).toBe(true);
-    expect(await screen.findByPlaceholderText('form.title')).toHaveValue('');
+    expect(await screen.findByPlaceholderText('form.title_example')).toHaveValue('');
   });
 
   it('closes an untouched editor without asking', () => {
     renderApp();
     fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' });
     fireEvent.click(screen.getByText('form.cancel'));
-    expect(screen.queryByPlaceholderText('form.title')).toBeNull();
+    expect(screen.queryByPlaceholderText('form.title_example')).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('asks before a click on an empty slot replaces an editor with changes', async () => {
     renderApp();
     fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' });
-    fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Lunch' } });
+    fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Lunch' } });
     // A single click on a slot opens the quick editor after the double-click window.
     fireEvent.click(slots()[3]);
     const ask = await screen.findByRole('alertdialog', { name: 'discard.title' }, { timeout: 2000 });
     fireEvent.click(within(ask).getByRole('button', { name: 'discard.keep' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByPlaceholderText('form.title')).toHaveValue('Lunch');
+    expect(screen.getByPlaceholderText('form.title_example')).toHaveValue('Lunch');
   });
 
   it('asks before Cancel drops a changed task', async () => {
@@ -306,13 +310,13 @@ describe('CalendarApp unsaved editor changes', () => {
       expect(navigated).toHaveBeenCalledOnce();
       expect(screen.queryByRole('alertdialog')).toBeNull();
 
-      fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Lunch' } });
+      fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Lunch' } });
       act(() => { link.click(); });
       const ask = await screen.findByRole('alertdialog', { name: 'discard.title' });
       expect(navigated).toHaveBeenCalledOnce();
       fireEvent.click(within(ask).getByRole('button', { name: 'discard.keep' }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-      expect(screen.getByPlaceholderText('form.title')).toHaveValue('Lunch');
+      expect(screen.getByPlaceholderText('form.title_example')).toHaveValue('Lunch');
       expect(navigated).toHaveBeenCalledOnce();
 
       act(() => { link.click(); });
@@ -339,7 +343,7 @@ describe('CalendarApp browser Back with an editor open (R5)', () => {
     renderApp();
     await openEditorEntry();
     window.history.back();
-    await waitFor(() => expect(screen.queryByPlaceholderText('form.title')).toBeNull());
+    await waitFor(() => expect(screen.queryByPlaceholderText('form.title_example')).toBeNull());
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(backEntry()).toBeUndefined();
   });
@@ -347,19 +351,19 @@ describe('CalendarApp browser Back with an editor open (R5)', () => {
   it('asks before Back drops changes, and asks again after Keep editing', async () => {
     renderApp();
     await openEditorEntry();
-    fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Lunch' } });
+    fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Lunch' } });
     window.history.back();
     const ask = await screen.findByRole('alertdialog', { name: 'discard.title' });
     fireEvent.click(within(ask).getByRole('button', { name: 'discard.keep' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByPlaceholderText('form.title')).toHaveValue('Lunch');
+    expect(screen.getByPlaceholderText('form.title_example')).toHaveValue('Lunch');
     // The entry is back, so the next Back asks again
     expect(backEntry()).toBeTruthy();
 
     window.history.back();
     const again = await screen.findByRole('alertdialog', { name: 'discard.title' });
     fireEvent.click(within(again).getByRole('button', { name: 'discard.confirm' }));
-    await waitFor(() => expect(screen.queryByPlaceholderText('form.title')).toBeNull());
+    await waitFor(() => expect(screen.queryByPlaceholderText('form.title_example')).toBeNull());
     await waitFor(() => expect(backEntry()).toBeUndefined());
   });
 
@@ -755,6 +759,7 @@ describe('CalendarApp creating in the month view', () => {
   it('opens the day on a phone tap instead', () => {
     media.mobile = true;
     media.desktop = false;
+    phoneLeftOn('month');
     setUp([], 'month');
     renderApp();
     const day = monthCell(/October 15, 2026/)!;
@@ -768,12 +773,51 @@ describe('CalendarApp creating in the month view', () => {
   it('does not take a phone tap into a day as a view picked', () => {
     media.mobile = true;
     media.desktop = false;
+    phoneLeftOn('month');
     setUp([], 'month');
     const before = readLocalSettingStamps().calendarView;
     renderApp();
     fireEvent.click(monthCell(/October 15, 2026/)!);
     expect(useCalendarStore.getState().viewMode).toBe('day');
     expect(readLocalSettingStamps().calendarView).toBe(before);
+  });
+});
+
+describe('CalendarApp on a phone', () => {
+  it('opens on the week strip and the list, whatever view the desktop keeps', async () => {
+    media.mobile = true;
+    media.desktop = false;
+    setUp([makeEvent()], 'month');
+    const before = readLocalSettingStamps().calendarView;
+    renderApp();
+    expect(useCalendarStore.getState().viewMode).toBe('agenda');
+    expect(await screen.findByTestId('phone-week-strip')).toBeInTheDocument();
+    // A look, not a pick: the desktop's view and the synced choice stay.
+    expect(readLocalSettingStamps().calendarView).toBe(before);
+  });
+
+  it('keeps a view picked in the title menu for this phone only', async () => {
+    media.mobile = true;
+    media.desktop = false;
+    setUp([], 'week');
+    const before = readLocalSettingStamps().calendarView;
+    renderApp();
+    fireEvent.click(screen.getByTestId('calendar-title-menu'));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'views.month' }));
+    expect(useCalendarStore.getState().viewMode).toBe('month');
+    expect(localStorage.getItem(PHONE_VIEW_KEY)).toBe('month');
+    expect(readLocalSettingStamps().calendarView).toBe(before);
+  });
+
+  it('pages the agenda by the week of its strip', () => {
+    media.mobile = true;
+    media.desktop = false;
+    setUp([makeEvent()], 'agenda');
+    renderApp();
+    const start = useCalendarStore.getState().selectedDate;
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', code: 'ArrowRight' });
+    const moved = useCalendarStore.getState().selectedDate;
+    expect(Math.round((moved.getTime() - start.getTime()) / 86_400_000)).toBe(7);
   });
 });
 
@@ -816,7 +860,7 @@ describe('CalendarApp event menu', () => {
     renderApp();
     fireEvent.contextMenu(screen.getAllByRole('button', { name: /Standup/ })[0], { clientX: 50, clientY: 50 });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'events.edit' }));
-    expect(await screen.findByPlaceholderText('form.title')).toHaveValue('Standup');
+    expect(await screen.findByPlaceholderText('form.title_example')).toHaveValue('Standup');
   });
 
   it('keeps the event info popup open when opening its three-dot menu in month view', async () => {
@@ -1007,7 +1051,7 @@ describe('CalendarApp after saving', () => {
       renderApp();
       expect(screen.queryAllByRole('button', { name: /01:00$/ })).toHaveLength(0);
       fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' });
-      fireEvent.change(screen.getByPlaceholderText('form.title'), { target: { value: 'Night train' } });
+      fireEvent.change(screen.getByPlaceholderText('form.title_example'), { target: { value: 'Night train' } });
       fireEvent.change(screen.getByLabelText('form.start_time'), { target: { value: '01:00' } });
       fireEvent.click(screen.getByRole('button', { name: 'form.save' }));
       await waitFor(() => expect(store.createEvent).toHaveBeenCalled());
@@ -1088,7 +1132,7 @@ describe('CalendarApp day view tasks', () => {
 });
 
 describe('CalendarApp company calendars on a phone', () => {
-  it('lists them in the toolbar\'s calendar list, where hiding one is the synced choice', async () => {
+  it('lists them in the drawer\'s calendar list, where hiding one is the synced choice', async () => {
     media.mobile = true;
     media.desktop = false;
     const policy = usePolicyStore.getState().policy;
@@ -1096,10 +1140,10 @@ describe('CalendarApp company calendars on a phone', () => {
     useSettingsStore.setState({ hiddenCompanyCalendars: [] } as never);
     try {
       renderApp();
-      // The toolbar's list (the sidebar heading has the same words).
-      fireEvent.click(document.querySelector<HTMLElement>('button[aria-label="my_calendars"]')!);
-      const list = (await screen.findByRole('heading', { name: 'my_calendars' })).parentElement!;
-      fireEvent.click(within(list).getByRole('button', { name: 'Holidays' }));
+      // The drawer the menu opens lists every calendar, the company's too.
+      fireEvent.click(screen.getByRole('button', { name: 'nav_open_menu' }));
+      const drawer = screen.getByTestId('calendar-sidebar-drawer');
+      fireEvent.click(await within(drawer).findByRole('checkbox', { name: /Holidays/ }));
       expect(useSettingsStore.getState().hiddenCompanyCalendars).toEqual(['hol']);
     } finally {
       usePolicyStore.setState({ policy });

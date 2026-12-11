@@ -9,8 +9,6 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  File,
-  Filter,
   Folder,
   FolderInput,
   FolderPlus,
@@ -22,8 +20,7 @@ import {
   Send,
   Settings,
   Tag,
-  Trash2,
-  UserPlus,
+  Trash2, FilterCog, User, FilePen,
 } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
 import { buildMailboxTree, cn, generateUUID, type MailboxNode } from "@/lib/utils";
@@ -136,7 +133,7 @@ const mailboxIcon = (role?: string) => {
   switch (role) {
     case "inbox": return Inbox;
     case "sent": return Send;
-    case "drafts": return File;
+    case "drafts": return FilePen;
     case "trash": return Trash2;
     case "archive": return Archive;
     default: return Folder;
@@ -305,7 +302,7 @@ function SenderRuleMenuItems({
         return (
           <ContextMenuItem
             key={rule.id}
-            icon={Filter}
+            icon={FilterCog}
             label={rule.name}
             disabled={!canAdd}
             hint={canAdd ? undefined : t("rules.sender_already_present")}
@@ -457,7 +454,7 @@ function ContextRulesContent({
       )}
       {hasSenders && (
         <ContextMenuSubMenu
-          icon={UserPlus}
+          icon={User}
           label={t("rules.add_sender_to_rule", { sender: model.senderLabel })}
           title={model.senderTitle}
           disabled={locked}
@@ -528,7 +525,7 @@ export function RulesContextSubMenu({
   if (availability === "hidden") return null;
   return (
     <ContextMenuSubMenu
-      icon={Filter}
+      icon={FilterCog}
       label={t("rules.title")}
       testId="ctx-rules"
       disabled={disabled || availability === "cross_account"}
@@ -645,7 +642,7 @@ function SenderRulePanelItems({
           <PanelButton
             key={rule.id}
             variant={variant}
-            icon={Filter}
+            icon={FilterCog}
             label={rule.name}
             hint={canAdd ? undefined : t("rules.sender_already_present")}
             disabled={!canAdd}
@@ -858,7 +855,7 @@ function PanelContent({
       {hasSenders && (
         <PanelButton
           variant={variant}
-          icon={UserPlus}
+          icon={User}
           label={t("rules.add_sender_to_rule", { sender: model.senderLabel })}
           title={model.senderTitle}
           disabled={locked}
@@ -1012,7 +1009,7 @@ export function FolderRulesSubMenu({ mailbox, onClose, disabled = false }: { mai
   );
   if (!target || !target.supportsSieve) return null;
   return (
-    <ContextMenuSubMenu icon={Filter} label={t("rules.title")} testId="mailbox-rules" disabled={disabled}>
+    <ContextMenuSubMenu icon={FilterCog} label={t("rules.title")} testId="mailbox-rules" disabled={disabled}>
       <FolderRulesContent mailbox={mailbox} target={target} onDone={onClose} />
     </ContextMenuSubMenu>
   );

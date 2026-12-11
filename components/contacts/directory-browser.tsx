@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Search, RefreshCw, Loader2, Lock, AlertCircle, BookUser, CheckSquare, Square, ChevronLeft, ChevronRight, Menu, Users, MapPin, Box, Printer } from "@/components/icons";
+import { Search, RefreshCw, Loader2, Lock, AlertCircle, ChevronLeft, ChevronRight, Menu, UsersGroup, MapPin, Box, Printer, Building } from "@/components/icons";
+import { SelectBox } from "@/components/ui/select-box";
 import { ToolbarButton, ToolbarSearch } from "@/components/ui/toolbar";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ export function filterDirectoryByType(entries: DirectoryEntry[], filter: Directo
 }
 
 function TypeIcon({ type }: { type: DirectoryEntry["type"] }) {
-  if (type === "group") return <Users className="w-3.5 h-3.5" />;
+  if (type === "group") return <UsersGroup className="w-3.5 h-3.5" />;
   if (type === "location") return <MapPin className="w-3.5 h-3.5" />;
   if (type === "resource") return <Box className="w-3.5 h-3.5" />;
   return null;
@@ -148,23 +149,23 @@ export function DirectoryBrowser({
 
   let placeholder: React.ReactNode = null;
   if (entries.length === 0 && ownEntries) {
-    placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={labels?.emptyTitle ?? t("empty_title")} hint={labels?.emptyHint} />;
+    placeholder = <StatePanel icon={<Building className="w-12 h-12" stroke={1.5} />} title={labels?.emptyTitle ?? t("empty_title")} hint={labels?.emptyHint} />;
   } else if (entries.length === 0) {
     if (loading) {
       placeholder = (
-        <StatePanel icon={<Loader2 className="w-6 h-6 animate-spin" />} title={t("loading")} />
+        <StatePanel icon={<Loader2 className="w-12 h-12 animate-spin" />} title={t("loading")} />
       );
     } else if (status === "unavailable" || !client) {
-      placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={t("unavailable_title")} hint={t("unavailable_hint")} />;
+      placeholder = <StatePanel icon={<Building className="w-12 h-12" stroke={1.5} />} title={t("unavailable_title")} hint={t("unavailable_hint")} />;
     } else if (status === "forbidden") {
-      placeholder = <StatePanel icon={<Lock className="w-6 h-6" />} title={t("forbidden_title")} hint={t("forbidden_hint")} onRetry={refresh} retryLabel={t("retry")} />;
+      placeholder = <StatePanel icon={<Lock className="w-12 h-12" stroke={1.5} />} title={t("forbidden_title")} hint={t("forbidden_hint")} onRetry={refresh} retryLabel={t("retry")} />;
     } else if (status === "error") {
-      placeholder = <StatePanel icon={<AlertCircle className="w-6 h-6" />} title={t("error_title")} hint={t("error_hint")} onRetry={refresh} retryLabel={t("retry")} />;
+      placeholder = <StatePanel icon={<AlertCircle className="w-12 h-12" stroke={1.5} />} title={t("error_title")} hint={t("error_hint")} onRetry={refresh} retryLabel={t("retry")} />;
     } else {
-      placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={t("empty_title")} hint={t("empty_hint")} />;
+      placeholder = <StatePanel icon={<Building className="w-12 h-12" stroke={1.5} />} title={t("empty_title")} hint={t("empty_hint")} />;
     }
   } else if (filtered.length === 0) {
-    placeholder = <StatePanel icon={<Search className="w-6 h-6" />} title={labels?.noMatch ?? t("no_match")} />;
+    placeholder = <StatePanel icon={<Search className="w-12 h-12" stroke={1.5} />} title={labels?.noMatch ?? t("no_match")} />;
   }
 
   return (
@@ -176,14 +177,15 @@ export function DirectoryBrowser({
               <Menu />
             </ToolbarButton>
           )}
-          <ToolbarButton
-            label={pageAllSelected ? t("deselect_page") : t("select_page")}
-            onClick={togglePage}
-            disabled={pageEntries.length === 0}
-            active={selected.size > 0}
-          >
-            {pageAllSelected ? <CheckSquare /> : <Square />}
-          </ToolbarButton>
+          <span className="flex w-6 shrink-0 justify-center">
+            <SelectBox
+              checked={pageAllSelected}
+              mixed={!pageAllSelected && pageEntries.some((e) => selected.has(directoryKey(e)))}
+              visible
+              onToggle={togglePage}
+              label={pageAllSelected ? t("deselect_page") : t("select_page")}
+            />
+          </span>
           <ToolbarSearch
             ref={searchRef}
             className="flex-1"
@@ -228,7 +230,7 @@ export function DirectoryBrowser({
                   activeType === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {value === "groups" && <Users className="w-3.5 h-3.5" />}
+                {value === "groups" && <UsersGroup className="w-3.5 h-3.5" />}
                 {label}
               </button>
             ))}
@@ -260,16 +262,12 @@ export function DirectoryBrowser({
                 checked && activeKey !== key && "bg-selection/60",
               )}
             >
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                aria-label={t("select_entry", { name: entry.name })}
-                onClick={(e) => { e.stopPropagation(); toggle(entry); }}
-                className={cn("p-1 rounded flex-shrink-0 hover:bg-muted/50", checked ? "text-primary" : "text-muted-foreground")}
-              >
-                {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-              </button>
+              <SelectBox
+                checked={checked}
+                visible
+                onToggle={() => toggle(entry)}
+                label={t("select_entry", { name: entry.name })}
+              />
               <Avatar name={entry.name} email={entry.email} size="sm" className="flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 text-sm font-medium">

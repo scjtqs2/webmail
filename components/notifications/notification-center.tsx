@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
-import { AlertCircle, AlertTriangle, Bell, CheckCheck, ExternalLink, Puzzle, Trash2, X } from "@/components/icons";
+import { AlertCircle, AlertTriangle, Bell, CheckCheck, ExternalLink, Puzzle, X, ClearAll } from "@/components/icons";
 import { useConfig } from "@/hooks/use-config";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { isDocumentRTL } from "@/i18n/direction";
@@ -86,15 +86,18 @@ export function NotificationPanel({ onClose, className, sheet = false }: { onClo
         {/* Full screen on a phone it is a dialog of its own, titled like one. */}
         <h2 className={cn("flex-[1_0_auto] max-w-full truncate font-semibold", sheet ? "text-lg" : "text-sm")}>{t("title")}</h2>
         {/* On a phone the title keeps the room and the actions are icons: their
-            labels pushed the title out, and "Mark all as read" wrapped. */}
+            labels pushed the title out, and "Mark all as read" wrapped. An
+            empty list has nothing to mark or clear, so it shows neither. */}
+        {entries.length > 0 && <>
         <Button variant="ghost" size="xs" onClick={markAllRead} disabled={unread === 0} className="gap-1 px-2 text-xs text-muted-foreground shrink-0" title={t("mark_all_read")}>
           <CheckCheck className="w-4 h-4" />
           <span className={cn(sheet && "max-sm:sr-only")}>{t("mark_all_read")}</span>
         </Button>
         <Button variant="ghost" size="xs" onClick={clear} disabled={entries.length === 0} className="gap-1 px-2 text-xs text-muted-foreground shrink-0" title={t("clear")}>
-          <Trash2 className="w-4 h-4" />
+          <ClearAll className="w-4 h-4" />
           <span className={cn(sheet && "max-sm:sr-only")}>{t("clear")}</span>
         </Button>
+        </>}
         {sheet && (
           <IconButton size="icon-lg" label={t("close")} title="" onClick={onClose} className="text-muted-foreground">
             <X />

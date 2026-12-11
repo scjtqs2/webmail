@@ -16,7 +16,7 @@ import type { Attachment } from "@/lib/jmap/types";
 import { densityShowsAttachmentChips, densityShowsAvatar } from "@/lib/density";
 import type { LoadListAttachments } from "@/lib/list-attachments";
 import { SelectableAvatar } from "@/components/email/selectable-avatar";
-import { ArrowDown, Paperclip, Star, Pin, Circle, ChevronRight, ChevronDown, Loader2, MessageSquare, CheckSquare, Square, Reply, Forward, CalendarClock, Folder, Archive, Trash2, MailOpen, ShieldAlert, MoreHorizontal } from "@/components/icons";
+import { ArrowDown, Paperclip, Star, Pin, Circle, ChevronRight, ChevronDown, Loader2, MessageSquare, CheckSquare, Square, Reply, Forward, CalendarClock, Folder, Archive, Trash2, MailOpen, ShieldAlert, MoreVertical } from "@/components/icons";
 import type { AppIcon } from "@/components/icons";
 import { useSettingsStore, KEYWORD_PALETTE } from "@/stores/settings-store";
 import { useShallow } from "zustand/react/shallow";
@@ -225,7 +225,7 @@ function InlineRowCode({ email }: { email: Email }) {
  * they sit on (see the [data-mv-row] rules in globals.css).
  */
 function mvHoverBackground(checked: boolean, unread: boolean, selected: boolean): string {
-  const own = checked ? "bg-[var(--mv-nav-selected)]" : unread ? "bg-background" : "bg-[var(--mv-row-read)]";
+  const own = checked ? "bg-[var(--mv-nav-selected)]" : unread ? "bg-[var(--mv-row-unread)]" : "bg-[var(--mv-row-read)]";
   // The cursor fills the row in the dark theme only; the light one marks it
   // with a bar and keeps the row's colour (globals.css, #1702).
   return selected ? `${own} dark:bg-accent` : own;
@@ -627,6 +627,9 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
     const brandDomain = useBrandDomain(showRecipient || pluginSender ? undefined : email);
     // Show the originating folder in the aggregate "All …" views.
     const showSourceFolder = useShowSourceFolder(email.sourceFolder);
+    // A folder chip fills a tight sender line: the tags go named in front of
+    // the subject rather than shrinking to a letter.
+    const tagsBesideSubject = tagPlacement === 'subject' || (senderLineTight && showSourceFolder);
     const getAccountById = useAccountStore((state) => state.getAccountById);
     const account = email.accountId ? getAccountById(email.accountId) : undefined;
     const accountColor = account?.avatarColor;
@@ -858,7 +861,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
               title={tStatus('row_actions')}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+              <MoreVertical className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -1068,10 +1071,10 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                     )}>
                       {sender?.name || (sender?.email && formatAddress(sender.email)) || tUnknown}
                     </span>
-                    {showTagChips && tagPlacement === 'sender' && tagIds.length > 0 && (
+                    {showTagChips && !tagsBesideSubject && tagIds.length > 0 && (
                       <span className={ROW_TAG_GROUP_CLASS}>
                         {tagIds.map((id) => (
-                          <TagBadge key={id} tagId={id} variant={senderLineTight && (showSourceFolder || tagIds.length > 1) ? 'dot' : tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
+                          <TagBadge key={id} tagId={id} variant={senderLineTight && tagIds.length > 1 ? 'dot' : tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
                         ))}
                       </span>
                   )}
@@ -1131,7 +1134,7 @@ const SingleEmailItem = React.forwardRef<HTMLDivElement, SingleEmailItemProps>(
                 </div>
 
                 <div className="mb-1 flex min-w-0 items-center gap-1.5">
-                  {showTagChips && tagPlacement === 'subject' && tagIds.length > 0 && (
+                  {showTagChips && tagsBesideSubject && tagIds.length > 0 && (
                       <span className={ROW_TAG_GROUP_CLASS}>
                         {tagIds.map((id) => (
                           <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
@@ -1297,6 +1300,9 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
     // together.
     const mvRow = interfaceLayout === 'mountain-view' && oneLineRow;
     const mvMobileRow = interfaceLayout === 'mountain-view' && isMobile;
+    // Mountain View's reader shows the conversation around the open message,
+    // unless "Show the whole conversation" is off.
+    const mvReadsConversation = useSettingsStore((state) => state.showConversationInReader);
     const trimmedPreview = cleanMailListPreview(latestEmail.preview);
     const inlinePreview = showPreview && trimmedPreview ? ` ${trimmedPreview}` : '';
     // In a search the matched mail need not be the thread's latest one: show
@@ -1419,6 +1425,9 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
     // A collapsed row speaks for every message under it, so it carries their tags too.
     const tagIds = sortTagIds(getThreadTagIds(thread.emails));
     const { variant: tagVariant, placement: tagPlacement, tight: senderLineTight } = useRowTagDisplay((showTagChips && tagIds.length > 0) || !!latestEmail.sourceFolder);
+    // A folder chip fills a tight sender line: the tags go named in front of
+    // the subject rather than shrinking to a letter.
+    const tagsBesideSubject = tagPlacement === 'subject' || (senderLineTight && showSourceFolder);
     const tintListRowsByTag = useSettingsStore((state) => state.tintListRowsByTag);
     const tintListRowsByAccount = useSettingsStore((state) => state.tintListRowsByAccount);
     // The tint replaces the dot, and the dot can be switched off on its own (#912).
@@ -1496,13 +1505,14 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
       // Mountain View opens the conversation in the reading pane, as Gmail
       // does, rather than unfolding it inside the list. On the phone too: the
       // separate phone thread view would list it newest first. (#1224)
-      if (isMobile && onOpenConversation && !mvMobileRow) {
+      // A reader that shows one message leaves the conversation to that view.
+      if (isMobile && onOpenConversation && !(mvMobileRow && mvReadsConversation)) {
         onOpenConversation(thread);
         return;
       }
 
       // So does the default layout, whose reading pane shows the conversation.
-      if (mvRow || mvMobileRow || conversationInReader) {
+      if (((mvRow || mvMobileRow) && mvReadsConversation) || conversationInReader) {
         // Desktop keeps the ticked rows while the conversation is read (#1231).
         onEmailSelect(latestEmail);
         return;
@@ -1613,7 +1623,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                 title={tStatus('row_actions')}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                <MoreVertical className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1896,10 +1906,10 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                       )}>
                         {displayNames.join(", ")}
                       </span>
-                      {showTagChips && tagPlacement === 'sender' && tagIds.length > 0 && (
+                      {showTagChips && !tagsBesideSubject && tagIds.length > 0 && (
                         <span className={ROW_TAG_GROUP_CLASS}>
                           {tagIds.map((id) => (
-                            <TagBadge key={id} tagId={id} variant={senderLineTight && (showSourceFolder || tagIds.length > 1) ? 'dot' : tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
+                            <TagBadge key={id} tagId={id} variant={senderLineTight && tagIds.length > 1 ? 'dot' : tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />
                           ))}
                         </span>
                       )}
@@ -1965,7 +1975,7 @@ const ConversationRow = React.forwardRef<HTMLDivElement, ThreadListItemProps>(
                   </div>
 
                   <div className="mb-1 flex min-w-0 items-center gap-1.5">
-                    {showTagChips && tagPlacement === 'subject' && tagIds.length > 0 && (
+                    {showTagChips && tagsBesideSubject && tagIds.length > 0 && (
                         <span className={ROW_TAG_GROUP_CLASS}>
                           {tagIds.map((id) => (
                             <TagBadge key={id} tagId={id} variant={tagVariant} scope={tagScope} className="max-w-[min(12rem,100%)]" />

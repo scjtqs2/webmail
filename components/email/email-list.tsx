@@ -21,7 +21,7 @@ import { useCopyToAccount, useEmailExport, requestPrint } from "@/hooks/use-mess
 import { BatchTagButton } from "./batch-tag-button";
 import { cn } from "@/lib/utils";
 import { cleanMailListPreview } from "@/lib/mail-list-preview";
-import { Trash2, Mail, MailX, MailOpen, Loader2, SearchX, AlertTriangle, CalendarClock, ShieldCheck, ShieldAlert, Archive, MoreVertical, X, FolderX, Fish, FolderInput } from "@/components/icons";
+import { Trash2, Mail, MailX, MailOpen, Loader2, SearchX, AlertTriangle, CalendarClock, ShieldCheck, ShieldAlert, Archive, MoreVertical, X, FolderX, FolderInput, FishHook } from "@/components/icons";
 import { createPortal } from "react-dom";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { MoveFolderList, moveMenuIsEmpty, useMoveMenu } from "./move-target-list";
@@ -46,7 +46,6 @@ import { useRemoveFromFolder } from "@/hooks/use-remove-from-folder";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOpenEmailInWindow } from "@/hooks/use-popouts-available";
-import { useIsDesktop } from "@/hooks/use-media-query";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useListRowShape } from "@/hooks/use-list-row-shape";
@@ -264,9 +263,7 @@ export function EmailList({
   const tRoot = useTranslations();
   const tUnread = useTranslations('account_unread');
   const mountainViewList = useSettingsStore((state) => state.interfaceLayout === 'mountain-view');
-  const isDesktopPane = useIsDesktop();
   const isEmbeddedList = useIsEmbedded();
-  const floatingCompose = useSettingsStore((state) => state.composePlacement === 'floating');
   const undo = undoLabels(tNotifications);
   const tRemove = useTranslations('email_list.confirm_remove');
   const { client } = useAuthStore(useShallow((state) => ({ client: state.client })));
@@ -1504,13 +1501,11 @@ export function EmailList({
     `${items.length}:${renderedRows[0]?.index ?? -1}-${renderedRows[renderedRows.length - 1]?.index ?? -1}:${expandedThreadIds.size}:${paged ? page : -1}`,
   );
 
-  // Room under the last row for the floating Compose button, which would
-  // otherwise sit on that row's actions. Phones and Pro panes always have that
-  // button, a desktop unless Compose is set to the folder sidebar or the app
-  // rail; Mountain View has Compose in its folder column. A spacer and not
-  // padding on the list: padding is a minimum height the list can't go under,
-  // and on a short screen it pushed the rows over the tab bar.
-  const composeButtonRoom = !mountainViewList && (!isDesktopPane || isEmbeddedList || floatingCompose) ? <div aria-hidden="true" className="h-20" /> : null;
+  // Room under the last row for a Pro pane's floating Compose button, which
+  // would otherwise sit on that row's actions. Everywhere else Compose heads
+  // the app rail or the phone's tab bar. A spacer and not padding on the
+  // list: padding is a minimum height the list can't go under.
+  const composeButtonRoom = !mountainViewList && isEmbeddedList ? <div aria-hidden="true" className="h-20" /> : null;
 
   return (
     <RowTranslatorsProvider>
@@ -1568,7 +1563,7 @@ export function EmailList({
                 disabled={isProcessing}
                 data-testid="batch-report-phishing"
               >
-                <Fish />
+                <FishHook />
               </IconButton>
             )}
             <IconButton
@@ -1740,11 +1735,12 @@ export function EmailList({
         ) : emails.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full">
             {/* R9: an empty search offers Clear search; Drafts, which the
-                user fills, offers Compose. */}
+                user fills, offers Compose. An empty folder says so once,
+                not as "No messages found" over "This mailbox is empty". */}
             <EmptyState
               icon={isScheduledView ? CalendarClock : isSearching ? SearchX : MailX}
-              title={isScheduledView ? t('no_scheduled_emails') : isSearching ? t('no_search_results') : t('no_emails')}
-              description={isScheduledView ? t('no_scheduled_emails_description') : isSearching ? t('no_search_results_description') : listNarrowed ? undefined : t('no_emails_description')}
+              title={isScheduledView ? t('no_scheduled_emails') : isSearching ? t('no_search_results') : listNarrowed ? t('no_emails') : t('no_emails_description')}
+              description={isScheduledView ? t('no_scheduled_emails_description') : isSearching ? t('no_search_results_description') : undefined}
               actions={!isScheduledView && isSearching && onClearSearch ? (
                 <Button size="sm" variant="outline" onClick={onClearSearch}>{tSidebar('clear_search')}</Button>
               ) : !isScheduledView && !isSearching && effectiveMailboxRole === 'drafts' && onCompose ? (
@@ -1822,19 +1818,15 @@ export function EmailList({
               })}
             </div>
 
-            {loadsMore && <div className="py-4 flex justify-center">
-              {footerIsLoadingMore && footerHasMore && (
+            {/* The list's end needs no caption: the rows stop. */}
+            {loadsMore && footerIsLoadingMore && footerHasMore && (
+              <div className="py-4 flex justify-center">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{t('loading_more')}</span>
                 </div>
-              )}
-              {!footerHasMore && emails.length > 0 && (
-                <div className="text-sm text-muted-foreground border-t border-border pt-6">
-                  {t('no_more_emails')}
-                </div>
-              )}
-            </div>}
+              </div>
+            )}
             {composeButtonRoom}
           </>
           )
