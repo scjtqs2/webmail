@@ -8,7 +8,8 @@ import { KeyboardShortcutsModal } from "@/components/keyboard-shortcuts-modal";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
-import { useAuthStore, redirectToLogin } from "@/stores/auth-store";
+import { useAuthStore } from "@/stores/auth-store";
+import { redirectToLogin } from "@/stores/auth/login-redirect";
 import { useAuthGate } from "@/hooks/use-auth-gate";
 import { useEmailStore } from "@/stores/email-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -301,8 +302,7 @@ export default function ProHome() {
         const login = tabLogin(data.accountId);
         if (!login) return appPath('/pro');
         const list = login === activeAccountId ? mailboxes : accountMailboxes[login] ?? [];
-        const path = appPath(buildMailPath({ mailboxId: data.mailboxId, emailId: null, threadId: null }, list));
-        return `${path}?account=${encodeURIComponent(login)}`;
+        return appPath(buildMailPath({ mailboxId: data.mailboxId, emailId: null, threadId: null, loginId: login }, list));
       }
       case 'compose':
       case 'search':

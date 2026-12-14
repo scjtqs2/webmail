@@ -1,7 +1,8 @@
 import { sanitizeEmailHtml } from "@/lib/email-sanitization";
+import { withoutAppOriginResources } from "@/lib/email-external-resources";
 import { textToHtmlLines } from "@/lib/html-escape";
 import { htmlToPlainText } from "@/lib/html-to-text";
-import { rewriteCidImagesForEditor } from "@/lib/email-composer-utils";
+import { extractUserAuthoredText, rewriteCidImagesForEditor } from "@/lib/email-composer-utils";
 import { appendPlainTextSignature, getPlainTextSignature, plainTextBodyHasSignature } from "@/lib/signature-utils";
 import { wantsSignatureSeparator } from "@/lib/signature-delimiter";
 import type { QuoteHeader } from "@/lib/plugin-types";
@@ -106,8 +107,11 @@ export function buildInitialBody({
   // so its data-cid markers aren't dropped by the sanitizer's
   // ALLOW_DATA_ATTR:false.
   if (replyTo.htmlBody) {
+    // The editor renders in the app document. Remove app-host resources
+    // before rewriting cid: parts or parking the sender's remote images.
+    const original = withoutAppOriginResources(sanitizeEmailHtml(replyTo.htmlBody));
     const island = buildQuotedHtmlBlock(
-      rewriteCidImagesForEditor(sanitizeEmailHtml(replyTo.htmlBody)),
+      rewriteCidImagesForEditor(original),
       { remoteAllowed: quoteRemoteAllowed(), showQuoteBorder: quoteHeader.wrapInBlockquote !== false },
     );
     return `${head}<br>${replyHeader(quoteHeader.html)}${island}`;
@@ -117,6 +121,27 @@ export function buildInitialBody({
     ? `<blockquote style="margin:0 0 0 0.8ex;border-left:2px solid #ccc;padding-left:1ex">${escaped}</blockquote>`
     : escaped;
   return `${head}<br>${replyHeader(quoteHeader.html)}${bodyHtml}`;
+}
+
+/**
+ * Whether the text has the signature's lines, one after the other, without
+ * the markers that make it the composer's: a draft another program saved
+ * keeps the closing as plain text. A second copy under it would go out
+ * with the message; Signature in the bar can still put the marked one in.
+ * Only in what the user wrote: the mail quoted or forwarded below is often
+ * their own and ends with the same closing.
+ */
+function hasSignatureLines(
+  provided: string, identity: SignatureIdentityLike, plainTextMode: boolean, forwardedSeparator: string | undefined,
+): boolean {
+  const lines = (value: string) => value.split('\n').map(line => line.trim()).filter(Boolean);
+  const signature = lines(getPlainTextSignature(identity));
+  if (!signature.length) return false;
+  const body = lines(extractUserAuthoredText(provided, { plainTextMode, forwardedSeparator }));
+  for (let start = 0; start + signature.length <= body.length; start++) {
+    if (signature.every((line, i) => body[start + i] === line)) return true;
+  }
+  return false;
 }
 
 /**
@@ -134,14 +159,20 @@ export function buildInitialBody({
  */
 export function withSignatureEmbedded(
   provided: string,
-  { plainTextMode, identity, separator, inNewMail }: Omit<InitialSignature, 'aboveQuote'> & { plainTextMode: boolean },
+  { plainTextMode, identity, separator, inNewMail, forwardedSeparator }: Omit<InitialSignature, 'aboveQuote'> & {
+    plainTextMode: boolean;
+    /** The line that starts a forwarded message, in the user's language. */
+    forwardedSeparator?: string;
+  },
 ): string {
   if (!inNewMail) return provided;
   if (plainTextMode) {
     if (plainTextBodyHasSignature(provided, identity)) return provided;
+    if (hasSignatureLines(provided, identity, true, forwardedSeparator)) return provided;
     return appendPlainTextSignature(provided, identity, { separator });
   }
   if (containsEmbeddedSignature(provided)) return provided;
+  if (hasSignatureLines(provided, identity, false, forwardedSeparator)) return provided;
   const embedded = buildEmbeddedSignatureHtml(identity, { embed: true, separator });
   return `${provided || '<p></p>'}${embedded}`;
 }

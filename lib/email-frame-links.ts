@@ -1,3 +1,6 @@
+import { resolveLikeBrowser } from './browser-url';
+import { isHttpLinkHref } from './email-links';
+
 /**
  * Links in a message frame (the reader and the conversation view) only go
  * live once the app has wired its link gate to the frame's document.
@@ -80,9 +83,32 @@ export function frameListenersRun(doc: Document): boolean {
  */
 export type FrameLinkRoute = (link: HTMLAnchorElement | HTMLAreaElement, href: string, listenersRun: boolean) => string | null;
 
-/** A link's address: the held one, else its href. */
+// WebKit drops the held attribute. Keep the original outside the mail for
+// the reader's status line and for a later change to the link checks.
+const routedAddresses = new WeakMap<Element, string>();
+
+/** A link's address before the gate routed it. */
 export function frameLinkAddress(link: Element): string {
-  return link.getAttribute(HELD_HREF_ATTR) ?? link.getAttribute('href') ?? '';
+  return link.getAttribute(HELD_HREF_ATTR) ?? routedAddresses.get(link) ?? link.getAttribute('href') ?? '';
+}
+
+/** The browser's absolute web address, for display and copying only. */
+export function frameWebAddress(link: Element | null | undefined): string | null {
+  if (!link) return null;
+  const href = frameLinkAddress(link);
+  return isHttpLinkHref(href) ? resolveLikeBrowser(href, window.location.href)?.href ?? null : null;
+}
+
+/** Split a web address for display only. Copy always takes the full URL. */
+export function splitFrameWebAddress(address: string) {
+  const url = new URL(address);
+  const userInfo = url.username || url.password ? '…@' : '';
+  const authority = `${url.protocol}//${userInfo}${url.host}`;
+  // The serialized URL always has a slash after the host. Keep even
+  // empty query and fragment delimiters in the displayed address.
+  const rest = url.href.slice(url.href.indexOf('/', url.protocol.length + 2));
+  const split = rest.length - Math.min(16, Math.floor(rest.length / 3));
+  return { authority, path: rest.slice(0, split), tail: rest.slice(split) };
 }
 
 /**
@@ -92,7 +118,7 @@ export function frameLinkAddress(link: Element): string {
  */
 export function rerouteFrameLinks(doc: Document, route: FrameLinkRoute): void {
   doc.querySelectorAll<HTMLAnchorElement | HTMLAreaElement>(LINKS).forEach((link) => {
-    if (!link.hasAttribute(HELD_HREF_ATTR)) link.setAttribute(HELD_HREF_ATTR, link.getAttribute('href') ?? '');
+    if (!link.hasAttribute(HELD_HREF_ATTR)) link.setAttribute(HELD_HREF_ATTR, frameLinkAddress(link));
     link.removeAttribute('href');
   });
   releaseFrameLinks(doc, route);
@@ -123,8 +149,10 @@ export function releaseFrameLinks(doc: Document, route: FrameLinkRoute): 'listen
       link.setAttribute('href', href);
       continue;
     }
-    if (!listenersRun) link.removeAttribute(HELD_HREF_ATTR);
-    else if (target === null && href.startsWith('blob:')) {
+    if (!listenersRun) {
+      if (target !== null) routedAddresses.set(link, href);
+      link.removeAttribute(HELD_HREF_ATTR);
+    } else if (target === null && href.startsWith('blob:')) {
       link.setAttribute('tabindex', '0');
       link.setAttribute('role', 'link');
     }

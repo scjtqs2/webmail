@@ -51,6 +51,21 @@ function conversationSrcdoc(html: string) {
 }
 
 describe('device-policy CSS in the body frame', () => {
+  it('disables saving and hand-off on built-in media controls before load', () => {
+    const { srcdoc } = conversationSrcdoc('<audio controls></audio><video controls controlslist="nofullscreen"></video>');
+    const doc = new DOMParser().parseFromString(srcdoc, 'text/html');
+    for (const tag of ['video', 'audio']) {
+      const media = doc.querySelector(tag)!;
+      expect(media.hasAttribute('controls')).toBe(true);
+      const tokens = media.getAttribute('controlslist')?.split(/\s+/);
+      expect(tokens).toContain('nodownload');
+      if (tag === 'video') expect(tokens).toContain('nofullscreen');
+      expect(tokens).toContain('noremoteplayback');
+      expect(media.hasAttribute('disableremoteplayback')).toBe(true);
+    }
+    expect(doc.querySelector('video')!.hasAttribute('disablepictureinpicture')).toBe(true);
+  });
+
   it('declares the policy rules in the first cascade layer, ahead of every other style', () => {
     const { srcdoc } = conversationSrcdoc(HOSTILE);
     const head = /<head>([\s\S]*?)<\/head>/.exec(srcdoc)![1];

@@ -38,8 +38,6 @@ import {
   getInvitationMethod,
   getInvitationActorSummary,
   getInvitationTrustAssessment,
-  formatEventSummary,
-  formatInvitationSchedule,
   invitationAnsweredAt,
   invitationAnsweredKey,
   findParticipantByEmails,
@@ -47,16 +45,16 @@ import {
   isFromOrganizerOf,
   storedOrganizerEmail,
   seriesAnswers,
-  type EventSummary,
   type InvitationMethod,
   type InvitationTrustAssessment,
 } from '@/lib/calendar-invitation';
+import { formatEventSummary, formatInvitationSchedule, type EventSummary } from '@/lib/calendar-invitation-schedule';
 import { participantsAskedAgain } from '@/lib/calendar-participants';
 import { planCancellationRemoval, sameRecurrenceId, type CancellationRemoval } from '@/lib/calendar-cancellation';
 import { cn } from '@/lib/utils';
 import { getEventStartDate } from '@/lib/calendar-utils';
 import { descriptionAsText } from '@/lib/calendar-description';
-import { sanitizeColor } from '@/components/calendar/event-card';
+import { sanitizeColor } from '@/lib/calendar-event-color';
 import { RecipientPopover } from './recipient-popover';
 import { useCalendarErrorMessage } from '@/hooks/use-calendar-error-message';
 import { useAccountOwner } from '@/components/calendar/answer-bars';
