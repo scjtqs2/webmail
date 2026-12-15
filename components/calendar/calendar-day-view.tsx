@@ -4,7 +4,7 @@ import { useMemo, useEffect, useRef, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { format, eachDayOfInterval, differenceInCalendarDays } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { EventCard } from "./event-card";
 import { CalendarTaskChip } from "./task-chip";
 import { AllHoursToggle } from "./display-hours-controls";
@@ -94,7 +94,7 @@ function useDayGrid(props: TimeGridProps) {
   return {
     label: intlFormatter.dateTime(selectedDate, { weekday: "long", month: "long", day: "numeric", year: "numeric" }),
     props, rootRef, headerRef, handleStripScroll, stripWidth, startSentinelRef, endSentinelRef,
-    days, columnsStyle, gutterClass, hours, hourHeight, revealMinutes, eventsByDay, calendarMap,
+    days, colWidth, columnsStyle, gutterClass, hours, hourHeight, revealMinutes, eventsByDay, calendarMap,
     slotProps, isInView, hasAllDayRow, visibleKey, intlFormatter, canToggleHours, showAllHours,
     configuredHours, toggleAllHours, tasksByDay, t,
   };

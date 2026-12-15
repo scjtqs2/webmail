@@ -7,7 +7,8 @@ import { stringSetFormat, usePersistedState } from "@/hooks/use-persisted-state"
 import { IconButton } from "@/components/ui/icon-button";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, ChevronRight, EyeOff, MoreVertical, Pencil, RefreshCw, Star, Trash2, Cake, User, Plus, Palette, RotateCcw, Shuffle, ListCheck, Rss, CalendarPlus, TrashX, Share, CursorText } from "@/components/icons";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/date-format";
 import type { Calendar } from "@/lib/jmap/types";
 import { CalendarColorPicker } from "@/components/settings/calendar-management-settings";
 import { useCalendarStore } from "@/stores/calendar-store";
@@ -109,7 +110,11 @@ export function CalendarSidebarPanel({
 
   const pendingTaskCount = useMemo(() => tasks.filter(t => t.progress !== 'completed' && t.progress !== 'cancelled').length, [tasks]);
   // The same rule as the task list's Overdue filter (pim-p2-12).
-  const overdueTaskCount = useMemo(() => tasks.filter(isTaskOverdue).length, [tasks]);
+  const taskTimeZone = useSettingsStore((s) => s.timeZone);
+  const overdueTaskCount = useMemo(
+    () => tasks.filter(task => isTaskOverdue(task, taskTimeZone)).length,
+    [tasks, taskTimeZone],
+  );
 
   const { contextMenu, openContextMenu, openContextMenuFrom, closeContextMenu, menuRef } = useContextMenu<Calendar>();
 
@@ -618,6 +623,7 @@ export function CalendarSidebarPanel({
               <div key={group.key} className={cn(idx === 0 ? "" : "mt-3")}>
                 <button
                   onClick={() => toggleAccountGroup(group.key)}
+                  aria-expanded={expanded}
                   className="group w-full flex items-center gap-1.5 px-3 py-1 hover:bg-muted/40 transition-colors"
                 >
                   {expanded ? (

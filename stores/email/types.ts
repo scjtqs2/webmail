@@ -127,6 +127,7 @@ export interface EmailStore {
   isLoadingEmail: boolean; // Track when a full email is being fetched
   isLoadingMore: boolean; // Track when loading more emails (pagination)
   error: string | null;
+  listError: string | null;
   searchQuery: string;
   quota: StorageQuota | null;
   processingReadStatus: Set<string>; // Track emails being marked as read/unread
@@ -489,12 +490,14 @@ export interface EmailStore {
    * reply, forward or receipt started. By the time it is sent another folder
    * may be open, with another account's message under the same id.
    */
-  markEmailKeyword: (client: IJMAPClient, emailId: string, keyword: string, source?: EmailWriteSource) => Promise<void>;
+  /** `clear`: keywords taken off in the same write. */
+  markEmailKeyword: (client: IJMAPClient, emailId: string, keyword: string, source?: EmailWriteSource, clear?: string[]) => Promise<void>;
   /**
    * `emailKey` (emailKeyFor of the row) picks the right row when the id
    * repeats across accounts; `source` patches only a row that is that message.
+   * `previousEmail` supplies unread counter data for a message outside the list.
    */
-  setEmailKeywordsLocal: (emailId: string, keywords: Record<string, boolean>, emailKey?: string, source?: EmailActionSource) => void;
+  setEmailKeywordsLocal: (emailId: string, keywords: Record<string, boolean>, emailKey?: string, source?: EmailActionSource, previousEmail?: Email) => void;
 
   // Batch operations
   /** Acts on the selection, or on `target`'s messages when given. */

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Pencil, Trash2, Star, Copy, CopyPlus, Eye, LayoutTemplate } from '@/components/icons';
 import { SearchField } from '@/components/ui/search-field';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Dialog } from '@/components/ui/dialog';
@@ -242,6 +242,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
             <TemplateForm
               categorySource={templates}
               shared={!isPersonal}
+              sharedMailboxEmail={source?.kind === 'team' ? source.name : undefined}
               busy={busy}
               onSave={handleSave}
               onCancel={() => void requestCloseForm()}
@@ -257,6 +258,7 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
               template={templates.find((tpl) => tpl.id === editingId)}
               categorySource={templates}
               shared={!isPersonal}
+              sharedMailboxEmail={source?.kind === 'team' ? source.name : undefined}
               busy={busy}
               onSave={handleSave}
               onCancel={() => void requestCloseForm()}

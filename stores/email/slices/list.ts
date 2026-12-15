@@ -20,7 +20,7 @@ import { buildTagViewAccountClients, buildUnifiedAccountClients, tagViewAccounts
 import { loadAggregatePage } from "@/stores/email/aggregate-pages";
 import { applyEmailDeltaNow } from "@/stores/email/delta-sync";
 import { countsGivenBefore, type TagCounts } from "@/lib/jmap/tag-counts";
-import { applyUnreadSection, draftThreadsPatch, folderListFilter, folderListState, listRowKey, loadUnreadSection, threadCountsPatch, unreadFirstFor } from "@/stores/email/folder-list";
+import { applyUnreadSection, draftThreadsPatch, folderListFilter, folderListState, listRowKey, loadUnreadSection, runInitialDataLoad, threadCountsPatch, unreadFirstFor } from "@/stores/email/folder-list";
 import { beginEmailListRequest, captureEmailListQuery } from "@/stores/email/list-requests";
 import { mockEmailData } from "@/stores/email/mock-data";
 import { coalesceRefresh } from "@/stores/email/refresh-coalescing";
@@ -269,7 +269,7 @@ async function catchUpShownRows(load: FolderLoad, remembered: FolderList | undef
   // The boot snapshot carries no conversation sizes.
   if (get().threadEmailCounts.size === 0) void get().fetchThreadEmailCounts(client);
   // Nor the drafts' conversations (#1798).
-  if (!remembered?.draftThreads && effectiveClient.getDraftThreads) {
+  if (!remembered?.draftThreads) {
     void effectiveClient.getDraftThreads(accountId).then((drafts) => {
       if (drafts && isCurrentView()) set(draftThreadsPatch(drafts));
     }).catch(() => {});
@@ -310,7 +310,7 @@ async function fetchFolderFirstPage(load: FolderLoad, set: StoreSet, get: StoreG
     hasMoreEmails: result.hasMore,
     totalEmails: result.total,
     listOrder: order,
-    listKeepsServerTextOrder: effectiveClient.keepsServerTextOrder?.(accountId) ?? false,
+    listKeepsServerTextOrder: effectiveClient.keepsServerTextOrder(accountId),
     emailListSync,
     // Clear thread caches since the email list was fully replaced
     threadEmailsCache: new Map(),
@@ -556,6 +556,7 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       selectedKeyword: keyword,
       selectedKeywordAccountId: keyword ? accountId : null,
       isLoadingMore: false,
+      listError: null,
       selectedEmail: null,
       selectedEmailKeys: new Set(),
       expandedThreadIds: new Set(),
@@ -616,33 +617,23 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       }
     }),
 
-    prefetchInitialData: async (client) => {
-      // Coalesce overlapping callers (e.g. login() and a slow home-page useEffect
-      // racing for the same fetch). The promise is stashed on the client so we
-      // don't need a separate keyed map and stale entries can't outlive the client.
-      const target = client as IJMAPClient & { __prefetchPromise?: Promise<void>; __initialDataLoaded?: boolean };
-      if (target.__prefetchPromise) return target.__prefetchPromise;
-      target.__prefetchPromise = (async () => {
-        try {
-          await Promise.all([
-            get().fetchMailboxes(client),
-            get().fetchQuota(client),
-          ]);
-          const { selectedMailbox } = get();
-          if (selectedMailbox) {
-            await get().fetchEmails(client, selectedMailbox);
-          } else {
-            await get().fetchEmails(client);
-          }
-          target.__initialDataLoaded = get().mailboxes.length > 0;
-          // Tag counts can finish whenever; don't block the prefetch on them.
-          void get().fetchTagCounts(client);
-        } finally {
-          delete target.__prefetchPromise;
-        }
-      })();
-      return target.__prefetchPromise;
-    },
+    // Overlapping callers (login() and a slow page effect) share one load (runInitialDataLoad).
+    prefetchInitialData: async (client) => runInitialDataLoad(client, async () => {
+      await Promise.all([
+        get().fetchMailboxes(client),
+        get().fetchQuota(client),
+      ]);
+      const { selectedMailbox } = get();
+      if (selectedMailbox) {
+        await get().fetchEmails(client, selectedMailbox);
+      } else {
+        await get().fetchEmails(client);
+      }
+      const loaded = get().mailboxes.length > 0;
+      // Tag counts can finish whenever; don't block the prefetch on them.
+      void get().fetchTagCounts(client);
+      return loaded;
+    }),
 
     fetchEmails: async (client, mailboxId, opts) => {
       // A fetch through a login not on screen has nothing to show here (isClientOnScreen).
@@ -657,7 +648,7 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       // drop the unread/starred retain set and the held row.
       set({
         ...cancelledSearch, isLoading: !progress.background, isLoadingMore: false,
-        error: null, retainedInViewIds: new Set(), listHold: null,
+        error: null, listError: null, retainedInViewIds: new Set(), listHold: null,
       }); // Keep previous emails visible during transition
       try {
         const targetMailboxId = mailboxId || get().selectedMailbox;
@@ -682,11 +673,13 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         console.error('Failed to fetch emails:', error);
         // A failed background refresh must not wipe the list it was refreshing -
         // keep the restored/prefetched emails visible and just surface the error.
+        const message = error instanceof Error ? error.message : "Failed to fetch emails";
         if (progress.background) {
-          set({ error: error instanceof Error ? error.message : "Failed to fetch emails" });
+          set({ error: message, listError: message });
         } else {
           set({
-            error: error instanceof Error ? error.message : "Failed to fetch emails",
+            error: message,
+            listError: message,
             isLoading: false,
             emails: [],
             hasMoreEmails: false,

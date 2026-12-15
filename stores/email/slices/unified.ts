@@ -13,6 +13,7 @@ import { prepareFetchedRows } from "@/stores/email/scheduled";
 import { cancelEmailSearch } from "@/stores/email/search-results";
 import type { EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
 import { projectUnifiedCounts } from "@/stores/email/unified-projection";
+import { loginClient } from "@/stores/email/routing";
 
 /**
  * The Trash (or Junk) folders an unified empty clears: the user's own
@@ -70,6 +71,15 @@ function withoutEmptiedRows(state: EmailStore, isGone: (email: Email) => boolean
   };
 }
 
+/**
+ * Whether every account of a unified scope is still reached through its
+ * login's client. A scope built before a sign-out holds the signed-out
+ * logins' clients and counts, which the next session must not get.
+ */
+function isScopeConnected(accounts: UnifiedAccountClient[]): boolean {
+  return accounts.every((account) => loginClient(account.clientAccountId) === account.client);
+}
+
 export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 'fetchUnifiedEmails' | 'loadMoreUnifiedEmails' | 'refreshUnifiedCounts' | 'emptyUnifiedMailbox' | 'fetchCrossView' | 'refreshCrossCounts' | 'exitUnifiedView'> {
   return {
     // Unified mailbox operations
@@ -81,6 +91,7 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
         isLoadingMore: false,
         isLoading: true,
         error: null,
+        listError: null,
         isUnifiedView: true,
         unifiedRole: role,
         // Several accounts: no folder page brings drafts along (#1798).
@@ -108,13 +119,16 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
           listOrder: order,
           listKeepsServerTextOrder: false,
           isLoading: false,
+          listError: null,
           unifiedErrors: result.errors,
         });
       } catch (error) {
         if (!isCurrentView()) return;
         console.error('Failed to fetch unified emails:', error);
+        const message = error instanceof Error ? error.message : "Failed to fetch unified emails";
         set({
-          error: error instanceof Error ? error.message : "Failed to fetch unified emails",
+          error: message,
+          listError: message,
           isLoading: false,
           emails: [],
           hasMoreEmails: false,
@@ -160,6 +174,7 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
     },
 
     refreshUnifiedCounts: async (accounts) => {
+      if (!isScopeConnected(accounts)) return;
       try {
         // Store the scope and project live counters over it. The badges then track
         // the live mailbox lists via the store subscription (below), so subsequent
@@ -230,6 +245,7 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
         isLoadingMore: false,
         isLoading: true,
         error: null,
+        listError: null,
         isUnifiedView: true,
         unifiedRole: null,
         crossView: view,
@@ -254,13 +270,16 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
           hasMoreEmails: result.hasMore,
           totalEmails: result.total,
           isLoading: false,
+          listError: null,
           unifiedErrors: result.errors,
         });
       } catch (error) {
         if (!isCurrentView()) return;
         console.error('Failed to fetch cross-account view:', error);
+        const message = error instanceof Error ? error.message : "Failed to fetch cross-account view";
         set({
-          error: error instanceof Error ? error.message : "Failed to fetch cross-account view",
+          error: message,
+          listError: message,
           isLoading: false,
           emails: [],
           hasMoreEmails: false,
@@ -270,6 +289,7 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
     },
 
     refreshCrossCounts: (accounts) => {
+      if (!isScopeConnected(accounts)) return;
       try {
         set((state) => {
           const next = { ...state, unifiedScope: accounts };
@@ -285,6 +305,7 @@ export function createUnifiedSlice(set: StoreSet, get: StoreGet): Pick<EmailStor
         isUnifiedView: false,
         unifiedRole: null,
         crossView: null,
+        listError: null,
         unifiedErrors: new Map(),
         retainedInViewIds: new Set(),
         listHold: null,

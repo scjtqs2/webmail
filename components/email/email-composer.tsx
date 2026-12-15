@@ -57,7 +57,9 @@ import { readSelection as readEditorSelection, replaceTextareaRange } from "@/li
 import { useComposerPluginBridge } from "./use-composer-plugin-bridge";
 import { actionsFor, runAction } from "@/lib/plugin-sandbox/actions";
 import { matchesCombo } from "@/lib/plugin-sandbox/shortcuts";
-import { cn, formatFileSize, generateUUID } from "@/lib/utils";
+import { cn } from "@/lib/cn";
+import { formatFileSize } from "@/lib/file-size";
+import { generateUUID } from "@/lib/uuid";
 import { defaultQuoteHeader } from "@/lib/quote-header";
 import { ScheduleSendDialog } from "./schedule-send-dialog";
 import { SendWarningsDialog, type SendWarning } from "./send-warnings-dialog";
@@ -78,6 +80,7 @@ import type { RescuedDraft } from "@/lib/popout/channel";
 import { useDraftVersion, useDraftSession, useDraftSaving } from "./use-draft-saving";
 import { prepareComposerDelivery } from "./prepare-composer-delivery";
 import { pluginWriteRunning } from "@/lib/plugin-sandbox/composer-registry";
+import { watchUserEdits } from "@/lib/compose/user-edits";
 import { buildComposerBody, buildComposerMessage, outgoingParts } from "./build-composer-message";
 import type { ComposerMessage } from "@/lib/outgoing/send-composer-message";
 import { bodyInlineCids, copyForeignBlobs, refreshInlineUploads, type InlineImage } from "@/components/email/composer-blobs";
@@ -115,6 +118,7 @@ import { useCvdColor } from "@/hooks/use-cvd-color";
 import { useThemeStore } from "@/stores/theme-store";
 import { ComposerPanelButton, ComposerPanelHead, ComposerPanelToggle, ComposerPluginSidebar, isPanelOpen, useComposerSidebars } from "./composer-plugin-sidebars";
 import { useIsShellDrag } from "@/components/email/use-is-shell-drag";
+import { attachmentDragPayloadFromDataTransfer, hasAttachmentDrag } from "@/lib/attachment-drag-payload";
 import { ComposerSelectionMenu, useComposerSelectionMenu } from "./composer-selection-menu";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { usePluginSlotOffers } from "@/hooks/use-plugin-slot-offers";
@@ -123,7 +127,7 @@ import { FilePickerDialog } from "@/components/files/file-picker-dialog";
 import { DirectoryPickerDialog } from "@/components/contacts/directory-picker-dialog";
 import type { DirectoryEntry } from "@/stores/contact-store";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
-import { offlineActive, offlineAllowed } from "@/lib/offline/offline-mode";
+import { offlineActive, offlineAllowed } from "@/lib/offline/availability";
 import { useBrowserOnline } from "@/hooks/use-browser-online";
 import { appPath, buildSettingsPath } from "@/lib/deep-links";
 import type { FileNode, Identity, Mailbox } from "@/lib/jmap/types";
@@ -159,7 +163,7 @@ import { whenPolicySettled } from "@/stores/policy-store";
 import { ClassificationLabelPicker, type ClassificationPickerHandle } from "./classification-label-picker";
 import { useComposerClassification } from "./use-composer-classification";
 import { ComposerMailTips } from "./composer-mailtips";
-import { pickAutoFrom } from "@/lib/reply-identity";
+import { findComposeIdentityId, pickAutoFrom } from "@/lib/reply-identity";
 import { isReplyOnlyIdentity } from "@/lib/reply-only-identities";
 import { askReplyIdentity, hasReplyIdentityPlugins } from "@/lib/plugin-reply-identity";
 import { buildReplyRecipients, ownReplyAddresses } from "@/lib/reply-recipients";
@@ -536,32 +540,6 @@ const PLUGIN_SELECTION_DELAY_MS = 150;
 /** How often one Send checks the message again after the user changed it during the checks. */
 const SEND_CHECK_ROUNDS = 5;
 
-// keydown too: the editor handles Enter and Backspace itself, with no input
-// event. mousedown: a suggestion list picks on it and is gone before the click.
-const USER_EDIT_EVENTS = ['input', 'change', 'click', 'mousedown', 'keydown', 'drop', 'paste', 'cut'] as const;
-
-/**
- * Calls `onEdit` for what the user does in the composer, or in one of its
- * menus that open outside it, until the returned function is called. Not
- * for dialogs: answering one changes nothing in the message. Not for a
- * plugin's write either, which fires `input` in the field like typing, and
- * `change` once the field loses focus: typing is heard through `input`, so
- * `change` counts only where it is the one event (a select, a box, files).
- */
-function watchUserEdits(root: HTMLElement | null, onEdit: () => void): () => void {
-  if (typeof document === 'undefined') return () => {};
-  const listener = (event: Event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target || pluginWriteRunning()) return;
-    if (event.type === 'change' && (target instanceof HTMLTextAreaElement
-      || (target instanceof HTMLInputElement && !['checkbox', 'radio', 'file'].includes(target.type)))) return;
-    if (root?.contains(target) || target.closest('[role="menu"], [role="listbox"]')) onEdit();
-  };
-  for (const type of USER_EDIT_EVENTS) document.addEventListener(type, listener, true);
-  return () => {
-    for (const type of USER_EDIT_EVENTS) document.removeEventListener(type, listener, true);
-  };
-}
 const EMPTY_SELECTION = { text: '', empty: true } as const;
 
 // The formatting toolbar, opened once, stays open on this device: "1"
@@ -1353,6 +1331,9 @@ export function EmailComposer({
     prevPluginSignatureRevisionRef.current = pluginSignatureRevision;
     prevSignatureIdentityRef.current = signatureIdentity;
     prevSignatureContentRef.current = signatureContent;
+    // A signature that loads while Send waits goes out with the message: the
+    // checks start again on it, as after an edit (#2130).
+    if (contentChanged && sendAttemptRef.current) sendAttemptRef.current.userEdits += 1;
     if (!identityChanged && !separatorChanged && !pluginSignatureChanged && !contentChanged) return;
     // A signature that arrives where there was none comes into the body like
     // a new identity's; one the user removed stays removed.
@@ -1893,6 +1874,8 @@ export function EmailComposer({
   const effectiveSessionKey = sessionKey ?? fallbackSessionKeyRef.current ?? 'composer';
   // Whether this session ended in a send, and the draft it ended with.
   const sentRef = useRef(false);
+  // "Draft saved" from closing while a plugin sends: wrong once it has sent.
+  const keptDraftToastRef = useRef<string | null>(null);
   useEffect(() => {
     composerMounted(effectiveSessionKey, {
       mode: composerContextMode(mode),
@@ -2297,11 +2280,19 @@ export function EmailComposer({
     if (template.identityId) {
       markSenderEdited();
       setSelectedIdentityId(template.identityId);
+    } else if (template.sender?.email) {
+      // A shared template names an address, not an identity id: resolve it
+      // against this member's own identities.
+      const senderId = findComposeIdentityId(identities, template.sender.email);
+      if (senderId) {
+        markSenderEdited();
+        setSelectedIdentityId(senderId);
+      }
     }
 
     setShowTemplatePicker(false);
     notifyTemplateApplied(template);
-  }, [mode, plainTextMode, signatureIdentity, signatureSeparatorEnabled, handleImageUpload, markSenderEdited]);
+  }, [mode, plainTextMode, signatureIdentity, signatureSeparatorEnabled, handleImageUpload, markSenderEdited, identities]);
 
   useEffect(() => {
     const handleTemplateKey = (e: KeyboardEvent) => {
@@ -2546,7 +2537,7 @@ export function EmailComposer({
     if (isShellDrag(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.dataTransfer.types.includes('Files')) {
+    if (e.dataTransfer.types.includes('Files') || hasAttachmentDrag(Array.from(e.dataTransfer.types))) {
       setIsDraggingOver(true);
       resetDragTimeout();
     }
@@ -2565,16 +2556,6 @@ export function EmailComposer({
     e.stopPropagation();
     resetDragTimeout();
   }, [isShellDrag, resetDragTimeout]);
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    if (isShellDrag(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    clearDragState();
-    if (e.dataTransfer.files?.length) {
-      addFiles(Array.from(e.dataTransfer.files));
-    }
-  }, [addFiles, clearDragState, isShellDrag]);
 
   const removeAttachment = (index: number) => {
     const att = attachments[index];
@@ -2601,12 +2582,15 @@ export function EmailComposer({
   // supported shape, just never previously reachable from a plugin).
   // `sourceAccountId` (host only, api.files.attach): the login whose Files
   // hold the blob, so a draft sent from another login copies it over first.
-  const handlePluginAttachmentAdd = useCallback(async (raw: PluginAttachmentUpload, sourceAccountId?: string): Promise<boolean> => {
-    // The values come from a plugin: check them, and run the same intercept
-    // and size limit every other way of attaching a file goes through.
+  // `sourceJmapAccountId` comes with a drop from another Bulwark window,
+  // where the blob may belong to a shared account of that login.
+  const handlePluginAttachmentAdd = useCallback(async (raw: PluginAttachmentUpload, sourceAccountId?: string, sourceJmapAccountId?: string): Promise<boolean> => {
+    // The values come from a plugin or another Bulwark window: check them,
+    // and run the same intercept and size limit every other way of attaching
+    // a file goes through.
     const upload = normalizePluginAttachment(raw);
     if (!upload) {
-      debug.warn('email', 'Refused a malformed attachment from a plugin', raw);
+      debug.warn('email', 'Refused a malformed attachment', raw);
       return false;
     }
     const ok = await emailHooks.onBeforeAttachmentUpload.intercept({
@@ -2618,10 +2602,34 @@ export function EmailComposer({
       toast.error(t('attachments_total_too_large', { max: formatFileSize(maxTotal) }));
       return false;
     }
-    const added: ComposerAttachment = { ...upload, key: generateUUID(), ...(sourceAccountId ? { sourceAccountId } : {}) };
+    const added: ComposerAttachment = {
+      ...upload,
+      key: generateUUID(),
+      ...(sourceAccountId ? { sourceAccountId } : {}),
+      ...(sourceJmapAccountId ? { sourceJmapAccountId } : {}),
+    };
     setAttachments(prev => [...prev, added]);
     return true;
   }, [composerClient, t]);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    if (isShellDrag(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearDragState();
+    const attachment = attachmentDragPayloadFromDataTransfer(e.dataTransfer);
+    if (attachment) {
+      void handlePluginAttachmentAdd(
+        { blobId: attachment.blobId, name: attachment.name, type: attachment.type, size: attachment.size },
+        attachment.sourceAccountId,
+        attachment.sourceJmapAccountId,
+      );
+      return;
+    }
+    if (e.dataTransfer.files?.length) {
+      addFiles(Array.from(e.dataTransfer.files));
+    }
+  }, [addFiles, clearDragState, handlePluginAttachmentAdd, isShellDrag]);
   // Stable props, so a re-render of the composer doesn't post them to the
   // plugin's iframe again.
   const pluginToolbarOffers = usePluginSlotOffers('composer-toolbar');
@@ -3222,7 +3230,7 @@ export function EmailComposer({
     return true;
   };
 
-  const confirmDelivery = async (ccAddresses: Recipient[]) => {
+  const confirmDelivery = async (ccAddresses: Recipient[], attempt: SendAttempt) => {
     // Checks other features register (lib/outgoing/send-pipeline.ts), such
     // as the external-recipient confirm. They may ask the user, so a second
     // click meanwhile does nothing.
@@ -3246,7 +3254,7 @@ export function EmailComposer({
     preSendCheckingRef.current = true;
     let checksPassed = false;
     try {
-      checksPassed = await runPreSendChecks(outgoingContext);
+      checksPassed = await runPreSendChecks(outgoingContext, attempt.checksAnswered);
     } finally {
       preSendCheckingRef.current = false;
     }
@@ -3477,6 +3485,10 @@ export function EmailComposer({
       if (!delivery.handled && !await unchanged()) return attempt.cancelled ? undefined : 'changed';
       if (delivery.handled) {
         sentRef.current = true;
+        if (keptDraftToastRef.current) {
+          toast.dismiss(keptDraftToastRef.current);
+          keptDraftToastRef.current = null;
+        }
         if (finalDraftId) {
           // Through the login the draft was saved with (see saveDraft) - not
           // the active account, where the id doesn't resolve (#461).
@@ -3531,7 +3543,7 @@ export function EmailComposer({
     attachments.map(att => [attachmentIdentity(att), att.error === true]),
     classification.choice ?? null, currentIdentity?.id ?? null, sender.fromEmail ?? null, sender.fromName ?? null,
     subAddressTag, priority, selectedTagIds, requestReadReceipt, sendDsn, requireTls, fileInMailboxId ?? null,
-    autoSignatureEnabled, signatureSeparatorEnabled,
+    autoSignatureEnabled, signatureSeparatorEnabled, signatureContent,
   ]);
   const messageRevisionRef = useRef(messageRevision);
   messageRevisionRef.current = messageRevision;
@@ -3539,7 +3551,8 @@ export function EmailComposer({
   // `userEdits`: what the user did in the composer while it ran. A change
   // nobody made there (a plugin's pre-send check rewriting the subject)
   // doesn't start the checks again: the message they checked goes.
-  type SendAttempt = { cancelled: boolean; userEdits: number };
+  // `checksAnswered`: what each pre-send check said yes to in this Send.
+  type SendAttempt = { cancelled: boolean; userEdits: number; checksAnswered: Map<string, string> };
   // The user changed the message while Send waited: the checks start again
   // on the message as it is now.
   type SendOutcome = 'changed' | void;
@@ -3616,7 +3629,7 @@ export function EmailComposer({
       return;
     }
 
-    const context = await confirmDelivery(ccAddresses);
+    const context = await confirmDelivery(ccAddresses, attempt);
     // Closed or discarded while a check asked: nothing goes.
     if (!context || attempt.cancelled || isSendingRef.current) return;
     if (changed()) return 'changed';
@@ -3632,7 +3645,7 @@ export function EmailComposer({
     if (isSendingRef.current) return;
     // A click while an earlier one still waits or asks does nothing.
     if (sendAttemptRef.current && !sendAttemptRef.current.cancelled) return;
-    const attempt: SendAttempt = { cancelled: false, userEdits: 0 };
+    const attempt: SendAttempt = { cancelled: false, userEdits: 0, checksAnswered: new Map() };
     sendAttemptRef.current = attempt;
     const stopWatching = watchUserEdits(composerRootEl, () => { attempt.userEdits += 1; });
     try {
@@ -3689,6 +3702,7 @@ export function EmailComposer({
     onClose, onDiscardDraft, onRestoreDiscarded, onDiscardStarted, requestCloseRef,
     attachmentsRef, cancelSendAttempt, clearStateSnapshot, finishEdits: () => composerEdits.finish(),
     hasDraftContent: () => draftHasContent(draftRecipients().toAddresses),
+    keptDraftToastRef,
   });
 
   // Moves the draft to its own window. The window opens first, inside the

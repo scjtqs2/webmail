@@ -125,3 +125,37 @@ describe('policy properties hidden in an inline style', () => {
     expect(p).toContain('margin: 0');
   });
 });
+
+// A sheet that holds @layer was written back with every escape decoded, so
+// Tailwind's `.sm\:p-4` became a pseudo-class and `.w-1\/2` a different
+// selector, and those rules stopped matching.
+describe('a sheet with @layer', () => {
+  const sheetOf = (html: string) => /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+
+  it('has only its @layer keywords renamed, the rest kept as written', () => {
+    const css = String.raw`@layer base{p{margin:0}} .sm\:p-4{padding:16px} .w-1\/2{width:50%} @L\61YER x;`;
+    const { html } = sanitizeEmailBodyForIframe(`<style>${css}</style><p class="sm:p-4 w-1/2">x</p>`, false);
+    expect(sheetOf(html)).toBe(String.raw`@bulwark-removed-layer base{p{margin:0}} .sm\:p-4{padding:16px} .w-1\/2{width:50%} @bulwark-removed-layer x;`);
+  });
+
+  it('leaves @layer in a string or a comment, which is no at-rule', () => {
+    const css = '.a{content:"@layer x"} /* @layer y */ .b{color:red}';
+    const { html } = sanitizeEmailBodyForIframe(`<style>${css}</style>`, false);
+    expect(sheetOf(html)).toBe(css);
+  });
+});
+
+// An at-rule in a style attribute ends at its block, and the browser applies
+// the declaration after it (review 12, finding 1).
+describe('a policy property after an at-rule in an inline style', () => {
+  it.each([
+    '@x{}-webkit-user-drag:auto!important',
+    '@x{}@y{}-webkit-touch-callout:default!important',
+    '@x{{}}user-drag:element',
+    '@x;-webkit-user-drag:auto',
+  ])('is taken out: %s', (style) => {
+    const { html } = sanitizeEmailBodyForIframe(`<img id="pic" src="cid:p@x" style="${style}">`, false);
+    const pic = /<img id="pic"[^>]*>/.exec(html)![0];
+    expect(pic).not.toMatch(/user-drag|touch-callout/i);
+  });
+});

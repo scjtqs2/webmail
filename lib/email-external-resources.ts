@@ -1,6 +1,7 @@
 import { proxiedResourceUrl } from './remote-content-proxy';
 import { parseHtmlSafely } from './email-text';
-import { browserUrlInput, formatSrcset, isAppHostUrl, parseSrcset, resolveLikeBrowser } from './browser-url';
+import { browserUrlInput, formatSrcset, isAppHostUrl, parseSrcset, resolveLikeBrowser, type SrcsetCandidate } from './browser-url';
+import { cssReferences, type CssReference, type CssSpan } from './style-declarations';
 
 /**
  * External resources in a message body: recognising them (in attributes, CSS
@@ -48,82 +49,125 @@ export function isExternalResourceUrl(value: string | null | undefined): boolean
 }
 
 /**
- * Decode CSS escape sequences so escaped tracking URLs can be recognised.
- * `\68ttp://x` and `\000068ttp://x` both decode to `http://x` (the `cssEscape`
- * bypass). Handles the two CSS escape forms: 1-6 hex digits (optionally
- * followed by one whitespace) and a backslash before any other character.
- */
-export function decodeCssEscapes(value: string): string {
-  return value.replace(/\\([0-9a-fA-F]{1,6})\s?|\\(.)/g, (_full, hex, char) => {
-    if (hex) {
-      const code = parseInt(hex, 16);
-      return code ? String.fromCodePoint(code) : '';
-    }
-    return char ?? '';
-  });
-}
-
-/**
- * CSS as a <style> element's text after decodeCssEscapes: every `<` is
- * written as its escape again. A style element's text is serialized as it
- * is, so a decoded `</style>` would end the element and what follows would
- * reach the frame as markup the sanitizer never saw.
+ * CSS as a <style> element's text, safe to serialize. The text is
+ * serialized as it is, and the HTML parser reads a style element's text as
+ * raw text, where only an end tag (`</` and the element's name) means
+ * anything: `<!--` and other tags are text. So every `</` is written with
+ * its `<` as the escape `\3c `, which reads as the same character; a raw
+ * `<` elsewhere stays as it is, since an escape in its place could run on
+ * into an escape after it (`<\75rl(` would become one name). The escape
+ * stands before `/`, which no name or escape takes in. An escaped `\<`
+ * becomes the escape for the same character.
  */
 export function styleElementText(css: string): string {
-  return css.replace(/</g, '\\3c ');
+  let out = '';
+  let from = 0;
+  for (let at = css.indexOf('</'); at >= 0; at = css.indexOf('</', at + 2)) {
+    // An odd run of backslashes before `<` escapes it: that backslash goes too.
+    let k = at;
+    while (k > from && css.charCodeAt(k - 1) === 0x5c) k--;
+    const escaped = (at - k) % 2 === 1;
+    out += css.slice(from, escaped ? at - 1 : at) + '\\3c /';
+    from = at + 2;
+  }
+  return out + css.slice(from);
 }
 
-// A url() token also ends at the end of the declaration list: a style
-// attribute's last `url(https://t` needs no closing parenthesis.
-const CSS_URL_PATTERN = /url\(\s*(['"]?)([^)]*?)\1\s*(?:\)|$)/gi;
-// image-set() takes plain strings as well as url()s.
-const CSS_IMAGE_SET_PATTERN = /(?:-webkit-)?image-set\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gi;
-const CSS_STRING_PATTERN = /(['"])(.*?)\1/g;
-
-function imageSetHasExternalUrl(args: string): boolean {
-  let found = false;
-  args.replace(CSS_STRING_PATTERN, (full, _q, inner: string) => {
-    if (isExternalResourceUrl(inner)) found = true;
-    return full;
-  });
-  return found || styleHasExternalCssUrl(args);
+/** A span of CSS text to write as `text` instead. */
+interface CssEdit extends CssSpan {
+  text: string;
 }
 
-function styleHasExternalCssUrl(css: string): boolean {
-  let found = false;
-  css.replace(CSS_URL_PATTERN, (full, _q, inner: string) => {
-    if (isExternalResourceUrl(inner)) found = true;
-    return full;
-  });
-  return found;
+/** A code point that continues a name or a number: a letter, digit, `-`, `_` or anything past ASCII. */
+function continuesName(code: number): boolean {
+  return (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a)
+    || code === 0x2d || code === 0x5f || code >= 0x80;
 }
 
 /**
- * True if any `url(...)` or `image-set(...)` in a CSS string resolves to an
- * external resource. Escapes are decoded first: `\75 rl(` is `url(`.
+ * Whether `a` followed by `b` would read as one token where the two were
+ * apart before: a name, number, `#name`, `@name` or escape running on, a
+ * name turning into a function.
+ */
+function joins(a: number, b: number): boolean {
+  const runsOn = continuesName(a) || a === 0x23 || a === 0x40 || a === 0x5c || a === 0x2e || a === 0x2b || a === 0x3c || a === 0x21;
+  return runsOn && (continuesName(b) || b === 0x28 || b === 0x5c);
+}
+
+/**
+ * `css` with each edit's span replaced by its text; an edit inside the span
+ * of an earlier one is part of what that one replaced. A replacement never
+ * joins with what stands next to it into a token that wasn't there (`none`
+ * and a name into one name): a space keeps them apart.
+ */
+function applyCssEdits(css: string, edits: CssEdit[]): string {
+  edits.sort((a, b) => a.start - b.start || b.end - a.end);
+  let out = '';
+  let from = 0;
+  for (const edit of edits) {
+    if (edit.start < from) continue;
+    let text = edit.text;
+    if (joins(css.charCodeAt(edit.start - 1), text.charCodeAt(0))) text = ` ${text}`;
+    if (joins(text.charCodeAt(text.length - 1), css.charCodeAt(edit.end))) text += ' ';
+    out += css.slice(from, edit.start) + text;
+    from = edit.end;
+  }
+  return out + css.slice(from);
+}
+
+/**
+ * The CSS with the edits `edit` asks for, one per reference cssReferences
+ * finds in it (null for none). The passes below find everything through
+ * this: url(), @import and image function strings are read once, by one
+ * reader, through their escapes (`\75 rl(` is `url(`), and the edits go
+ * into the text as written, so what the browser reads afterwards is what
+ * the reader read with the edits in place.
+ */
+function editCss(css: string, edit: (ref: CssReference) => CssEdit | null): string {
+  const edits: CssEdit[] = [];
+  for (const ref of cssReferences(css)) {
+    const next = edit(ref);
+    if (next) edits.push(next);
+  }
+  return edits.length > 0 ? applyCssEdits(css, edits) : css;
+}
+
+/**
+ * True if any url(), src() or image function string in a CSS string
+ * resolves to an external resource, escapes read as the browser reads them.
  */
 export function styleHasExternalUrl(style: string): boolean {
-  const decoded = decodeCssEscapes(style);
-  if (styleHasExternalCssUrl(decoded)) return true;
-  let found = false;
-  decoded.replace(CSS_IMAGE_SET_PATTERN, (full, args: string) => {
-    if (imageSetHasExternalUrl(args)) found = true;
-    return full;
-  });
-  return found;
+  return cssReferences(style).some((ref) => ref.kind === 'opaque' || (ref.kind !== 'import' && isExternalResourceUrl(ref.value)));
 }
 
 /**
- * Replace every external `url(...)` in a CSS string with an empty `url()`
- * and drop an `image-set(...)` that names one. Returns the input unchanged
- * when nothing external is present; otherwise the escape-decoded CSS, since
- * an escaped `url` keyword can only be found and removed once decoded.
+ * The edit that takes an @import out: where a statement starts, the whole
+ * statement; elsewhere only its address, emptied, so no rule around it
+ * gets an address from what is left.
+ */
+function dropImport(ref: CssReference): CssEdit {
+  if (ref.atStart) return { start: ref.start, end: ref.end, text: ' ' };
+  const address = ref.address ?? ref;
+  return { start: address.start, end: address.end, text: ref.form === 'string' ? `${ref.quote}${ref.quote}` : 'url()' };
+}
+
+/** The edit that takes out an image function or src() whose address is put together when the style is applied. */
+function dropOpaque(ref: CssReference): CssEdit {
+  return { start: ref.start, end: ref.end, text: ref.replacement ?? 'none' };
+}
+
+/**
+ * Replace every external url() in a CSS string with an empty `url()`, and
+ * an image function (image-set() and the like) that names one with `none`.
+ * Returns the input unchanged when nothing external is present.
  */
 export function stripExternalCssUrls(style: string): string {
-  if (!styleHasExternalUrl(style)) return style;
-  return decodeCssEscapes(style)
-    .replace(CSS_IMAGE_SET_PATTERN, (full, args: string) => (imageSetHasExternalUrl(args) ? 'none' : full))
-    .replace(CSS_URL_PATTERN, (full, _q, inner: string) => (isExternalResourceUrl(inner) ? 'url()' : full));
+  return editCss(style, (ref) => {
+    if (ref.kind === 'opaque') return dropOpaque(ref);
+    if (ref.kind === 'import' || !isExternalResourceUrl(ref.value)) return null;
+    if (ref.imageFunction) return { ...ref.imageFunction, text: 'none' };
+    return { start: ref.start, end: ref.end, text: 'url()' };
+  });
 }
 
 /**
@@ -134,47 +178,29 @@ export function stripExternalCssUrls(style: string): string {
  * iframe CSP already blocks those fetches at the network level; this strips the
  * references from the CSS text itself as defence-in-depth.
  *
- * Escapes are decoded on the WHOLE block first because the "css escape" tracker
- * escapes the `url` keyword itself (`\75\72\6C(` -> `url(`) - a literal `url(`
- * match would miss it. Returns the original (escapes intact) when nothing
- * external is present, so callers can detect a change by identity. (#457)
+ * The "css escape" tracker escapes the `url` keyword itself (`\75\72\6C(`
+ * is `url(`), which the reader reads through. Returns the original when
+ * nothing external is present, so callers can detect a change by identity.
+ * (#457)
  */
 export function stripExternalStyleSheetCss(css: string): string {
   if (!css) return css;
-  const decoded = decodeCssEscapes(css);
-  if (!/url\(|@import|image-set\(/i.test(decoded)) return css;
-  let changed = false;
-  // External url(...) anywhere in the sheet (also covers `@import url(...)`).
-  let result = decoded.replace(CSS_URL_PATTERN, (full, _q, inner: string) => {
-    if (isExternalResourceUrl(inner)) {
-      changed = true;
-      return 'url()';
-    }
-    return full;
+  return editCss(css, (ref) => {
+    if (ref.kind === 'opaque') return dropOpaque(ref);
+    if (ref.kind === 'import' && ref.unknownPrelude) return dropImport(ref);
+    if (!isExternalResourceUrl(ref.value)) return null;
+    // A remote sheet named by a string goes; one named by a url() keeps an
+    // empty url().
+    if (ref.kind === 'import') return ref.form === 'string' ? dropImport(ref) : null;
+    if (ref.kind === 'image') return { ...ref.imageFunction!, text: 'none' };
+    return { start: ref.start, end: ref.end, text: 'url()' };
   });
-  result = result.replace(CSS_IMAGE_SET_PATTERN, (full, args: string) => {
-    if (imageSetHasExternalUrl(args)) {
-      changed = true;
-      return 'none';
-    }
-    return full;
-  });
-  // Bare-string remote import: `@import "http://…"` / `@import '//…'`.
-  result = result.replace(
-    /@import\s+(['"])\s*(?:https?:)?\/\/[^'"]*\1[^;]*;?/gi,
-    () => {
-      changed = true;
-      return '';
-    },
-  );
-  return changed ? result : css;
 }
 
 /** True if a srcset attribute lists at least one external candidate URL. */
 function srcsetHasExternalUrl(srcset: string): boolean {
-  return srcset
-    .split(',')
-    .some((candidate) => isExternalResourceUrl(candidate.trim().split(/\s+/)[0]));
+  // Split by the HTML rules (ASCII white space only), as the own-origin pass does.
+  return parseSrcset(srcset).some((candidate) => isExternalResourceUrl(candidate.url));
 }
 
 /**
@@ -276,43 +302,39 @@ export function blockExternalResourcesOnNode(node: Element): boolean {
   return blocked;
 }
 
-/** Each external url() and image-set() string in CSS pointed at the proxy; unproxiable ones emptied. */
-function proxyCssUrls(css: string, proxyBase: string): string {
-  if (!styleHasExternalUrl(css)) return css;
-  const proxied = (inner: string) => proxiedResourceUrl(inner, proxyBase);
-  return decodeCssEscapes(css)
-    .replace(CSS_IMAGE_SET_PATTERN, (full, args: string) => {
-      if (!imageSetHasExternalUrl(args)) return full;
-      const rewritten = args.replace(CSS_STRING_PATTERN, (str, q: string, inner: string) => {
-        if (!isExternalResourceUrl(inner)) return str;
-        const url = proxied(inner);
-        return url ? `${q}${url}${q}` : `${q}${q}`;
-      });
-      return full.replace(args, rewritten);
-    })
-    .replace(CSS_URL_PATTERN, (full, _q, inner: string) => {
-      if (!isExternalResourceUrl(inner) || inner.startsWith(proxyBase)) return full;
-      const url = proxied(inner);
-      return url ? `url("${url}")` : 'url()';
-    });
+/**
+ * Each external url() and image function string in CSS pointed at the
+ * proxy, unproxiable ones emptied; with `dropImports`, every @import taken
+ * out as well.
+ */
+function proxyCssUrls(css: string, proxyBase: string, dropImports = false): string {
+  return editCss(css, (ref) => {
+    const span = { start: ref.start, end: ref.end };
+    if (ref.kind === 'opaque') return dropOpaque(ref);
+    if (ref.kind === 'import' && ref.unknownPrelude) return dropImport(ref);
+    if (ref.kind === 'import') return dropImports ? dropImport(ref) : null;
+    if (!isExternalResourceUrl(ref.value) || ref.value.startsWith(proxyBase)) return null;
+    const url = proxiedResourceUrl(ref.value, proxyBase);
+    if (ref.kind === 'image') return { ...span, text: `${ref.quote}${url ?? ''}${ref.quote}` };
+    return { ...span, text: url ? `url("${url}")` : 'url()' };
+  });
 }
 
 /** A srcset with its external candidates proxied, unproxiable ones left out; null when none is left. */
 function proxySrcset(srcset: string, proxyBase: string): string | null {
   // A data: URI holds commas, so such a list can't be split safely.
   if (/data:/i.test(srcset)) return null;
-  const candidates: string[] = [];
-  for (const part of srcset.split(',')) {
-    const [url, ...descriptors] = part.trim().split(/\s+/);
-    if (!url) continue;
-    if (!isExternalResourceUrl(url)) {
-      candidates.push(part.trim());
+  // Split by the HTML rules (ASCII white space only), as the browser picks.
+  const candidates: SrcsetCandidate[] = [];
+  for (const candidate of parseSrcset(srcset)) {
+    if (!isExternalResourceUrl(candidate.url)) {
+      candidates.push(candidate);
       continue;
     }
-    const proxied = proxiedResourceUrl(url, proxyBase);
-    if (proxied) candidates.push([proxied, ...descriptors].join(' '));
+    const proxied = proxiedResourceUrl(candidate.url, proxyBase);
+    if (proxied) candidates.push({ url: proxied, descriptor: candidate.descriptor });
   }
-  return candidates.length > 0 ? candidates.join(', ') : null;
+  return candidates.length > 0 ? formatSrcset(candidates) : null;
 }
 
 /**
@@ -353,19 +375,16 @@ export function proxyExternalResourcesOnNode(node: Element, proxyBase: string): 
   proxyAttr('background');
 
   const styleAttr = node.getAttribute('style');
-  if (styleAttr && styleHasExternalUrl(styleAttr)) {
-    node.setAttribute('style', proxyCssUrls(styleAttr, proxyBase));
+  if (styleAttr) {
+    const next = proxyCssUrls(styleAttr, proxyBase);
+    if (next !== styleAttr) node.setAttribute('style', next);
   }
 
   if (tag === 'STYLE') {
     const css = node.textContent || '';
-    const decoded = decodeCssEscapes(css);
-    if (/url\(|@import|image-set\(/i.test(decoded)) {
-      // A remote sheet is never fetched; its pictures would not be ours to check.
-      const withoutImports = decoded.replace(/@import\s+(?:url\([^)]*\)|(['"]).*?\1)[^;]*;?/gi, '');
-      const next = proxyCssUrls(withoutImports, proxyBase);
-      if (next !== css) node.textContent = styleElementText(next);
-    }
+    // A remote sheet is never fetched; its pictures would not be ours to check.
+    const next = proxyCssUrls(css, proxyBase, true);
+    if (next !== css) node.textContent = styleElementText(next);
   }
 }
 
@@ -458,36 +477,27 @@ export function isAppOriginResourceUrl(value: string | null | undefined, origin:
   // Read as the browser reads it (lib/browser-url.ts): `h ttps://../api`
   // and `c id:/../api` are relative paths on the app's origin.
   const input = browserUrlInput(value);
-  if (!input || input.startsWith('#')) return false;
+  if (input.startsWith('#')) return false;
+  // White space alone (`url(\20)`) is no empty address: it resolves to the
+  // page itself, on the app's origin.
   const url = resolveLikeBrowser(input, `${origin}/`);
   // What doesn't parse can't be told apart: taken out.
   if (!url) return true;
   return isAppHostUrl(url, origin);
 }
 
-/** CSS with every url() and image-set() string that would load from the app's origin emptied. */
+/** CSS with every url(), image function string and @import that would load from the app's origin taken out. */
 function stripAppOriginCssUrls(css: string, origin: string): string {
-  const appUrl = (inner: string) => isAppOriginResourceUrl(inner, origin);
-  const hasAppUrl = (text: string) => {
-    let found = false;
-    text.replace(CSS_URL_PATTERN, (full, _q, inner: string) => { if (appUrl(inner)) found = true; return full; });
-    text.replace(CSS_IMAGE_SET_PATTERN, (full, args: string) => {
-      args.replace(CSS_STRING_PATTERN, (str, _q2, inner: string) => { if (appUrl(inner)) found = true; return str; });
-      return full;
-    });
-    if (/@import\s+(['"])/i.test(text)) found = true;
-    return found;
-  };
-  const decoded = decodeCssEscapes(css);
-  if (!hasAppUrl(decoded)) return css;
-  return decoded
-    .replace(/@import\s+(['"])[^'"]*\1[^;]*;?/gi, (full) => {
-      const inner = /(['"])([^'"]*)\1/.exec(full)?.[2] ?? '';
-      return isExternalResourceUrl(inner) ? full : '';
-    })
-    .replace(CSS_IMAGE_SET_PATTERN, (full, args: string) =>
-      full.replace(args, args.replace(CSS_STRING_PATTERN, (str, q: string, inner: string) => (appUrl(inner) ? `${q}${q}` : str))))
-    .replace(CSS_URL_PATTERN, (full, _q, inner: string) => (appUrl(inner) ? 'url()' : full));
+  return editCss(css, (ref) => {
+    const span = { start: ref.start, end: ref.end };
+    // A sheet named by a string stays only when it is remote: the other
+    // passes judge it there. One on the app's origin goes, in every mode.
+    if (ref.kind === 'opaque') return dropOpaque(ref);
+    if (ref.kind === 'import' && ref.unknownPrelude) return dropImport(ref);
+    if (ref.kind === 'import') return ref.form === 'string' && !isExternalResourceUrl(ref.value) ? dropImport(ref) : null;
+    if (!isAppOriginResourceUrl(ref.value, origin)) return null;
+    return { ...span, text: ref.kind === 'image' ? `${ref.quote}${ref.quote}` : 'url()' };
+  });
 }
 
 /**
@@ -524,7 +534,7 @@ export function blockAppOriginResourcesOnNode(node: Element, origin: string | nu
   if (appUrl(node.getAttribute('background'))) node.removeAttribute('background');
 
   const styleAttr = node.getAttribute('style');
-  if (styleAttr && /url\(|image-set\(|\\/i.test(styleAttr)) {
+  if (styleAttr) {
     const next = stripAppOriginCssUrls(styleAttr, origin);
     if (next !== styleAttr) node.setAttribute('style', next);
   }
@@ -556,28 +566,38 @@ export function collapseBlockedImageContainers(html: string): string {
   // Wrapped in <body> so a leading <style> stays in the body instead of being
   // hoisted into <head>, where body.innerHTML below would drop it.
   const doc = parseHtmlSafely(`<body>${html}</body>`);
-  const blockedImages = doc.querySelectorAll('img[data-blocked-src]');
 
-  blockedImages.forEach((img) => {
+  // Each blocked image's container, found once per image; each container is
+  // then judged once, however many images it holds. Judging it again per
+  // image read the whole cell once per image: quadratic in a cell of many.
+  const containers = new Map<HTMLElement, number>();
+  doc.querySelectorAll('img[data-blocked-src]').forEach((img) => {
     let el: HTMLElement | null = img.parentElement;
     while (el && el !== doc.body) {
       if (el.tagName === 'TD' || el.tagName === 'TH' || (el.tagName === 'DIV' && el.parentElement?.tagName === 'TD')) {
-        const hasVisibleText = el.textContent?.replace(/[\s\u00A0]+/g, '').trim();
-        const hasVisibleMedia = el.querySelector('img:not([data-blocked-src]), video, canvas');
-        const hasLinks = el.querySelector('a[href]');
-        if (!hasVisibleText && !hasVisibleMedia && !hasLinks) {
-          el.setAttribute('data-blocked-collapsed-style', el.style.cssText);
-          el.style.display = 'none';
-          el.style.height = '0';
-          el.style.padding = '0';
-          el.style.overflow = 'hidden';
-        }
+        containers.set(el, (containers.get(el) ?? 0) + 1);
         break;
       }
       if (el.tagName === 'TABLE' || el.tagName === 'TR') break;
       el = el.parentElement;
     }
   });
+
+  for (const [el, images] of containers) {
+    const hasVisibleText = el.textContent?.replace(/[\s\u00A0]+/g, '').trim();
+    const hasVisibleMedia = el.querySelector('img:not([data-blocked-src]), video, canvas');
+    const hasLinks = el.querySelector('a[href]');
+    if (hasVisibleText || hasVisibleMedia || hasLinks) continue;
+    el.setAttribute('data-blocked-collapsed-style', el.style.cssText);
+    el.style.display = 'none';
+    el.style.height = '0';
+    el.style.padding = '0';
+    el.style.overflow = 'hidden';
+    // A cell with more than one blocked image has always carried the
+    // collapsed style here (each image collapsed it again); nothing reads it
+    // back, and the output stays as it was.
+    if (images > 1) el.setAttribute('data-blocked-collapsed-style', el.style.cssText);
+  }
 
   return doc.body.innerHTML;
 }

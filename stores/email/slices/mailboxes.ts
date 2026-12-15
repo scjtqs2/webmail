@@ -19,7 +19,7 @@ import { patchViewedFolders } from "@/stores/email/counters";
 import { emptyFolderMovesToTrash, findTrashMailbox } from "@/stores/email/deletes";
 import { captureEmailListView } from "@/stores/email/list-requests";
 import { coalesceRefresh } from "@/stores/email/refresh-coalescing";
-import { isClientOnScreen, mailboxesInView, resolveActionClient, resolveActionMailboxes, resolveMailboxAccountTarget, resolveMailboxMutationContext, sourceMailboxesKey, viewedClient } from "@/stores/email/routing";
+import { isClientOnScreen, loginClient, mailboxesInView, resolveActionClient, resolveActionMailboxes, resolveMailboxAccountTarget, resolveMailboxMutationContext, sourceMailboxesKey, viewedClient } from "@/stores/email/routing";
 import { setKeyword, withRowKeywords } from "@/stores/email/row-patches";
 import { VIRTUAL_SCHEDULED_MAILBOX_ID } from "@/stores/email/scheduled";
 import { currentSearchScopeDefault } from "@/stores/email/search-helpers";
@@ -199,6 +199,7 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
           mailboxId,
         ),
       isLoadingMore: false,
+      listError: null,
       selectedEmail: null,
       selectedEmailKeys: new Set(),
       selectedKeyword: null,
@@ -234,6 +235,10 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
         const mailboxes = hasOwnLogin
           ? await client.getMailboxes()
           : await client.getMailboxes(accountId);
+        // Signed out meanwhile: the list is that session's, not the next one's.
+        // The login reading it is the account's own, or the one named for it.
+        const login = hasOwnLogin ? accountId : clientAccountId;
+        if (login && loginClient(login) !== client) return;
         // Re-check the cache after the await to avoid stomping a more recent
         // fetch that finished while this one was in flight.
         set((state) => ({
@@ -262,6 +267,7 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
           ? { searchMailboxId: mailboxId }
           : scopeIsDefault ? { searchMailboxId: currentSearchScopeDefault(mailboxes, mailboxId) } : {}),
         isLoadingMore: false,
+        listError: null,
         selectedEmail: null,
         selectedEmailKeys: new Set(),
         selectedKeyword: null,
@@ -291,13 +297,11 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
       // not flash the list's loading state, which hides the results-count bar
       // and dims the list while folders re-fetch.
       const isInitialLoad = get().mailboxes.length === 0;
-      if (isInitialLoad) set({ isLoading: true, error: null });
+      if (isInitialLoad) set({ isLoading: true, error: null, listError: null });
       try {
-        // Prefer the state-reporting variant so a later Mailbox push can be
-        // resolved as a delta (applyMailboxDelta) instead of this full refetch.
-        const fetched = client.getAllMailboxesWithState
-          ? await client.getAllMailboxesWithState()
-          : { mailboxes: await client.getAllMailboxes(), states: {} };
+        // With their states, so a later Mailbox push can be resolved as a
+        // delta (applyMailboxDelta) instead of this full refetch.
+        const fetched = await client.getAllMailboxesWithState();
         if (stale()) return;
         const mailboxes = fetched.mailboxes;
 
@@ -358,9 +362,10 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
         if (stale()) return;
         // The existing folder list is deliberately left untouched: a failed
         // background refresh must never blank the sidebar (#780).
+        const message = error instanceof Error ? error.message : "Failed to fetch mailboxes";
         set({
-          error: error instanceof Error ? error.message : "Failed to fetch mailboxes",
-          ...(isInitialLoad ? { isLoading: false } : {})
+          error: message,
+          ...(isInitialLoad ? { isLoading: false, listError: message } : {})
         });
       }
     }),
@@ -370,7 +375,6 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
       if (!isClientOnScreen(client)) return false;
       // The answer is about this login: after an account switch it touches nothing.
       const setHere = setForThisLogin(set);
-      if (!client.getMailboxChanges || !client.getMailboxesByIds) return false;
       const states = { ...get().mailboxSyncStates };
       let mailboxes = get().mailboxes;
       if (mailboxes.length === 0) return false;
@@ -391,7 +395,7 @@ export function createMailboxesSlice(set: StoreSet, get: StoreGet): Pick<EmailSt
         // hidden-folders.ts). Every note written changes its counters; without
         // this each note would look like an unknown folder and refetch every
         // folder tree.
-        const hidden = new Set(client.hiddenMailboxIds?.(acct) ?? []);
+        const hidden = new Set(client.hiddenMailboxIds(acct));
         const updated = delta.updated.filter((id) => !hidden.has(id));
         const destroyed = delta.destroyed.filter((id) => !hidden.has(id));
         // Folders created or destroyed change the tree shape (parents,
