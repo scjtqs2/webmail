@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "O login com este provedor não está configurado corretamente. O administrador precisa definir o endereço do emissor (issuer).",
       "token_exchange_failed": "Sua senha e o código foram aceitos, mas o servidor de e-mail se recusou a iniciar uma sessão para este aplicativo. Peça ao administrador que verifique as configurações do cliente OAuth.",
       "login_refused": "O servidor de e-mail recusou este login antes de verificar o seu código. Peça ao administrador que verifique as configurações do cliente OAuth.",
-      "primary_sign_in_required": "Inicie sessão primeiro na sua conta principal. Este servidor só pode ser adicionado como conta adicional."
+      "primary_sign_in_required": "Inicie sessão primeiro na sua conta principal. Este servidor só pode ser adicionado como conta adicional.",
+      "server_too_old": "O Bulwark precisa do Stalwart 1.0.3 ou posterior. Atualize o Stalwart ou use o Bulwark 1.22 até lá."
     },
     "show_password": "Mostrar senha",
     "hide_password": "Ocultar senha",
@@ -533,8 +534,6 @@
       "mark_read": "Marcar como lida",
       "mark_unread": "Marcar como não lida",
       "delete": "Excluir",
-      "delete_confirm_title": "Excluir estes e-mails?",
-      "delete_confirm_message": "Tem certeza de que deseja excluir {count, plural, one {1 e-mail} other {# e-mails}}?",
       "clear_selection": "Limpar seleção",
       "more": "Mais ações para a seleção"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Reprogramar",
     "cancel_and_edit": "Cancelar e editar",
     "cancel_and_compose_again": "Cancelar e escrever novamente",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Excluir este e-mail?} other {Excluir # e-mails?}}",
-      "delete_message": "{count, plural, one {Ele vai para a lixeira.} other {Eles vão para a lixeira.}}",
-      "archive_title": "{count, plural, one {Arquivar este e-mail?} other {Arquivar # e-mails?}}",
-      "archive_message": "{count, plural, one {Ele vai para a pasta Arquivo.} other {Eles vão para a pasta Arquivo.}}",
-      "delete": "Excluir",
-      "archive": "Arquivar"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {nenhuma mensagem} one {# mensagem} other {# mensagens}}",
       "search_results": "{count, plural, =0 {Nenhum resultado} one {# resultado} other {# resultados}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Copiar endereço do link",
     "read_receipt": {
       "prompt": "O remetente pediu para ser notificado quando você abrir esta mensagem.",
+      "label": "Confirmação de leitura",
       "send": "Enviar confirmação",
       "ignore": "Ignorar",
+      "requested_by": "Solicitada por {address}",
       "sent": "Confirmação de leitura enviada.",
       "send_failed": "Não foi possível enviar a confirmação de leitura",
       "mdn_subject": "Lido: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Mostrar detalhes",
     "hide_details": "Ocultar detalhes",
     "external_content_warning": "Imagens e conteúdo externo foram bloqueados",
+    "external_content_label": "Conteúdo externo",
     "load_external_content": "Carregar imagens",
     "trust_sender": "Sempre confiar neste remetente",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Ocultar o painel do plugin",
     "plugin_panel": "Painel do plugin",
     "copy": "Copiar",
+    "quick_reply_saved_to_drafts": "Não enviada. Guardada nos Rascunhos.",
+    "quick_reply_copy_in_drafts": "Há uma cópia nos Rascunhos.",
     "contact_added": "Contato adicionado",
     "save_to_files": {
       "title": "Salvar em Arquivos",
@@ -1159,11 +1155,30 @@
     "show": "Mostrar"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Mover para a Caixa de entrada",
+    "move_to_inbox": "Mover para a Caixa de entrada"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Excluir este e-mail?} other {Excluir # e-mails?}}",
+    "delete_message": "{count, plural, one {Ele vai para a lixeira.} other {Eles vão para a lixeira.}}",
+    "delete_conversation_title": "Excluir esta conversa?",
+    "delete_conversation_message": "As mensagens dela vão para a lixeira.",
+    "includes_sent": "{count, plural, one {Isso inclui uma mensagem que você enviou.} other {Isso inclui # mensagens que você enviou.}}",
+    "archive_title": "{count, plural, one {Arquivar este e-mail?} other {Arquivar # e-mails?}}",
+    "archive_message": "{count, plural, one {Ele vai para a pasta Arquivo.} other {Eles vão para a pasta Arquivo.}}",
+    "archive_conversation_title": "Arquivar esta conversa?",
+    "archive_conversation_message": "As mensagens dela vão para a pasta Arquivo.",
+    "delete": "Excluir",
+    "archive": "Arquivar",
+    "delete_confirm_title": "Excluir estes e-mails?",
+    "delete_confirm_message": "Tem certeza de que deseja excluir {count, plural, one {1 e-mail} other {# e-mails}}?",
     "delete_forever_title": "Excluir esta mensagem permanentemente?",
     "delete_forever_batch_title": "{count, plural, one {Excluir esta mensagem permanentemente?} other {Excluir estas # mensagens permanentemente?}}",
     "delete_forever_message": "Não será possível recuperá-la.",
-    "delete_forever_batch_message": "{count, plural, one {Não será possível recuperá-la.} other {Não será possível recuperá-las.}}"
+    "delete_forever_batch_message": "{count, plural, one {Não será possível recuperá-la.} other {Não será possível recuperá-las.}}",
+    "delete_conversation_forever_title": "Excluir esta conversa permanentemente?",
+    "delete_conversation_forever_message": "{count, plural, one {Não será possível recuperar a mensagem dela.} other {Não será possível recuperar as # mensagens dela.}}",
+    "delete_mixed_message": "{forever, plural, one {# mensagem será excluída permanentemente} other {# mensagens serão excluídas permanentemente}}, {trash, plural, one {# vai para a lixeira} other {# vão para a lixeira}}.",
+    "leave_line": "{count, plural, one {Sai de {folder} e fica na outra pasta.} other {# mensagens saem de {folder} e ficam nas outras pastas.}}"
   },
   "external_mail": {
     "sender_label": "Externo",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "Endereços de e-mail dos destinatários",
     "cc_placeholder": "Destinatários Cc",
     "bcc_placeholder": "Destinatários Cco",
+    "domain_typo_hint": "Você quis dizer {address}?",
     "subject_placeholder": "Assunto",
     "cc_label": "Cc:",
     "bcc_label": "Cco:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Código-fonte copiado para a área de transferência",
     "error_sending": "Falha ao enviar e-mail",
     "error_deleting": "Falha ao excluir e-mail",
+    "some_not_deleted": "{count, plural, one {Não foi possível excluir # mensagem} other {Não foi possível excluir # mensagens}}",
+    "deleted_mixed": "{forever, plural, one {# mensagem excluída permanentemente} other {# mensagens excluídas permanentemente}}, {trash, plural, one {# movida para a lixeira} other {# movidas para a lixeira}}",
+    "server_said": "O servidor respondeu: {reason}",
+    "delete_refused": "O servidor recusou a exclusão sem dar um motivo.",
+    "delete_trash_missing": "Uma das contas não tem pasta Lixeira.",
+    "spam_own_copies": "{count, plural, one {Não denunciada como spam: foi você que enviou esta mensagem.} other {Não denunciadas como spam: foi você que enviou estas mensagens.}}",
+    "row_only_drafts": "{count, plural, one {Sem alterações: é um rascunho. Abra Rascunhos para alterá-lo.} other {Sem alterações: são rascunhos. Abra Rascunhos para alterá-los.}}",
+    "archive_own_copies": "{count, plural, one {Não arquivada: foi você que enviou esta mensagem, ela fica em Enviados.} other {Não arquivadas: foi você que enviou estas mensagens, elas ficam em Enviados.}}",
+    "left_folder": "{count, plural, one {Removida de {folder}. Fica na outra pasta.} other {# removidas de {folder}. Ficam nas outras pastas.}}",
     "error_loading": "Falha ao carregar e-mails",
     "new_email": "Novo e-mail",
     "new_email_from": "De {sender}",
@@ -2505,6 +2530,10 @@
         "label": "Sugerir destinatários das caixas compartilhadas",
         "description": "Quando você envia do endereço de uma caixa compartilhada, as pessoas para quem essa caixa escreveu também são sugeridas. Ao entrar, as mensagens recentes da pasta Enviados de cada caixa compartilhada são lidas."
       },
+      "collect_recipient_addresses": {
+        "label": "Recolher os endereços para os quais escreve",
+        "description": "As pessoas a quem envia mensagens e que não estão em nenhum dos seus livros de endereços são guardadas no livro de endereços \"Collected Addresses\" no servidor e sugeridas quando escreve. Desativado, nada de novo é recolhido; pode eliminar o que lá está em Contactos."
+      },
       "hide_inline_image_attachments": {
         "label": "Ocultar imagens incorporadas dos anexos",
         "description": "As imagens incorporadas no corpo da mensagem não são listadas como anexos separados"
@@ -2802,7 +2831,6 @@
         "enabled": "Criptografia em repouso ativada",
         "disabled_success": "Criptografia em repouso desativada",
         "error": "Não foi possível alterar as configurações de criptografia",
-        "algorithm_label": "Algoritmo de criptografia",
         "encrypt_on_append": "Criptografar novos e-mails ao salvá-los no servidor",
         "allow_spam_training": "Permitir treinamento de spam antes de criptografar os e-mails",
         "enable_encryption": "Ativar criptografia",
@@ -4232,6 +4260,7 @@
     "delete": "Excluir",
     "delete_conversation": "Excluir conversa",
     "delete_conversation_forever": "Excluir conversa permanentemente",
+    "move_conversation": "Mover conversa para…",
     "mark_as_spam": "Denunciar spam",
     "not_spam": "Não é spam",
     "tag": "Etiqueta",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "ex.: Equipe, Família",
       "name_required": "O nome do grupo é obrigatório",
       "save_failed": "Não foi possível salvar o grupo",
+      "created": "Grupo criado",
+      "updated": "Grupo atualizado",
       "members_label": "Membros",
       "search_members": "Pesquisar contatos para adicionar...",
       "no_members": "Nenhum membro neste grupo",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "Responder por {name}",
     "no_write": "Você pode ver os convites de {name}, mas não pode responder por essa pessoa. Peça acesso de edição.",
-    "also_invited": "Você também foi convidado, e este servidor não distingue sua resposta da de {name}. {name} precisa responder a este convite.",
     "answered_by": "Respondido por {who}",
     "organizer_owner": "{name} (enviado por você)",
     "organizer_me": "Você"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "A versão {version} está disponível. O Bulwark está instalado para todos neste computador, por isso um administrador instala as atualizações.",
     "status_older": "Você tem uma versão beta. A versão estável {version} é mais antiga, por isso o Bulwark permanece nesta versão até a estável alcançá-la.",
     "status_error": "Não foi possível verificar atualizações. O Bulwark tentará novamente mais tarde.",
+    "status_refused": "Uma atualização não foi instalada porque não foi possível verificar a assinatura dela. Esta versão continua funcionando, e o Bulwark tentará novamente na próxima verificação. Se isso continuar acontecendo, instale a versão mais recente pela página de versões.",
     "status_off": "Sua organização desativou as atualizações no aplicativo.",
     "check": "Verificar agora",
     "restart": "Reiniciar para atualizar",
     "download": "Fazer o download",
+    "open_releases": "Abrir página de versões",
     "install_older": "Instalar versão mais antiga…",
     "channel_label": "Canal de atualização",
     "channel_description": "As versões beta chegam mais cedo e podem ter mais problemas.",

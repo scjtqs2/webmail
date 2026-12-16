@@ -16,11 +16,13 @@ import { canOpenUrlInNewWindow } from "@/lib/standalone-display";
 import { saveBlobAs } from "@/lib/download-guard";
 import { emailExportFilename } from "@/lib/download-filename";
 import type { Email } from "@/lib/jmap/types";
-import { noMediaSavingProps, restrictMediaControls } from "@/lib/device-frame";
+import { DEVICE_ACCOUNT_ATTR, noMediaSavingProps, restrictMediaControls } from "@/lib/device-frame";
+import { deviceSubjectOf } from "@/lib/device-policy";
 import { useDevicePolicy, useStrictestDevices } from "@/hooks/use-device-policy";
 import { Watermark, useWatermarkText } from "@/components/device/watermark";
 import { stripBidiControls } from "@/lib/bidi";
-import { emailIframeCsp, sanitizeEmailBodyForIframe } from "@/lib/email-sanitization";
+import { sanitizeEmailBodyForIframe } from "@/lib/email-sanitization";
+import { attachmentFrameDocument, type AttachmentFramePolicy } from "@/lib/attachment-frame-document";
 import { turnOffLinks, type LinksOffText } from "@/lib/phishing-links";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
@@ -40,8 +42,8 @@ import { printLabels } from "@/components/email/conversation-print";
  * (the mechanism of GHSA-xvjh-v9c6-qcvc), while nothing sanitised it or
  * stopped its remote images and meta refreshes.
  */
-export function htmlAttachmentDocument(html: string, blockRemote: boolean, linksOff?: LinksOffText): string {
-  return htmlAttachmentFrameDocument(htmlAttachmentBody(html, blockRemote, linksOff), blockRemote);
+export function htmlAttachmentDocument(html: string, blockRemote: boolean, linksOff?: LinksOffText, policy: AttachmentFramePolicy = { noPrint: false, noDownloads: false }): string {
+  return attachmentFrameDocument(htmlAttachmentBody(html, blockRemote, linksOff), blockRemote, policy);
 }
 
 /** The sanitised body of htmlAttachmentDocument: what the preview shows and Print prints. */
@@ -49,10 +51,6 @@ function htmlAttachmentBody(html: string, blockRemote: boolean, linksOff?: Links
   const clean = sanitizeEmailBodyForIframe(html, blockRemote).html;
   // An attachment of a message reported as phishing: its links are off too.
   return linksOff ? turnOffLinks(clean, linksOff) : clean;
-}
-
-function htmlAttachmentFrameDocument(body: string, blockRemote: boolean): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(blockRemote)}"><meta name="referrer" content="no-referrer"></head><body>${body}</body></html>`;
 }
 
 // pdf.js-based inline viewer for mobile (no native inline PDF viewer). Loaded
@@ -494,7 +492,11 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
         </>
       )}
     >
-      <div className="relative flex-1 min-h-0 flex items-center justify-center overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
+      <div
+        className="relative flex-1 min-h-0 flex items-center justify-center overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]"
+        // The preview follows its account's "No downloads" (DevicePolicyHost); without one, the strictest.
+        {...(policyAccount !== undefined ? { [DEVICE_ACCOUNT_ATTR]: (typeof policyAccount === "object" && policyAccount !== null ? deviceSubjectOf(policyAccount) : policyAccount) ?? "" } : {})}
+      >
         {loading && <Spinner label={t("loading")} className="w-8 h-8 text-white/80" />}
         {!loading && !error && <Watermark text={watermark} />}
 
@@ -521,7 +523,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
         )}
 
         {!loading && !error && fileType === "eml" && emlContent && (
-          <EmlPreview message={emlContent} onOpenAttachment={openEmlAttachment} linksOff={linksOff} downloadsOff={downloadsOff} />
+          <EmlPreview message={emlContent} onOpenAttachment={openEmlAttachment} linksOff={linksOff} downloadsOff={downloadsOff} printOff={devices.noPrint} />
         )}
 
         {!loading && !error && fileType === "image" && objectUrl && (
@@ -532,7 +534,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
 
         {!loading && !error && fileType === "html" && htmlBody !== null && (
           <iframe
-            srcDoc={htmlAttachmentFrameDocument(restrictMediaControls(htmlBody, downloadsOff), blockRemote)}
+            srcDoc={attachmentFrameDocument(restrictMediaControls(htmlBody, downloadsOff), blockRemote, { noPrint: devices.noPrint, noDownloads: downloadsOff })}
             sandbox=""
             className="w-full max-w-5xl h-full rounded-lg bg-white"
             title={name}

@@ -92,6 +92,15 @@ describe('compose-format (#1022): HTML <-> plain text switch', () => {
       expect(containsEmbeddedSignature(html)).toBe(false);
     });
 
+    it('keeps a line the user starts with ">" and text as their own (#2130)', () => {
+      const text = 'Stock:\n>5 items\n\n>> older\n>>>oldest\n>\n> quoted';
+      expect(plainComposeBodyToHtml(text, identity, { separator: true })).toBe(
+        '<p>Stock:<br>&gt;5 items</p>'
+        + '<blockquote><blockquote><p>older</p><blockquote><p>oldest</p></blockquote></blockquote><p>quoted</p></blockquote>',
+      );
+      expect(extractUserAuthoredText(text, { plainTextMode: true })).toBe('Stock:\n>5 items\n');
+    });
+
     it('turns "> " lines back into a quote, one level per marker', () => {
       const text = 'Thanks\n\nOn Monday Bob wrote:\n> Line one\n> Line two\n>\n> > older\nnot quoted';
       expect(plainComposeBodyToHtml(text, identity, { separator: true })).toBe(
@@ -318,6 +327,20 @@ describe('inserting the signature by hand', () => {
       expect(plainComposeBodyHasSignature(signed, identity)).toBe(false);
       expect(plainComposeBodyHasSignature(`Hi\n\n${quote}`, identity, header)).toBe(false);
       expect(insertPlainTextSignature(signed, identity, { separator: false, position: 'above_quote', quoteHeader: header })).toBe(signed);
+    });
+
+    it('tells the composer\'s signature from the same closing at the end of a forward (#2130)', () => {
+      const forwardedSeparator = '---------- Forwarded message ----------';
+      const forward = `FYI\n\n${forwardedSeparator}\nFrom: me@example.com\n\nNumbers\n\nAlice\nAcme`;
+      expect(plainComposeBodyHasSignature(forward, identity, '', undefined, { atEnd: false, forwardedSeparator })).toBe(false);
+      expect(plainComposeBodyHasSignature(forward, identity, '', undefined, { atEnd: true, forwardedSeparator })).toBe(true);
+      // Nothing said, as for another client's draft: judged by the text.
+      expect(plainComposeBodyHasSignature(forward, identity)).toBe(true);
+      const signedAbove = `FYI\n\nAlice\nAcme\n\n${forwardedSeparator}\nNumbers\n\nAlice\nAcme`;
+      expect(plainComposeBodyHasSignature(signedAbove, identity, '', undefined, { atEnd: false, forwardedSeparator })).toBe(true);
+      // The Signature button then adds it below the forward.
+      expect(insertPlainTextSignature(forward, identity, { separator: true, position: 'below_quote', atEnd: false, forwardedSeparator }))
+        .toBe(`${forward}\n\n-- \nAlice\nAcme`);
     });
   });
 });

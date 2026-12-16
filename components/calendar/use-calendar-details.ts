@@ -1,7 +1,7 @@
 "use client";
 
 import { hoverOpens } from "@/lib/open-on-hover";
-import { useState, useCallback, useRef, useMemo } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { canUserRsvp } from "@/lib/calendar-editability";
 import type { CalendarEvent, CalendarParticipant } from "@/lib/jmap/types";
@@ -140,6 +140,9 @@ export function useCalendarDetails(
       setDetailAnchorRect(null);
     }, 300);
   }, [detailPinnedRef, setDetailAnchorRect, setDetailEvent]);
+  useEffect(() => () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+  }, []);
 
   return {
     hoverTimerRef, closeDetail, handleSelectEvent, eventContextMenu, openEventContextMenuFrom,
@@ -168,9 +171,9 @@ export function useCalendarAnswers(
     const canRsvpSelf = canUserRsvp(event, { ...editabilityContext, userCalendarAddresses: emails });
     const calendar = allCalendars.find((c) => event.calendarIds?.[c.id]);
     const owner = ownerOfCalendar(accountOwners, calendar);
-    const targets = gridAnswerTargets({ event, calendar, userEmails: emails, canRsvpSelf, owner, events, client });
+    const targets = gridAnswerTargets({ event, calendar, userEmails: emails, canRsvpSelf, owner, events });
     return targets.length > 0 ? targets : null;
-  }, [userEmailsFor, editabilityContext, allCalendars, accountOwners, events, client]);
+  }, [userEmailsFor, editabilityContext, allCalendars, accountOwners, events]);
   const handleRespondFromGrid = useCallback((target: AnswerTarget, status: RsvpStatus) => {
     void handleRsvp(target.eventId, target.participantId, status, target.sentBy);
   }, [handleRsvp]);

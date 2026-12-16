@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { Paperclip, Download } from "@/components/icons";
 import { saveBlobAs } from "@/lib/download-guard";
 import { restrictMediaControls } from "@/lib/device-frame";
-import { emailIframeCsp, sanitizeEmailBodyForIframe } from "@/lib/email-sanitization";
+import { sanitizeEmailBodyForIframe } from "@/lib/email-sanitization";
+import { attachmentFrameDocument } from "@/lib/attachment-frame-document";
 import { messagePrintHtml } from "@/components/email/message-print-fields";
 import { turnOffLinks, type LinksOffText } from "@/lib/phishing-links";
 import { formatDateTime } from "@/lib/date-format";
@@ -58,13 +59,15 @@ export function usePreviewRemoteContentBlocked() {
 // can show - often another message: a certified-mail (PEC) envelope wraps the
 // original, and a forwarded PEC wraps that envelope - opens through
 // onOpenAttachment, with download beside it.
-export function EmlPreview({ message, onOpenAttachment, linksOff, downloadsOff = false }: {
+export function EmlPreview({ message, onOpenAttachment, linksOff, downloadsOff = false, printOff = false }: {
   message: ParsedEml;
   onOpenAttachment?: (attachment: EmlAttachment) => void;
   /** Attached to a message reported as phishing: links are off. */
   linksOff?: boolean;
   /** A device policy turned downloads off: attachments only preview. */
   downloadsOff?: boolean;
+  /** A device policy turned printing off. */
+  printOff?: boolean;
 }) {
   const t = useTranslations("email_viewer");
   const tPhishing = useTranslations("phishing_report");
@@ -86,9 +89,7 @@ export function EmlPreview({ message, onOpenAttachment, linksOff, downloadsOff =
   // default under an HTML one.
   const bodyStyle = `<style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:0.9375rem;line-height:1.6;color:#1a1a1a}</style>`;
   // The strict CSP is the network backstop for whatever the DOM walk misses.
-  const bodyDoc = body
-    ? `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(blockRemote)}"><meta name="referrer" content="no-referrer">${bodyStyle}</head><body>${body}</body></html>`
-    : "";
+  const bodyDoc = body ? attachmentFrameDocument(body, blockRemote, { noPrint: printOff, noDownloads: downloadsOff }, bodyStyle) : "";
 
   // Every part is listed: this preview can't show cid: images in the body.
   const attachments = message.attachments ?? [];

@@ -502,9 +502,9 @@ describe('file-store "Shared with me"', () => {
     expect(useFileStore.getState().allFolders.map(f => f.name).sort()).toEqual(['Deep', 'Project X']);
   });
 
-  it('keeps a child that reports no rights but has dates, as 0.16 lists one the share predates', async () => {
+  it('keeps a child that reports no rights but has dates', async () => {
     useFileStore.getState().initClient(withSharedDrive([
-      // 0.16 leaves the owner's folders above a share out of the listing.
+      // A listing that leaves the owner's folders above a share out.
       shared('f', 'Shared', 'unlisted'),
       { ...shared('old', 'old.txt', 'f', 'b1'), myRights: NO_RIGHTS },
     ]));
@@ -546,7 +546,7 @@ describe('file-store "Shared with me"', () => {
     expect(state.pathStack.map(s => s.id)).toEqual([null, 'owner:*']);
   });
 
-  it('lists a file shared on its own on its owner\'s page on 0.16, which leaves the folder above it out', async () => {
+  it('lists a file shared on its own on its owner\'s page when the listing leaves the folder above it out', async () => {
     useFileStore.getState().initClient(withSharedDrive([shared('plan', 'plan.pdf', 'unlisted', 'b1')]));
 
     await useFileStore.getState().loadSharedRoots();
@@ -625,7 +625,7 @@ describe('file-store "Shared with me"', () => {
     expect(client._nodes()).toEqual([]);
   });
 
-  it('opens a shared node where it is listed, on Stalwart 1.0 and 0.16', async () => {
+  it('opens a shared node where it is listed', async () => {
     useFileStore.getState().initClient(withSharedDrive(drive10()));
     const name = (owner: string) => `Files from ${owner}`;
     const open = async (id: string) => {
@@ -638,7 +638,7 @@ describe('file-store "Shared with me"', () => {
     expect(await open('owner:report')).toEqual({ opened: true, parent: 'owner:sub', path: '/Project X/Sub', listed: ['report.txt'] });
     // A folder opens itself.
     expect(await open('owner:x')).toEqual({ opened: true, parent: 'owner:x', path: '/Project X', listed: ['Sub'] });
-    // A file shared on its own, below a 1.0 placeholder or at the top: its
+    // A file shared on its own, below a placeholder or at the top: its
     // owner's page.
     expect(await open('owner:plan')).toEqual({ opened: true, parent: 'owner:*', path: '/Files from Owner', listed: ['notes.txt', 'plan.pdf'] });
     expect(await open('other:theirs')).toEqual({ opened: true, parent: 'other:*', path: '/Files from Other', listed: ['theirs.txt'] });
@@ -650,7 +650,7 @@ describe('file-store "Shared with me"', () => {
     }
     expect(useFileStore.getState().currentParentId).toBe(sharedFilesLocation('owner'));
 
-    // 0.16 leaves the unshared folder above the file out altogether.
+    // A listing that leaves the unshared folder above the file out altogether.
     useFileStore.getState().initClient(withSharedDrive([shared('plan', 'plan.pdf', 'unlisted', 'b1')]));
     expect(await open('owner:plan')).toEqual({ opened: true, parent: 'owner:*', path: '/Files from Owner', listed: ['plan.pdf'] });
   });
@@ -850,7 +850,7 @@ describe('file-store upload batches', () => {
     expect(client._nodes().map(n => n.name)).toEqual(['Stuff', 'Nonsense', 'Up', 'Deep', 'a.txt']);
   });
 
-  it('has no depth to check on 0.16', async () => {
+  it('has no depth to check when the server sets none', async () => {
     const client = makeMockClient([dir('stuff', 'Stuff', null), dir('nonsense', 'Nonsense', 'stuff')]);
     Object.assign(client, { getMaxFileNodeDepth: () => null });
     useFileStore.getState().initClient(client);
@@ -1086,6 +1086,64 @@ describe('file-store actions by id', () => {
     expect(state.currentPath).toBe('/A');
     expect(state.currentParentId).toBe('a');
     expect(state.favorites).toEqual(['/A']);
+  });
+
+  it('shows a recent file under its new name after a rename, and drops it once deleted', async () => {
+    const client = makeMockClient([file('r', 'report.txt', null), file('o', 'other.txt', null)]);
+    useFileStore.getState().initClient(client);
+    await useFileStore.getState().navigate(null);
+    useFileStore.getState().addRecentFile('report.txt', 'r');
+    useFileStore.getState().addRecentFile('other.txt', 'o');
+    await useFileStore.getState().renameResource('report.txt', 'final report.txt');
+    expect(useFileStore.getState().recentFiles.map(r => [r.id, r.name])).toEqual([['o', 'other.txt'], ['r', 'final report.txt']]);
+    expect(JSON.parse(localStorage.getItem('files-recent-files') ?? '[]').map((r: { name: string }) => r.name)).toContain('final report.txt');
+    await useFileStore.getState().deleteResource('other.txt');
+    expect(useFileStore.getState().recentFiles.map(r => r.id)).toEqual(['r']);
+  });
+
+  it("keeps a shared account's recent files when a listing doesn't cover that account", async () => {
+    const client = makeMockClient([file('r', 'report.txt', null)]);
+    Object.assign(client, {
+      // The other account answers, the owner's listing fails: it adds nothing.
+      listAllFileNodesAcrossAccounts: async () => [
+        { ...file('r', 'report.txt', null) },
+        { ...file('x', 'x.txt', null), id: 'other:x' },
+      ],
+    });
+    useFileStore.getState().initClient(client);
+    useFileStore.setState({ recentFiles: [
+      { name: 'plan.txt', id: 'owner:p', timestamp: 3 },
+      { name: 'gone.txt', id: 'other:gone', timestamp: 2 },
+      { name: 'report.txt', id: 'r', timestamp: 1 },
+    ] });
+    // The own account's listing says nothing about shared files.
+    await useFileStore.getState().navigate(null);
+    expect(useFileStore.getState().recentFiles.map(r => r.id)).toEqual(['owner:p', 'other:gone', 'r']);
+    // Across accounts: the other account answered and has no "gone" any more.
+    await useFileStore.getState().navigate('other:x', 'x');
+    expect(useFileStore.getState().recentFiles.map(r => r.id)).toEqual(['owner:p', 'r']);
+  });
+
+  it("drops a shared account's recent files when it answered without them, or left the session", async () => {
+    const client = makeMockClient([file('r', 'report.txt', null)]);
+    const share = (id: string) => ({ id, name: id, isPrimary: false, capabilities: { mail: false, sieve: false, calendars: false, contacts: false, filenode: true } });
+    Object.assign(client, {
+      getSharedAccounts: () => [{ ...share('acct'), isPrimary: true }, share('owner'), share('other')],
+      // "other" answers with no files at all; "owner" fails.
+      listAllFileNodesWithCoverage: async () => ({ nodes: [{ ...file('r', 'report.txt', null) }], answeredAccountIds: ['acct', 'other'] }),
+    });
+    useFileStore.getState().initClient(client);
+    useFileStore.setState({ recentFiles: [
+      { name: 'plan.txt', id: 'owner:p', timestamp: 4 },
+      { name: 'gone.txt', id: 'other:gone', timestamp: 3 },
+      { name: 'old.txt', id: 'revoked:o', timestamp: 2 },
+      { name: 'report.txt', id: 'r', timestamp: 1 },
+    ] });
+    // The own account's listing already drops the account that left the session.
+    await useFileStore.getState().navigate(null);
+    expect(useFileStore.getState().recentFiles.map(r => r.id)).toEqual(['owner:p', 'other:gone', 'r']);
+    await useFileStore.getState().navigate('other:x', 'x');
+    expect(useFileStore.getState().recentFiles.map(r => r.id)).toEqual(['owner:p', 'r']);
   });
 
   it('forgets a recent file', () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { hasSignature, withSignatureContent } from "@/lib/compose/signature-content";
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 import { useMvComposeWindow } from "@/components/email/mv-compose-context";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useDiscardChanges } from "@/components/settings/use-discard-changes";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useComposingSurface } from "@/hooks/use-composing-surface";
+import { useTimeoutWhileMounted } from "@/hooks/use-timeout-while-mounted";
 import { usePersistedState, type StoredFormat } from "@/hooks/use-persisted-state";
 import { Input } from "@/components/ui/input";
 import {
@@ -101,6 +102,7 @@ import {
   insertEmbeddedSignature,
   insertPlainTextSignature,
   plainComposeBodyHasSignature,
+  plainSignatureGoesAtEnd,
   plainComposeBodyToHtml,
   replaceEmbeddedSignature,
   replacePlainTextSignature,
@@ -294,6 +296,12 @@ export interface ComposerDraftData {
    * format it was written in (#1022).
    */
   plainTextMode?: boolean;
+  /**
+   * Plain text: whether the body ends with the composer's own signature
+   * (true), is known not to (false), or nobody said (undefined). Read from a
+   * re-opened draft's X-Bulwark-Signature, kept with a stashed compose.
+   */
+  signatureAtEnd?: boolean;
   /**
    * Threading headers of a re-opened reply draft (RFC 5322 In-Reply-To /
    * References). A draft re-opens in "compose" mode, where nothing else
@@ -903,9 +911,21 @@ export function EmailComposer({
   const [subject, setSubject] = useState(() => initialData?.subject ?? prefill?.subject ?? getInitialSubject());
   const [body, setBody] = useState(() =>
     initialData?.body != null
-      ? withSignatureEmbedded(initialData.body, { plainTextMode, identity: initialSignatureIdentity, separator: signatureSeparatorEnabled, inNewMail: shouldEmbedSignatureInNewMail, forwardedSeparator: tQuote('forwarded_separator') })
+      ? withSignatureEmbedded(initialData.body, { plainTextMode, identity: initialSignatureIdentity, separator: signatureSeparatorEnabled, inNewMail: shouldEmbedSignatureInNewMail, forwardedSeparator: tQuote('forwarded_separator'), signatureAtEnd: initialData.signatureAtEnd })
       : getInitialBody()
   );
+  // Plain text: whether the end of the body is the composer's own signature
+  // (ComposerDraftData.signatureAtEnd). The same closing at the end of a
+  // forwarded or quoted mail is not (#2130).
+  const [plainSignatureAtEnd, setPlainSignatureAtEnd] = useState<boolean | undefined>(() => {
+    // Built here: at the end only in a new message that got one.
+    if (initialData?.body == null) return mode === 'compose' && shouldEmbedSignatureInNewMail;
+    // Added just now.
+    if (plainTextMode && body !== initialData.body) return true;
+    return initialData.signatureAtEnd;
+  });
+  const plainSignatureAtEndRef = useRef(plainSignatureAtEnd);
+  plainSignatureAtEndRef.current = plainSignatureAtEnd;
   const [showCc, setShowCc] = useState(() => initialData?.showCc
     ?? (prefill?.cc ? prefill.cc.length > 0 : getInitialCc().length > 0));
   const [showBcc, setShowBcc] = useState(initialData?.showBcc ?? false);
@@ -1352,9 +1372,11 @@ export function EmailComposer({
       // A new plain-text message carries the signature at the end of the
       // body, a reply or forward above its quote header.
       if (!identityChanged && !contentChanged) return;
-      const options = { separator: signatureSeparatorEnabled, quote: convertedQuote };
+      const options = { separator: signatureSeparatorEnabled, quote: convertedQuote, atEnd: plainSignatureAtEndRef.current };
       if (mode === 'compose') {
         setBody((prev) => replacePlainTextSignature(prev, previousIdentity, signatureIdentity, options));
+        // One where there was none goes at the end.
+        if (plainSignatureAtEndRef.current === false && !hadSignature) setPlainSignatureAtEnd(true);
         return;
       }
       // The signature identity of a reply is often only known after the body
@@ -1587,7 +1609,7 @@ export function EmailComposer({
 
     const processEnrichment = async (
       recipients: Recipient[],
-      setRecipients: (items: Recipient[]) => void
+      setRecipients: Dispatch<SetStateAction<Recipient[]>>
     ) => {
       const hasUnenriched = recipients.some((r) => !r.extra?.enriched);
       if (!hasUnenriched) return;
@@ -1597,7 +1619,10 @@ export function EmailComposer({
           ...chip,
           extra: { ...chip.extra, enriched: true },
         }));
-        setRecipients(fullyEnriched);
+        // Only onto the list it was asked for: a chip added or removed while
+        // plugins answered starts its own round, and this answer would bring
+        // a removed chip back or drop the added one.
+        setRecipients((now) => (now === recipients ? fullyEnriched : now));
     };
 
 
@@ -1626,12 +1651,12 @@ export function EmailComposer({
   const quoteHeaderLine = getQuoteHeaderLine();
   const bodyCarriesSignature = useMemo(
     () => plainTextMode
-      ? plainComposeBodyHasSignature(body, signatureIdentity, quoteHeaderLine, convertedQuote)
+      ? plainComposeBodyHasSignature(body, signatureIdentity, quoteHeaderLine, convertedQuote, { atEnd: plainSignatureAtEnd, forwardedSeparator: tQuote('forwarded_separator') })
       : containsEmbeddedSignature(body),
     // Keyed on the signature fields rather than the identity object so an
     // unrelated identity edit doesn't recompute the (sanitizing) plain-text path.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [body, plainTextMode, signatureIdentity?.htmlSignature, signatureIdentity?.textSignature, quoteHeaderLine, convertedQuote],
+    [body, plainTextMode, signatureIdentity?.htmlSignature, signatureIdentity?.textSignature, quoteHeaderLine, convertedQuote, plainSignatureAtEnd],
   );
 
   const signatureAlreadyInBody =
@@ -1649,12 +1674,16 @@ export function EmailComposer({
     && (signatureAlreadyInBody || !autoSignatureEnabled);
   const insertSignature = () => {
     if (plainTextMode) {
-      setBody((prev) => insertPlainTextSignature(prev, signatureIdentity, {
+      const where = { position: signaturePosition, quoteHeader: quoteHeaderLine, quote: convertedQuote };
+      const next = insertPlainTextSignature(body, signatureIdentity, {
+        ...where,
         separator: signatureSeparatorEnabled,
-        position: signaturePosition,
-        quoteHeader: quoteHeaderLine,
-        quote: convertedQuote,
-      }));
+        atEnd: plainSignatureAtEnd,
+        forwardedSeparator: tQuote('forwarded_separator'),
+      });
+      if (next === body) return;
+      if (plainSignatureGoesAtEnd(body, where)) setPlainSignatureAtEnd(true);
+      setBody(next);
       return;
     }
     const editor = editorRef.current;
@@ -1679,6 +1708,7 @@ export function EmailComposer({
   const hasContacts = useContactStore((s) => (s.contacts?.length ?? 0) > 0);
   const tSend = useTranslations('compose_send');
   const addToTrustedSendersBook = useContactStore((s) => s.addToTrustedSendersBook);
+  const collectSentRecipients = useContactStore((s) => s.collectSentRecipients);
   const addTrustedSender = useSettingsStore((s) => s.addTrustedSender);
   const trustedSendersAddressBook = useSettingsStore((s) => s.trustedSendersAddressBook);
   // "Save as template" keeps it with the account the message is written from.
@@ -1908,6 +1938,7 @@ export function EmailComposer({
     priority: priorityRef.current,
     classification: classificationRef.current.draftChoice,
     tags: selectedTagIds,
+    ...(stateRef.current.plainTextMode && plainSignatureAtEnd !== undefined ? { signatureAtEnd: plainSignatureAtEnd } : {}),
     // Edits the last save didn't cover; a minimised composer with
     // none needs no save before an automatic sign-out.
     unsaved: !uneditedRef.current && (changeVersionRef.current !== savedVersionRef.current || saveFailedRef.current),
@@ -2008,6 +2039,18 @@ export function EmailComposer({
   const ccInputRef = useRef<HTMLInputElement>(null);
   const bccInputRef = useRef<HTMLInputElement>(null);
   const subjectInputRef = useRef<HTMLInputElement>(null);
+  // The hint under the fields corrects a recipient at a misspelt provider domain (gmial.com).
+  // A plugin's colour or icon was for the misspelt address: plugins see the corrected one afresh.
+  // The hint goes away with the click, so the focus goes to the field the address is in.
+  const fixRecipientAddress = useCallback((address: string, fixed: string) => {
+    const holds = (list: Recipient[]) => list.some((r) => !r.group && r.email === address);
+    const field = holds(to) ? toInputRef : holds(cc) ? ccInputRef : holds(bcc) ? bccInputRef : toInputRef;
+    const fix = (list: Recipient[]) => list.map((r) => (!r.group && r.email === address ? { ...r, email: fixed, extra: undefined } : r));
+    setTo(fix);
+    setCc(fix);
+    setBcc(fix);
+    field.current?.focus();
+  }, [to, cc, bcc]);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const composerMainRef = useRef<HTMLDivElement>(null);
@@ -2101,6 +2144,11 @@ export function EmailComposer({
     const { text, quote } = quoteHeader !== undefined
       ? htmlReplyToPlainText(html, signatureIdentity, options)
       : { text: htmlComposeBodyToPlainText(html, signatureIdentity, options), quote: undefined };
+    // The signature's marked range comes back at the end of a message, and
+    // above the quote of a reply that has one there.
+    setPlainSignatureAtEnd(quoteHeader !== undefined
+      ? (quote ? false : undefined)
+      : containsEmbeddedSignature(html));
     setConvertedQuote(quote);
     setBody(text);
     setPlainTextMode(true);
@@ -2233,9 +2281,12 @@ export function EmailComposer({
         if (hasUserText && textarea) {
           insertIntoTextarea(textarea, bodyContent);
         } else {
-          setBody((prev) => plainTextBodyHasSignature(prev, signatureIdentity)
+          // The field holds the text as it is now; the template was being filled in meanwhile.
+          const signed = plainSignatureAtEndRef.current !== false && plainTextBodyHasSignature(textarea?.value ?? '', signatureIdentity);
+          setBody(signed
             ? appendPlainTextSignature(bodyContent, signatureIdentity, { separator: signatureSeparatorEnabled })
             : bodyContent);
+          setPlainSignatureAtEnd(signed);
         }
       } else {
         const editor = editorRef.current;
@@ -2788,10 +2839,32 @@ export function EmailComposer({
     const timer = setTimeout(() => setPluginDraft(draftSnapshotRef.current()), 2000);
     return () => clearTimeout(timer);
   }, [wantsPluginDraft, toStr, ccStr, bccStr, subject, body, plainTextMode, selectedIdentityId, attachments]);
+  // A plugin sending the message itself (S/MIME, PGP) has it, often
+  // behind a prompt of its own: it sends what it was handed, so the message
+  // takes no edits until it is done (#2130).
+  const [sendLocked, setSendLocked] = useState(false);
+  const sendLockedRef = useRef(false);
+  const lockedFocusRef = useRef<HTMLElement | null>(null);
+  const lockForTakeover = useCallback((running: boolean) => {
+    if (sendLockedRef.current === running) return;
+    sendLockedRef.current = running;
+    if (running) {
+      lockedFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    setSendLocked(running);
+  }, []);
+  useEffect(() => {
+    if (sendLocked) return;
+    // Back where the user was, unless the prompt left the focus elsewhere.
+    const previous = lockedFocusRef.current;
+    lockedFocusRef.current = null;
+    const active = document.activeElement;
+    if (previous?.isConnected && (!active || active === document.body)) previous.focus({ preventScroll: true });
+  }, [sendLocked]);
   const { pluginInsertText, pluginSelectedText, pluginEditOptsRef } = useComposerPluginBridge({
     mode, initialData, composerClient, composerAccountId, signatureIdentity, pluginComposerId,
     setPluginComposerId, plainTextModeRef, bodyRef, editorRef, subjectInputRef, attachmentsRef,
-    draftSnapshotRef, insertIntoTextarea, handlePluginAttachmentAdd, setSubject,
+    draftSnapshotRef, insertIntoTextarea, handlePluginAttachmentAdd, setSubject, lockedRef: sendLockedRef,
   });
 
   // The selected text of the message, for the plugin frames around it and
@@ -2967,6 +3040,7 @@ export function EmailComposer({
     sender, draftRecipients, draftHasContent, login: loginFor(currentIdentityParts.localAccountId),
     currentIdentityRawId, selectedIdentityId, subAddressTag, subject, body, plainTextMode,
     signature: !signatureAlreadyInBody && autoSignatureEnabled ? signatureIdentity : null,
+    signatureAtEnd: plainSignatureAtEnd,
     signatureSeparatorEnabled, imageAltText, priority, selectedTagIds, replyThreadingHeaders,
     classification: classification.draftChoice,
     attachments, attachmentsRef, setAttachments, rehomeForeignBlobs, removeDraftVersion,
@@ -3193,6 +3267,7 @@ export function EmailComposer({
     setBccInput("");
     setSubject("");
     setBody("");
+    setPlainSignatureAtEnd(false);
     draftIdRef.current = null;
     draftAccountIdRef.current = undefined;
     draftLocalAccountIdRef.current = undefined;
@@ -3477,6 +3552,7 @@ export function EmailComposer({
         t, tSendGuards, tClassification,
         confirmProtection: message => confirmSend({ title: t('send_confirm.title'), message, confirmText: t('send') }),
         unchanged,
+        onTakeover: lockForTakeover,
       });
       if (!delivery) return;
       // A plugin that sent it has sent it, closed or not: its draft goes.
@@ -3501,6 +3577,14 @@ export function EmailComposer({
       )) {
         return;
       }
+      // Into the book of the login the message went out through. Not the
+      // identity's automatic Bcc: the user did not write to it.
+      const sentThrough = composerClientRef.current;
+      if (sentThrough) {
+        collectSentRecipients(sentThrough, [...toAddresses, ...ccAddresses, ...expandRecipients(withInput(bcc, bccInput))]).catch(err => {
+          debug.error('Failed to collect the recipients of a sent message:', err);
+        });
+      }
       // Closed or discarded meanwhile: there is no composer left to reset.
       if (attempt.cancelled) return;
 
@@ -3517,6 +3601,9 @@ export function EmailComposer({
       debug.error('Failed to send email:', err);
       // A host that closed the composer at Send opens it again with the text.
       if (handedToHost) onSendFailed?.(handedToHost);
+      // Closed before anything went, as a question was open (its dialog
+      // answers no as it goes): nothing was sent and there is nothing to say.
+      else if (attempt.cancelled) return;
       if (isLabelRequiredError(err)) {
         setLabelInvalid(true);
         toast.error(tClassification('required_toast'));
@@ -3582,7 +3669,7 @@ export function EmailComposer({
 
       if (errors.to) {
         setShakeField('to');
-        setTimeout(() => setShakeField(null), 400);
+        later(() => setShakeField(null), 400);
         toInputRef.current?.focus();
       }
       return;
@@ -4013,7 +4100,7 @@ export function EmailComposer({
           void saveDraft({ announce: true }).then((id) => {
             if (!id || saveFailedRef.current) return;
             setSaveStatus('saved');
-            setTimeout(() => setSaveStatus((status) => (status === 'saved' ? 'idle' : status)), 2000);
+            later(() => setSaveStatus((status) => (status === 'saved' ? 'idle' : status)), 2000);
           });
         }
         return;
@@ -4107,6 +4194,7 @@ export function EmailComposer({
     'compose.saveDraft': !isSavingAndClosing,
     'compose.attach': !isSavingAndClosing,
   });
+  const later = useTimeoutWhileMounted();
 
   // One Send, one Discard and one Offline note per composer: in the title row,
   // or in the bar where there is no title row (a docked reply, Mountain View's window).
@@ -4496,6 +4584,10 @@ export function EmailComposer({
       <ComposerPluginSidebar side="left" mode={pluginSidebars.modes.left} extraProps={pluginSidebarLeftProps} width={pluginSidebars.widths.left} onWidthChange={(w) => pluginSidebars.setSideWidth('left', w)} />
     <div
       className="flex flex-col h-full bg-background relative flex-1 min-w-0"
+      inert={sendLocked || undefined}
+      aria-busy={sendLocked || undefined}
+      data-testid="composer-message"
+      data-send-locked={sendLocked || undefined}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -4874,7 +4966,7 @@ export function EmailComposer({
             <p role="status" className="px-3 py-1 text-sm text-muted-foreground">{tClassification('encryption_required')}</p>
           )}
           <ComposerMailTips accountId={composingAccountId} senderEmail={currentIdentity?.email}
-            to={to} cc={cc} bcc={bcc} missingLabel={classification.missing} />
+            to={to} cc={cc} bcc={bcc} missingLabel={classification.missing} onFixAddress={fixRecipientAddress} />
           {!mvWindow && <>{composerBar}{pluginRow}{offlineNotice}</>}
       </div>
 

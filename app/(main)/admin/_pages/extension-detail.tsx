@@ -25,6 +25,7 @@ import { useTranslations } from 'next-intl';
 import { permissionKey } from '@/lib/plugin-sandbox/permission-text';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { useLatestRequest } from '@/hooks/use-latest-request';
 import { ChangelogNotes } from '@/components/admin/changelog';
 import { rollbackVersion, withdrawnNote } from './marketplace';
 
@@ -142,17 +143,27 @@ export function ExtensionDetailPage({ kind, id }: Props) {
   const setMessage = useAdminFeedback();
   const iconFor = useExtensionIcons();
 
+  // The page stays mounted from one extension to the next: only a load for
+  // the extension on screen fills it, also when an action's reload for the
+  // one before (a rollback) finishes after the switch.
+  const beginLoad = useLatestRequest(`${kind}:${id}`);
   const load = useCallback(async () => {
+    const current = beginLoad(`${kind}:${id}`);
+    // Asked from a screen that is gone (an action's follow-up): nothing to show.
+    if (!current()) return;
     const [listRes, configRes] = await Promise.all([
       apiFetch(words.endpoint),
       kind === 'plugin' ? apiFetch(`/api/admin/plugins/${encodeURIComponent(id)}/config`) : Promise.resolve(null),
     ]);
     if (listRes.ok) {
       const entries: ExtensionEntry[] = await listRes.json();
-      setEntry(entries.find((e) => e.id === id) ?? null);
+      if (current()) setEntry(entries.find((e) => e.id === id) ?? null);
     }
-    if (configRes?.ok) setConfig(await configRes.json());
-  }, [id, kind, words.endpoint]);
+    if (configRes?.ok) {
+      const loaded = await configRes.json();
+      if (current()) setConfig(loaded);
+    }
+  }, [id, kind, words.endpoint, beginLoad]);
 
   useEffect(() => {
     let cancelled = false;

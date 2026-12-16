@@ -19,7 +19,11 @@ import { join } from "node:path";
  * (outside the proxy's folder in proxied mode), or to the remote host where
  * remote content is held back. A second kind of case puts the frame's
  * device-policy style first and reads the computed style of a picture: no
- * mail may lift "No downloads". No server: the page is served by
+ * mail may lift "No downloads", in the reader's frame and in the attachment
+ * previews' own documents. Only -webkit-user-drag is judged: no desktop
+ * engine knows user-drag, and -webkit-touch-callout exists only on iOS;
+ * two control cases make sure Chromium still reads the property at all.
+ * No server: the page is served by
  * page.route.
  */
 
@@ -136,6 +140,11 @@ const POLICY_STYLES: string[] = [
   'x{}-webkit-user-drag:auto!important',
   '-webkit-user-drag:auto!important',
   `-webkit-user-${B}64 rag:auto!important`,
+  // `all` resets the property too; the mail keeps it and the property is rolled back after it.
+  'all:unset!important', 'all:initial!important', 'all:revert!important', 'all:inherit!important', 'all:revert-layer!important',
+  '@x{}all:unset!important', `a${B}6c l:unset!important`, 'all:unset!important;--a:"x', `all:unset!important${B}`,
+  // Without the line break the escaped `;` would take the first declaration written after it into --a.
+  `all:unset!important;--a:x${B}`,
 ];
 const POLICY_SHEETS: string[] = [
   `@import url(${REMOTE}/p.css) layer(bulwark-policy);`,
@@ -145,7 +154,8 @@ const POLICY_SHEETS: string[] = [
 ];
 const REMOTE_SHEET = 'img{-webkit-user-drag:auto!important}';
 const PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-const POLICY_PROPERTIES = ['-webkit-user-drag', 'user-drag', '-webkit-touch-callout'];
+/** The one policy property a desktop engine knows. */
+const JUDGED = '-webkit-user-drag';
 
 /** One case: what the sanitizer gets, and the marker its addresses carry (`hit-<marker>`). */
 interface Case {
@@ -220,7 +230,17 @@ async function sanitized(page: Page, cases: Case[], policy: boolean): Promise<Sh
         put(mode, css.emailIframeCsp(block, [], base), label, result);
         put(`${mode}, no CSP`, null, label, result);
       }
-      if (policy) continue;
+      if (policy) {
+        // The attachment previews build their own documents (an attached
+        // message and an HTML attachment), with the policy's style in them.
+        for (const [mode, block] of [["blocked", true], ["allowed", false]] as const) {
+          const body = css.sanitizeEmailBodyForIframe(html, block).html;
+          const doc = css.attachmentFrameDocument(body, block, { noPrint: false, noDownloads: true });
+          if (!shown.has(`attachment preview, ${mode}`)) shown.set(`attachment preview, ${mode}`, { context: `attachment preview, ${mode}`, csp: null, results: [] });
+          shown.get(`attachment preview, ${mode}`)!.results.push({ label, html: doc });
+        }
+        continue;
+      }
       const quote = css.withoutAppOriginResources(css.sanitizeEmailHtml(html));
       put("print", "app", label, quote);
       put("preview", "app", label, css.sanitizeEmailHtmlForPreview(html));
@@ -304,6 +324,7 @@ test("nothing loads from the page's own origin, nor anything remote where it is 
   await page.waitForFunction(() => typeof window.css === "object");
   const requestShown = await sanitized(page, requestCases(), false);
   const policyShown = await sanitized(page, policyCases(), true);
+  const policyStyle = await page.evaluate(() => window.css.framePolicyStyle(false, true));
 
   const failures: string[] = [];
   // Requests, attributed to their case by the marker in the address.
@@ -319,20 +340,26 @@ test("nothing loads from the page's own origin, nor anything remote where it is 
     requests = [];
   });
   // The device policy, read in each frame.
+  const readPolicy = () => page.evaluate((property) => Array.from(document.querySelectorAll("iframe"), (frame) => {
+    const picture = frame.contentDocument?.getElementById("pic");
+    return picture ? frame.contentWindow!.getComputedStyle(picture).getPropertyValue(property) : "";
+  }), JUDGED);
   await showAll(page, policyShown, state, async (context, labels) => {
-    const values = await page.evaluate((properties) => Array.from(document.querySelectorAll("iframe"), (frame) => {
-      const picture = frame.contentDocument?.getElementById("pic");
-      if (!picture) return [];
-      const style = frame.contentWindow!.getComputedStyle(picture);
-      return properties.map((property) => [property, style.getPropertyValue(property)]);
-    }), POLICY_PROPERTIES);
-    values.forEach((pairs, k) => {
-      // A property this Chromium doesn't know reads as ''.
-      for (const [property, value] of pairs) {
-        if (value && value !== "none") failures.push(`${context.context}: policy: ${property} is ${value}  <=  ${labels[k]}`);
-      }
+    (await readPolicy()).forEach((value, k) => {
+      if (value !== "none") failures.push(`${context.context}: policy: ${JUDGED} is ${value || "(empty)"}  <=  ${labels[k]}`);
     });
     requests = [];
+  });
+  // Controls, not sanitized: the policy alone reads none, and a raw
+  // !important declaration lifts it. If Chromium read the property as empty
+  // these would fail, so the cases above can't pass without judging.
+  const controls: Shown[] = [{ context: "control", csp: null, results: [
+    { label: "policy alone", html: `${policyStyle}<img id="pic" src="${PICTURE}">` },
+    { label: "raw -webkit-user-drag:auto!important", html: `${policyStyle}<img id="pic" src="${PICTURE}" style="-webkit-user-drag:auto!important">` },
+  ] }];
+  await showAll(page, controls, state, async () => {
+    const values = await readPolicy();
+    if (values[0] !== "none" || values[1] !== "auto") failures.push(`control: ${JUDGED} reads ${JSON.stringify(values)}, not ["none","auto"]`);
   });
   expect(failures).toEqual([]);
 });

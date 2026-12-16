@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Selle pakkuja kaudu sisselogimine pole õigesti seadistatud. Administraator peab määrama selle väljastaja (issuer) aadressi.",
       "token_exchange_failed": "Sinu parool ja kood võeti vastu, aga meiliserver keeldus sellele rakendusele seansi algatamisest. Palu administraatoril kontrollida selle OAuth-kliendi seadeid.",
       "login_refused": "Meiliserver keeldus sellest sisselogimisest enne sinu koodi kontrollimist. Palu administraatoril kontrollida OAuth-kliendi seadeid.",
-      "primary_sign_in_required": "Logi kõigepealt sisse oma põhikontole. Selle serveri saab lisada ainult lisakontona."
+      "primary_sign_in_required": "Logi kõigepealt sisse oma põhikontole. Selle serveri saab lisada ainult lisakontona.",
+      "server_too_old": "Bulwark vajab Stalwart 1.0.3 või uuemat. Uuendage Stalwart või kasutage seni Bulwark 1.22."
     },
     "show_password": "Näita parooli",
     "hide_password": "Peida parool",
@@ -533,8 +534,6 @@
       "mark_read": "Märgi loetuks",
       "mark_unread": "Märgi lugemata",
       "delete": "Kustuta",
-      "delete_confirm_title": "Kas kustutada need kirjad?",
-      "delete_confirm_message": "Kas oled kindel, et soovid kustutada {count, plural, one {1 kirja} other {# kirja}}?",
       "clear_selection": "Tühista valik",
       "more": "Rohkem toiminguid valiku jaoks"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Ajasta uuesti",
     "cancel_and_edit": "Tühista ja muuda",
     "cancel_and_compose_again": "Tühista ja koosta uuesti",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Kas kustutada see kiri?} other {Kas kustutada # kirja?}}",
-      "delete_message": "{count, plural, one {See viiakse prügikasti.} other {Need viiakse prügikasti.}}",
-      "archive_title": "{count, plural, one {Kas arhiveerida see kiri?} other {Kas arhiveerida # kirja?}}",
-      "archive_message": "{count, plural, one {See viiakse sinu arhiivi.} other {Need viiakse sinu arhiivi.}}",
-      "delete": "Kustuta",
-      "archive": "Arhiveeri"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {kirju pole} one {# kiri} other {# kirja}}",
       "search_results": "{count, plural, =0 {Tulemusi pole} one {# tulemus} other {# tulemust}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopeeri lingi aadress",
     "read_receipt": {
       "prompt": "Saatja soovib teadet, kui avad selle kirja.",
+      "label": "Lugemiskinnitus",
       "send": "Saada kinnitus",
       "ignore": "Eira",
+      "requested_by": "Taotleja: {address}",
       "sent": "Lugemiskinnitus saadetud.",
       "send_failed": "Lugemiskinnitust ei õnnestunud saata",
       "mdn_subject": "Loetud: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Näita üksikasju",
     "hide_details": "Peida üksikasjad",
     "external_content_warning": "Pildid ja väline sisu on blokeeritud",
+    "external_content_label": "Väline sisu",
     "load_external_content": "Laadi pildid",
     "trust_sender": "Usalda seda saatjat alati",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Peida pistikprogrammi paneel",
     "plugin_panel": "Pistikprogrammi paneel",
     "copy": "Kopeeri",
+    "quick_reply_saved_to_drafts": "Ei saadetud. Salvestatud mustanditesse.",
+    "quick_reply_copy_in_drafts": "Koopia on mustandites.",
     "contact_added": "Kontakt lisatud",
     "save_to_files": {
       "title": "Salvesta failidesse",
@@ -1159,11 +1155,30 @@
     "show": "Näita"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Teisalda saabunutesse",
+    "move_to_inbox": "Teisalda saabunutesse"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Kas kustutada see kiri?} other {Kas kustutada # kirja?}}",
+    "delete_message": "{count, plural, one {See viiakse prügikasti.} other {Need viiakse prügikasti.}}",
+    "delete_conversation_title": "Kas kustutada see vestlus?",
+    "delete_conversation_message": "Selle sõnumid viiakse prügikasti.",
+    "includes_sent": "{count, plural, one {Nende hulgas on üks sinu saadetud sõnum.} other {Nende hulgas on # sinu saadetud sõnumit.}}",
+    "archive_title": "{count, plural, one {Kas arhiveerida see kiri?} other {Kas arhiveerida # kirja?}}",
+    "archive_message": "{count, plural, one {See viiakse sinu arhiivi.} other {Need viiakse sinu arhiivi.}}",
+    "archive_conversation_title": "Kas arhiveerida see vestlus?",
+    "archive_conversation_message": "Selle sõnumid viiakse sinu arhiivi.",
+    "delete": "Kustuta",
+    "archive": "Arhiveeri",
+    "delete_confirm_title": "Kas kustutada need kirjad?",
+    "delete_confirm_message": "Kas oled kindel, et soovid kustutada {count, plural, one {1 kirja} other {# kirja}}?",
     "delete_forever_title": "Kas kustutada see kiri jäädavalt?",
     "delete_forever_batch_title": "{count, plural, one {Kas kustutada see kiri jäädavalt?} other {Kas kustutada need # kirja jäädavalt?}}",
     "delete_forever_message": "Seda ei saa tagasi.",
-    "delete_forever_batch_message": "{count, plural, one {Seda ei saa tagasi.} other {Neid ei saa tagasi.}}"
+    "delete_forever_batch_message": "{count, plural, one {Seda ei saa tagasi.} other {Neid ei saa tagasi.}}",
+    "delete_conversation_forever_title": "Kas kustutada see vestlus jäädavalt?",
+    "delete_conversation_forever_message": "{count, plural, one {Selle sõnumit ei saa tagasi.} other {Selle # sõnumit ei saa tagasi.}}",
+    "delete_mixed_message": "{forever, plural, one {# sõnum kustutatakse jäädavalt} other {# sõnumit kustutatakse jäädavalt}}, {trash, plural, other {# viiakse prügikasti}}.",
+    "leave_line": "{count, plural, one {See lahkub kaustast {folder} ja jääb oma teise kausta.} other {# sõnumit lahkuvad kaustast {folder} ja jäävad oma teistesse kaustadesse.}}"
   },
   "external_mail": {
     "sender_label": "Väline",
@@ -1253,6 +1268,7 @@
     "to_placeholder": "Saaja e-posti aadressid",
     "cc_placeholder": "CC saajad",
     "bcc_placeholder": "BCC saajad",
+    "domain_typo_hint": "Kas mõtlesid {address}?",
     "subject_placeholder": "Teema",
     "cc_label": "CC:",
     "bcc_label": "BCC:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Lähtekood kopeeriti lõikelauale",
     "error_sending": "E-kirja saatmine ebaõnnestus",
     "error_deleting": "E-kirja kustutamine ebaõnnestus",
+    "some_not_deleted": "{count, plural, one {# sõnumit ei saanud kustutada} other {# sõnumit ei saanud kustutada}}",
+    "deleted_mixed": "{forever, plural, one {# sõnum kustutati jäädavalt} other {# sõnumit kustutati jäädavalt}}, {trash, plural, other {# viidi prügikasti}}",
+    "server_said": "Server vastas: {reason}",
+    "delete_refused": "Server keeldus neid kustutamast põhjust ütlemata.",
+    "delete_trash_missing": "Ühel kontodest pole prügikasti kausta.",
+    "spam_own_copies": "{count, plural, one {Rämpspostiks ei märgitud: selle sõnumi saatsid sina.} other {Rämpspostiks ei märgitud: need sõnumid saatsid sina.}}",
+    "row_only_drafts": "{count, plural, one {Ei muudetud: see on mustand. Ava selle muutmiseks Mustandid.} other {Ei muudetud: need on mustandid. Ava nende muutmiseks Mustandid.}}",
+    "archive_own_copies": "{count, plural, one {Ei arhiveeritud: selle sõnumi saatsid sina, see jääb Saadetud kausta.} other {Ei arhiveeritud: need sõnumid saatsid sina, need jäävad Saadetud kausta.}}",
+    "left_folder": "{count, plural, one {Eemaldatud kaustast {folder}. See jääb oma teise kausta.} other {# eemaldatud kaustast {folder}. Need jäävad oma teistesse kaustadesse.}}",
     "error_loading": "E-kirjade laadimine ebaõnnestus",
     "new_email": "Uus e-kiri",
     "new_email_from": "Saatja: {sender}",
@@ -2508,6 +2533,10 @@
         "label": "Soovita adressaate jagatud postkastidest",
         "description": "Kui saadad jagatud postkasti aadressilt, pakutakse ka inimesi, kellele see postkast on kirjutanud. Sisselogimisel loetakse iga jagatud postkasti kaustast Saadetud viimased kirjad."
       },
+      "collect_recipient_addresses": {
+        "label": "Kogu aadressid, kellele kirjutad",
+        "description": "Inimesed, kellele saadad kirju ja keda pole üheski sinu aadressiraamatus, jäetakse serveris aadressiraamatusse „Collected Addresses“ ja neid pakutakse kirjutamisel. Väljalülitamisel uusi aadresse ei koguta; olemasolevad saad kustutada jaotises Kontaktid."
+      },
       "hide_inline_image_attachments": {
         "label": "Peida reasisesed pildid manuste hulgast",
         "description": "Kirja sisusse põimitud pilte ei kuvata eraldi manustena"
@@ -2809,7 +2838,6 @@
         "enabled": "Salvestatud andmete krüpteerimine lubatud",
         "disabled_success": "Salvestatud andmete krüpteerimine keelatud",
         "error": "Krüpteerimissätete uuendamine ebaõnnestus",
-        "algorithm_label": "Krüpteerimisalgoritm",
         "encrypt_on_append": "Krüpteeri uued kirjad üleslaadimisel",
         "allow_spam_training": "Luba rämpsposti tuvastuse treenimine enne kirjade krüpteerimist",
         "enable_encryption": "Luba krüpteerimine",
@@ -4232,6 +4260,7 @@
     "delete": "Kustuta",
     "delete_conversation": "Kustuta vestlus",
     "delete_conversation_forever": "Kustuta vestlus jäädavalt",
+    "move_conversation": "Teisalda vestlus…",
     "mark_as_spam": "Märgi rämpspostiks",
     "not_spam": "Pole rämpspost",
     "tag": "Märgista",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "nt meeskond, pere",
       "name_required": "Grupi nimi on kohustuslik",
       "save_failed": "Grupi salvestamine ebaõnnestus",
+      "created": "Grupp loodud",
+      "updated": "Grupp uuendatud",
       "members_label": "Liikmed",
       "search_members": "Otsi lisatavaid kontakte...",
       "no_members": "Selles grupis pole liikmeid",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "Vasta isiku {name} eest",
     "no_write": "Näed isiku {name} kutseid, aga ei saa tema eest vastata. Küsi temalt muutmisõigust.",
-    "also_invited": "Oled samuti kutsutud ja see server ei erista sinu vastust isiku {name} vastusest. Sellele peab vastama {name}.",
     "answered_by": "Vastas {who}",
     "organizer_owner": "{name} (saadad sina)",
     "organizer_me": "Sina"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Versioon {version} on saadaval. Bulwark on paigaldatud kõigile selle arvuti kasutajatele, seega paigaldab uuendused administraator.",
     "status_older": "Sul on beetaversioon. Stabiilne versioon {version} on vanem, seega jääb Bulwark sellele versioonile, kuni stabiilne järele jõuab.",
     "status_error": "Uuendusi ei õnnestunud otsida. Bulwark proovib hiljem uuesti.",
+    "status_refused": "Uuendust ei paigaldatud, sest selle allkirja ei õnnestunud kontrollida. See versioon töötab edasi ja Bulwark proovib järgmisel otsingul uuesti. Kui see kordub, paigalda uusim versioon väljalasete lehelt.",
     "status_off": "Sinu organisatsioon on rakenduse uuendused välja lülitanud.",
     "check": "Otsi kohe",
     "restart": "Taaskäivita uuendamiseks",
     "download": "Laadi alla",
+    "open_releases": "Ava väljalasete leht",
     "install_older": "Paigalda vanem versioon…",
     "channel_label": "Uuenduste kanal",
     "channel_description": "Beetaversioonid tulevad varem ja neis võib olla rohkem probleeme.",

@@ -125,6 +125,12 @@ export interface SlotInit extends SignedCode {
   theme: ThemeSnapshot;
   /** Mirrors `BackgroundInit.hostFeatures`. */
   hostFeatures?: HostFeaturesView;
+  /**
+   * "No downloads" (the strictest signed-in account): the runtime refuses
+   * the context menu and dragging on pictures in the frame. Host pushes
+   * changes via 'device-policy'.
+   */
+  noDownloads?: boolean;
 }
 
 export type InitPayload = BackgroundInit | SlotInit;
@@ -305,6 +311,9 @@ export interface LocaleChangeMsg {
 /** Host → sandbox: the resolved theme changed; re-inject the slot's theme CSS. */
 export interface ThemeChangeMsg { type: 'theme-change'; theme: ThemeSnapshot; }
 
+/** "No downloads" turned on or off while a slot frame runs (SlotInit.noDownloads). */
+export interface DevicePolicyMsg { type: 'device-policy'; noDownloads: boolean; }
+
 /** Host → sandbox: the user changed this plugin's settings. */
 export interface SettingsChangeMsg { type: 'settings-change'; settings: Record<string, unknown>; }
 
@@ -369,6 +378,7 @@ export type HostToSandbox =
   | HookInvokeMsg
   | LocaleChangeMsg
   | ThemeChangeMsg
+  | DevicePolicyMsg
   | SettingsChangeMsg
   | HostChangeMsg
   | PropsUpdateMsg
@@ -382,6 +392,13 @@ export type HostToSandbox =
 /** Path used for the untrusted (null-origin) sandbox iframe `src`. Matched in
  * `proxy.ts` for CSP. */
 export const SANDBOX_PATH = '/plugin-sandbox';
+
+/**
+ * Marks a hand-made host message in tests (lib/__tests__/helpers/host-message.ts).
+ * The runtime reads it only while NODE_ENV is "test"; the sandbox build
+ * defines NODE_ENV as "production", so a shipped frame never does.
+ */
+export const TEST_HOST_MESSAGE = Symbol.for('bulwark.test.host-message');
 
 /**
  * Path used for the privileged (same-origin) sandbox iframe `src`. A distinct

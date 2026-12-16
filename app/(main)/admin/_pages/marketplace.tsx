@@ -39,6 +39,7 @@ import {
 import { offerToTurnOnPlugins, pluginsOffForUsers, turnOnNote, type TurnOnOutcome } from './turn-on-plugins';
 import { pluginTypeLabel } from './plugin-type-label';
 import { useAdminNavText } from '@/components/admin/admin-nav-text';
+import { useLatestRequest } from '@/hooks/use-latest-request';
 
 const CURRENT_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0.0.0';
 
@@ -310,7 +311,13 @@ export function MarketplacePage() {
     return () => { current = false; };
   }, [quickInstall]);
 
+  // Only the list of the search, filter, sort and page on screen is shown,
+  // whichever request started last.
+  const beginFetch = useLatestRequest(JSON.stringify([query, typeFilter, page, perPage, sort]));
   const fetchExtensions = useCallback(async () => {
+    const current = beginFetch(JSON.stringify([query, typeFilter, page, perPage, sort]));
+    // Asked from a screen that is gone (an action's follow-up): nothing to show.
+    if (!current()) return;
     setLoading(true);
     setError(null);
     try {
@@ -325,24 +332,27 @@ export function MarketplacePage() {
       const res = await apiFetch(`/api/admin/marketplace?${params}`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        if (!current()) return;
         setError(data.error || 'Failed to connect to extension directory');
         setExtensions([]);
         return;
       }
 
       const data: SearchResult = await res.json();
+      if (!current()) return;
       setExtensions(data.data || []);
       setTotal(data.meta?.total || 0);
       setDirectoryUrl(data.directoryUrl ?? null);
       setChannel(data.channel ?? 'stable');
       setSigning(data.signing ?? null);
     } catch {
+      if (!current()) return;
       setError('Failed to connect to extension directory. Make sure it is running.');
       setExtensions([]);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
-  }, [query, typeFilter, page, perPage, sort]);
+  }, [query, typeFilter, page, perPage, sort, beginFetch]);
 
   const fetchUpdates = useCallback(async () => {
     setUpdatesLoading(true);

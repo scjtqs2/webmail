@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "이 공급자를 통한 로그인이 올바르게 설정되지 않았어요. 관리자가 공급자의 발급자(issuer) 주소를 설정해야 해요.",
       "token_exchange_failed": "비밀번호와 코드는 확인되었지만 메일 서버가 이 앱의 세션 시작을 거부했습니다. 관리자에게 OAuth 클라이언트 설정을 확인해 달라고 요청하세요.",
       "login_refused": "메일 서버가 코드를 확인하기 전에 이 로그인을 거부했습니다. 관리자에게 OAuth 클라이언트 설정을 확인해 달라고 요청하세요.",
-      "primary_sign_in_required": "먼저 기본 계정에 로그인하세요. 이 서버는 추가 계정으로만 추가할 수 있어요."
+      "primary_sign_in_required": "먼저 기본 계정에 로그인하세요. 이 서버는 추가 계정으로만 추가할 수 있어요.",
+      "server_too_old": "Bulwark에는 Stalwart 1.0.3 이상이 필요합니다. Stalwart를 업데이트하거나 그때까지 Bulwark 1.22를 사용하세요."
     },
     "show_password": "비밀번호 표시",
     "hide_password": "비밀번호 숨기기",
@@ -533,8 +534,6 @@
       "mark_read": "읽은 상태로 표시",
       "mark_unread": "읽지 않은 상태로 표시",
       "delete": "삭제",
-      "delete_confirm_title": "이 메일들을 삭제할까요?",
-      "delete_confirm_message": "정말 선택한 {count, plural, other {#개의 메일}}을 삭제할까요?",
       "clear_selection": "선택 취소",
       "more": "선택 항목에 대한 추가 작업"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "다시 예약",
     "cancel_and_edit": "취소하고 편집",
     "cancel_and_compose_again": "취소하고 다시 작성",
-    "confirm_remove": {
-      "delete_title": "{count, plural, other {메일 #개를 삭제할까요?}}",
-      "delete_message": "{count, plural, other {휴지통으로 이동해요.}}",
-      "archive_title": "{count, plural, other {메일 #개를 보관할까요?}}",
-      "archive_message": "{count, plural, other {보관함으로 이동해요.}}",
-      "delete": "삭제",
-      "archive": "보관"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {메시지 없음} other {메시지 #개}}",
       "search_results": "{count, plural, =0 {결과 없음} other {결과 #개}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "링크 주소 복사",
     "read_receipt": {
       "prompt": "보낸 사람이 읽음 확인을 요청합니다:",
+      "label": "읽음 확인",
       "send": "확인 보내기",
       "ignore": "무시",
+      "requested_by": "요청한 사람: {address}",
       "sent": "읽음 확인을 보냈습니다.",
       "send_failed": "읽음 확인을 보낼 수 없습니다",
       "mdn_subject": "읽음: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "자세히 보기",
     "hide_details": "간략히 보기",
     "external_content_warning": "이미지와 외부 콘텐츠가 차단되었어요",
+    "external_content_label": "외부 콘텐츠",
     "load_external_content": "이미지 불러오기",
     "trust_sender": "이 보낸 사람 항상 신뢰하기",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "플러그인 패널 숨기기",
     "plugin_panel": "플러그인 패널",
     "copy": "복사",
+    "quick_reply_saved_to_drafts": "보내지 않았습니다. 임시 보관함에 저장했습니다.",
+    "quick_reply_copy_in_drafts": "사본이 임시 보관함에 있습니다.",
     "contact_added": "연락처를 추가했어요",
     "save_to_files": {
       "title": "파일에 저장",
@@ -1159,11 +1155,30 @@
     "show": "보기"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "받은편지함으로 이동",
+    "move_to_inbox": "받은편지함으로 이동"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, other {메일 #개를 삭제할까요?}}",
+    "delete_message": "{count, plural, other {휴지통으로 이동해요.}}",
+    "delete_conversation_title": "이 대화를 삭제할까요?",
+    "delete_conversation_message": "대화의 메시지가 휴지통으로 이동해요.",
+    "includes_sent": "{count, plural, other {보낸 메시지 #개도 포함돼요.}}",
+    "archive_title": "{count, plural, other {메일 #개를 보관할까요?}}",
+    "archive_message": "{count, plural, other {보관함으로 이동해요.}}",
+    "archive_conversation_title": "이 대화를 보관할까요?",
+    "archive_conversation_message": "대화의 메시지가 보관함으로 이동해요.",
+    "delete": "삭제",
+    "archive": "보관",
+    "delete_confirm_title": "이 메일들을 삭제할까요?",
+    "delete_confirm_message": "정말 선택한 {count, plural, other {#개의 메일}}을 삭제할까요?",
     "delete_forever_title": "이 메시지를 영구 삭제할까요?",
     "delete_forever_batch_title": "{count, plural, one {이 메시지를 영구 삭제할까요?} other {메시지 #개를 영구 삭제할까요?}}",
     "delete_forever_message": "되돌릴 수 없습니다.",
-    "delete_forever_batch_message": "{count, plural, one {되돌릴 수 없습니다.} other {되돌릴 수 없습니다.}}"
+    "delete_forever_batch_message": "{count, plural, one {되돌릴 수 없습니다.} other {되돌릴 수 없습니다.}}",
+    "delete_conversation_forever_title": "이 대화를 영구 삭제할까요?",
+    "delete_conversation_forever_message": "{count, plural, other {대화의 메시지 #개를 되돌릴 수 없습니다.}}",
+    "delete_mixed_message": "{forever, plural, other {메시지 #개는 영구 삭제되고}} {trash, plural, other {#개는 휴지통으로 이동해요}}.",
+    "leave_line": "{count, plural, other {메시지 #개가 {folder}에서 빠지고 다른 폴더에 남아요.}}"
   },
   "external_mail": {
     "sender_label": "외부",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "받는 사람 이메일 주소",
     "cc_placeholder": "참조 수신자",
     "bcc_placeholder": "숨은 참조 수신자",
+    "domain_typo_hint": "{address}을(를) 입력하려고 하셨나요?",
     "subject_placeholder": "제목",
     "cc_label": "참조:",
     "bcc_label": "숨은 참조:",
@@ -1585,6 +1601,15 @@
     "source_copied": "원본이 클립보드에 복사되었어요",
     "error_sending": "메일 전송에 실패했어요",
     "error_deleting": "메일 삭제에 실패했어요",
+    "some_not_deleted": "{count, plural, other {메시지 #개를 삭제하지 못했어요}}",
+    "deleted_mixed": "{forever, plural, other {#개 영구 삭제}}, {trash, plural, other {#개 휴지통으로 이동}}",
+    "server_said": "서버 응답: {reason}",
+    "delete_refused": "서버가 이유를 밝히지 않고 삭제를 거부했어요.",
+    "delete_trash_missing": "휴지통 폴더가 없는 계정이 있어요.",
+    "spam_own_copies": "{count, plural, other {스팸으로 신고하지 않았어요: 직접 보낸 메시지예요.}}",
+    "row_only_drafts": "{count, plural, other {변경하지 않았어요: 임시 보관 메일이에요. 바꾸려면 임시 보관함을 여세요.}}",
+    "archive_own_copies": "{count, plural, other {보관하지 않았어요: 직접 보낸 메시지라 보낸편지함에 남아요.}}",
+    "left_folder": "{count, plural, other {{folder}에서 #개를 뺐어요. 다른 폴더에 남아 있어요.}}",
     "error_loading": "메일을 불러오지 못했어요",
     "new_email": "새 메일이 도착했어요",
     "new_email_from": "{sender}님이 보낸 메일",
@@ -2505,6 +2530,10 @@
         "label": "공유 메일함의 받는 사람 제안",
         "description": "공유 메일함 주소로 보낼 때 그 메일함이 메일을 보낸 사람도 제안합니다. 로그인할 때 각 공유 메일함의 보낸편지함에서 최근 메시지를 읽습니다."
       },
+      "collect_recipient_addresses": {
+        "label": "보낸 주소 수집",
+        "description": "주소록 어디에도 없는 받는 사람은 서버의 \"Collected Addresses\" 주소록에 보관되며 메일을 작성할 때 추천됩니다. 끄면 새 주소는 수집되지 않으며, 이미 있는 주소는 연락처에서 삭제할 수 있습니다."
+      },
       "hide_inline_image_attachments": {
         "label": "첨부 파일 목록에서 인라인 이미지 숨기기",
         "description": "메시지 본문에 포함된 이미지는 별도의 첨부 파일로 표시되지 않습니다"
@@ -2802,7 +2831,6 @@
         "enabled": "저장 데이터 암호화가 켜졌어요",
         "disabled_success": "저장 데이터 암호화가 꺼졌어요",
         "error": "암호화 설정을 업데이트하지 못했어요",
-        "algorithm_label": "암호화 알고리즘",
         "encrypt_on_append": "새 메일을 업로드할 때 암호화",
         "allow_spam_training": "메일을 암호화하기 전에 스팸 학습 허용",
         "enable_encryption": "암호화 사용",
@@ -4232,6 +4260,7 @@
     "delete": "삭제",
     "delete_conversation": "대화 삭제",
     "delete_conversation_forever": "대화 영구 삭제",
+    "move_conversation": "대화 이동…",
     "mark_as_spam": "스팸 신고",
     "not_spam": "정상 메일",
     "tag": "태그",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "예: 팀, 가족",
       "name_required": "그룹 이름이 필요해요",
       "save_failed": "그룹을 저장하지 못했어요",
+      "created": "그룹이 만들어졌어요",
+      "updated": "그룹이 업데이트되었어요",
       "members_label": "멤버",
       "search_members": "추가할 연락처 검색...",
       "no_members": "이 그룹에는 멤버가 없어요",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "{name} 대신 응답",
     "no_write": "{name}의 초대는 볼 수 있지만 대신 응답할 수는 없습니다. 편집 권한을 요청하세요.",
-    "also_invited": "나도 초대되어 있어 이 서버는 내 응답과 {name}의 응답을 구분하지 못합니다. 이 초대는 {name}이(가) 직접 응답해야 합니다.",
     "answered_by": "{who}이(가) 응답함",
     "organizer_owner": "{name}(내가 대신 보냄)",
     "organizer_me": "나"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "버전 {version}을(를) 사용할 수 있습니다. Bulwark가 이 컴퓨터의 모든 사용자용으로 설치되어 있어 관리자가 업데이트를 설치합니다.",
     "status_older": "베타 버전을 사용 중입니다. 안정 버전 {version}이(가) 더 오래되어, 안정 버전이 따라올 때까지 Bulwark는 이 버전을 유지합니다.",
     "status_error": "업데이트를 확인하지 못했습니다. Bulwark가 나중에 다시 시도합니다.",
+    "status_refused": "서명을 확인할 수 없어 업데이트를 설치하지 않았습니다. 이 버전은 계속 실행되며, Bulwark가 다음 확인 때 다시 시도합니다. 계속 이런 일이 생기면 릴리스 페이지에서 최신 버전을 설치하세요.",
     "status_off": "조직에서 앱 내 업데이트를 껐습니다.",
     "check": "지금 확인",
     "restart": "다시 시작하여 업데이트",
     "download": "다운로드",
+    "open_releases": "릴리스 페이지 열기",
     "install_older": "이전 버전 설치…",
     "channel_label": "업데이트 채널",
     "channel_description": "베타 버전은 더 빨리 나오지만 문제가 더 많을 수 있습니다.",

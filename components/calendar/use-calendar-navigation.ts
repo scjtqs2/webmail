@@ -8,6 +8,7 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { displayNow } from "@/lib/timezone";
 import { useCalendarLocale } from "@/hooks/use-calendar-locale";
+import { useTimeoutWhileMounted } from "@/hooks/use-timeout-while-mounted";
 import {
   computeScrollWindow,
   fixedScrollWindowState,
@@ -61,6 +62,7 @@ export function useCalendarNavigation(
     touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
   }, [touchStartRef]);
 
+  const later = useTimeoutWhileMounted();
   const handleTouchEnd = useCallback((e: ReactTouchEvent) => {
     if (!touchStartRef.current || !isMobile) return;
     // Week and day views scroll sideways themselves, skip swipe navigation
@@ -82,11 +84,11 @@ export function useCalendarNavigation(
       }
       setSwipeKey(k => k + 1);
       // Clear direction after animation completes
-      setTimeout(() => setSwipeDirection(null), 250);
+      later(() => setSwipeDirection(null), 250);
     }
   }, [
     isMobile, normalizedViewMode, navigatePrev, navigateNext, touchStartRef, setSwipeKey,
-    setSwipeDirection,
+    setSwipeDirection, later,
   ]);
 
   const handleSelectDate = useCallback((date: Date) => {
@@ -202,6 +204,8 @@ export function useCalendarWindow(
   const scrollMode: ScrollViewMode | null = normalizedViewMode === "tasks" ? null : normalizedViewMode;
   const [focus, setFocus] = useState<CalendarFocus>(() => ({ date: selectedDate, nonce: 0 }));
   const [visibleDate, setVisibleDate] = useState<Date | null>(null);
+  // Days a narrow week shows at once (three a page); null for the whole week.
+  const [visibleSpan, setVisibleSpan] = useState<number | null>(null);
   const [scrollWindowState, setScrollWindowState] = useState<ScrollWindowState>(
     () => freshScrollWindowState(scrollMode ?? "month", selectedDate),
   );
@@ -278,6 +282,7 @@ export function useCalendarWindow(
   }, []);
   useEffect(() => {
     setVisibleDate(null);
+    if (normalizedViewMode !== "week") setVisibleSpan(null);
   }, [normalizedViewMode]);
 
   const scrollViewProps: ScrollWindowViewProps = {
@@ -289,6 +294,7 @@ export function useCalendarWindow(
     onExtendEnd: calendarFreeScroll && scrollWindow?.canExtendEnd ? extendWindowEnd : undefined,
     isLoading: isLoadingEvents,
     onVisibleDateChange: handleVisibleDateChange,
+    onVisibleSpanChange: setVisibleSpan,
   };
 
   const dateRange = useMemo(() => {
@@ -299,5 +305,5 @@ export function useCalendarWindow(
     };
   }, [scrollWindow]);
 
-  return { weekStartsOn, visibleDate, scrollWindow, jumpTo, scrollViewProps, dateRange };
+  return { weekStartsOn, visibleDate, visibleSpan, scrollWindow, jumpTo, scrollViewProps, dateRange };
 }

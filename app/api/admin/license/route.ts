@@ -26,10 +26,11 @@ import {
   type License,
   type LicenseStateFile,
 } from '@/lib/license';
-import { MAX_LICENSE_LENGTH } from '@/lib/license/key';
 import { NO_LICENSE_ERROR, SYNC_OFF_ERROR } from '@/lib/license/manage';
-import type { LicenseAdminStatus } from '@/lib/license/types';
+import { bwl1CutoffSettingDamaged } from '@/lib/license/key';
+import { MAX_LICENSE_TEXT_LENGTH, type LicenseAdminStatus } from '@/lib/license/types';
 import { readJsonBody } from '@/lib/api/json-body';
+import { errorMessage } from '@/lib/error-message';
 
 // The licence page of the admin panel. A licence is a support subscription:
 // nothing here switches a feature on or off. The licence text never leaves
@@ -54,9 +55,9 @@ function fail(error: string, status: number): NextResponse {
 }
 
 /** The installed licence, when it verifies. */
-function installedLicense(state: LicenseStateFile): { license: License; testKey: boolean } | null {
+async function installedLicense(state: LicenseStateFile): Promise<{ license: License; testKey: boolean } | null> {
   if (!state.license) return null;
-  const verified = verifyLicense(state.license);
+  const verified = await verifyLicense(state.license);
   return verified.ok ? { license: verified.license, testKey: verified.testKey } : null;
 }
 
@@ -70,7 +71,7 @@ async function syncAfterInstall(): Promise<boolean> {
   try {
     return (await syncOnce({ reason: 'installed' })).ok;
   } catch (err) {
-    logger.warn('license: first sync failed', { error: err instanceof Error ? err.message : String(err) });
+    logger.warn('license: first sync failed', { error: errorMessage(err) });
     return false;
   }
 }
@@ -86,7 +87,9 @@ export async function GET(request: NextRequest) {
     if ('error' in auth) return auth.error;
 
     const state = await loadState();
-    const installed = installedLicense(state);
+    const installed = await installedLicense(state);
+    // Why a stored licence doesn't verify, for the page: only the cut-off has its own text.
+    const invalidReason = state.license && !installed ? await verifyLicense(state.license).then((r) => (r.ok ? null : r.reason)) : null;
     const [counts, sync, reportPreview] = await Promise.all([
       getLoginCounts(),
       effectiveSync(state),
@@ -108,6 +111,8 @@ export async function GET(request: NextRequest) {
         }
         : null,
       invalid: !!state.license && !installed,
+      invalidReason,
+      settingsDamaged: bwl1CutoffSettingDamaged(),
       users: {
         total: counts.total,
         active7d: counts.active7d,
@@ -158,7 +163,7 @@ export async function POST(request: NextRequest) {
 
     if (body.action === 'install') {
       if (typeof body.license !== 'string' || !body.license.trim()) return fail('A licence is required.', 400);
-      if (body.license.length > MAX_LICENSE_LENGTH) return fail('This file is too large to be a Bulwark licence.', 400);
+      if (body.license.length > MAX_LICENSE_TEXT_LENGTH) return fail('This file is too large to be a Bulwark licence.', 400);
       const result = await installLicense(body.license);
       if (!result.ok) {
         await auditLog('license.install', { ok: false, reason: result.reason ?? null }, ip);
@@ -190,7 +195,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.action === 'remove') {
-      const before = installedLicense(await loadState());
+      const before = await installedLicense(await loadState());
       await removeLicense();
       await auditLog('license.remove', who(before?.license), ip);
       return json({ ok: true });
@@ -206,13 +211,13 @@ export async function POST(request: NextRequest) {
         before = current.sync;
         current.sync = setting;
       });
-      await auditLog('license.set-sync', { ...who(installedLicense(state)?.license), from: before, to: setting }, ip);
+      await auditLog('license.set-sync', { ...who((await installedLicense(state))?.license), from: before, to: setting }, ip);
       return json({ ok: true });
     }
 
     if (body.action === 'sync-now') {
       const result = await syncOnce({ reason: 'admin-manual' });
-      const installed = installedLicense(await loadState());
+      const installed = await installedLicense(await loadState());
       await auditLog(
         'license.sync-now',
         { ...who(installed?.license), ok: result.ok, renewed: result.renewed ?? false, error: result.error ?? null },
@@ -242,7 +247,7 @@ export async function POST(request: NextRequest) {
       const includeDiagnostics = body.includeDiagnostics === true;
 
       const state = await loadState();
-      const installed = installedLicense(state);
+      const installed = await installedLicense(state);
       if (!installed) return fail('No licence is installed.', 400);
       if (!hasEntitlement(installed.license, 'support')) return fail('This licence does not include support.', 403);
       const sync = await effectiveSync(state);

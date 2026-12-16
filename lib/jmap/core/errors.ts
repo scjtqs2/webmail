@@ -17,6 +17,8 @@ export interface JmapErrorInfo {
 
 export type JmapError = Error & {
   jmapType?: string;
+  /** The server's own words for why it refused, when it gave any. */
+  jmapDescription?: string;
   jmapProperties?: string[];
   jmapSetError?: boolean;
   jmapFailedIds?: string[];
@@ -26,6 +28,7 @@ export type JmapError = Error & {
 export function jmapError(message: string, info?: JmapErrorInfo | null): JmapError {
   const error: JmapError = new Error(message);
   if (info?.type) error.jmapType = info.type;
+  if (info?.description) error.jmapDescription = info.description;
   if (info?.properties?.length) error.jmapProperties = [...info.properties];
   return error;
 }
@@ -127,5 +130,17 @@ export class RequestTimeoutError extends Error {
   constructor(timeoutMs: number) {
     super(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
     this.name = 'RequestTimeoutError';
+  }
+}
+
+/**
+ * A request that waited too long for one of the server's parallel-request
+ * slots (RequestSlots) and was never sent. Unlike RequestTimeoutError, the
+ * server can't have acted on it: a send that fails this way didn't go out.
+ */
+export class RequestNotSentError extends Error {
+  constructor(waitedMs: number) {
+    super(`Request not sent: no free connection to the server within ${Math.round(waitedMs / 1000)}s`);
+    this.name = 'RequestNotSentError';
   }
 }

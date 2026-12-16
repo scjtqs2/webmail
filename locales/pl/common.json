@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Logowanie przez tego dostawcę nie jest poprawnie skonfigurowane. Administrator musi ustawić jego adres wystawcy (issuer).",
       "token_exchange_failed": "Hasło i kod zostały zaakceptowane, ale serwer poczty odmówił rozpoczęcia sesji dla tej aplikacji. Poproś administratora o sprawdzenie ustawień klienta OAuth.",
       "login_refused": "Serwer poczty odrzucił to logowanie, zanim sprawdził Twój kod. Poproś administratora o sprawdzenie ustawień klienta OAuth.",
-      "primary_sign_in_required": "Najpierw zaloguj się na swoje główne konto. Ten serwer można dodać tylko jako dodatkowe konto."
+      "primary_sign_in_required": "Najpierw zaloguj się na swoje główne konto. Ten serwer można dodać tylko jako dodatkowe konto.",
+      "server_too_old": "Bulwark wymaga Stalwart 1.0.3 lub nowszego. Zaktualizuj Stalwart albo do tego czasu używaj Bulwark 1.22."
     },
     "show_password": "Pokaż hasło",
     "hide_password": "Ukryj hasło",
@@ -533,8 +534,6 @@
       "mark_read": "Oznacz jako przeczytane",
       "mark_unread": "Oznacz jako nieprzeczytane",
       "delete": "Usuń",
-      "delete_confirm_title": "Usunąć te wiadomości?",
-      "delete_confirm_message": "Czy na pewno chcesz usunąć {count, plural, one {1 wiadomość} other {# wiadomości}}?",
       "clear_selection": "Wyczyść zaznaczenie",
       "more": "Więcej działań dla zaznaczenia"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Przełóż",
     "cancel_and_edit": "Anuluj i edytuj",
     "cancel_and_compose_again": "Anuluj i napisz ponownie",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Usunąć tę wiadomość?} few {Usunąć # wiadomości?} many {Usunąć # wiadomości?} other {Usunąć # wiadomości?}}",
-      "delete_message": "{count, plural, one {Zostanie przeniesiona do kosza.} other {Zostaną przeniesione do kosza.}}",
-      "archive_title": "{count, plural, one {Zarchiwizować tę wiadomość?} few {Zarchiwizować # wiadomości?} many {Zarchiwizować # wiadomości?} other {Zarchiwizować # wiadomości?}}",
-      "archive_message": "{count, plural, one {Zostanie przeniesiona do archiwum.} other {Zostaną przeniesione do archiwum.}}",
-      "delete": "Usuń",
-      "archive": "Archiwizuj"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {brak wiadomości} one {# wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}",
       "search_results": "{count, plural, =0 {Brak wyników} one {# wynik} few {# wyniki} many {# wyników} other {# wyników}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopiuj adres linku",
     "read_receipt": {
       "prompt": "Nadawca prosi o potwierdzenie przeczytania:",
+      "label": "Potwierdzenie przeczytania",
       "send": "Wyślij potwierdzenie",
       "ignore": "Ignoruj",
+      "requested_by": "Prosi o nie: {address}",
       "sent": "Wysłano potwierdzenie przeczytania.",
       "send_failed": "Nie udało się wysłać potwierdzenia przeczytania",
       "mdn_subject": "Przeczytano: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Pokaż szczegóły",
     "hide_details": "Ukryj szczegóły",
     "external_content_warning": "Obrazy i treści zewnętrzne zostały zablokowane",
+    "external_content_label": "Treści zewnętrzne",
     "load_external_content": "Załaduj obrazy",
     "trust_sender": "Zawsze ufaj temu nadawcy",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Ukryj panel wtyczki",
     "plugin_panel": "Panel wtyczki",
     "copy": "Kopiuj",
+    "quick_reply_saved_to_drafts": "Nie wysłano. Zapisano w Wersjach roboczych.",
+    "quick_reply_copy_in_drafts": "Kopia jest w Wersjach roboczych.",
     "contact_added": "Dodano kontakt",
     "save_to_files": {
       "title": "Zapisz w Plikach",
@@ -1159,11 +1155,30 @@
     "show": "Pokaż"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Przenieś do Odebranych",
+    "move_to_inbox": "Przenieś do Odebranych"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Usunąć tę wiadomość?} few {Usunąć # wiadomości?} many {Usunąć # wiadomości?} other {Usunąć # wiadomości?}}",
+    "delete_message": "{count, plural, one {Zostanie przeniesiona do kosza.} other {Zostaną przeniesione do kosza.}}",
+    "delete_conversation_title": "Usunąć tę rozmowę?",
+    "delete_conversation_message": "Jej wiadomości zostaną przeniesione do kosza.",
+    "includes_sent": "{count, plural, one {Obejmuje to wiadomość wysłaną przez Ciebie.} few {Obejmuje to # wiadomości wysłane przez Ciebie.} many {Obejmuje to # wiadomości wysłanych przez Ciebie.} other {Obejmuje to # wiadomości wysłanych przez Ciebie.}}",
+    "archive_title": "{count, plural, one {Zarchiwizować tę wiadomość?} few {Zarchiwizować # wiadomości?} many {Zarchiwizować # wiadomości?} other {Zarchiwizować # wiadomości?}}",
+    "archive_message": "{count, plural, one {Zostanie przeniesiona do archiwum.} other {Zostaną przeniesione do archiwum.}}",
+    "archive_conversation_title": "Zarchiwizować tę rozmowę?",
+    "archive_conversation_message": "Jej wiadomości zostaną przeniesione do archiwum.",
+    "delete": "Usuń",
+    "archive": "Archiwizuj",
+    "delete_confirm_title": "Usunąć te wiadomości?",
+    "delete_confirm_message": "Czy na pewno chcesz usunąć {count, plural, one {1 wiadomość} other {# wiadomości}}?",
     "delete_forever_title": "Usunąć tę wiadomość na zawsze?",
     "delete_forever_batch_title": "{count, plural, one {Usunąć tę wiadomość na zawsze?} other {Usunąć te wiadomości (#) na zawsze?}}",
     "delete_forever_message": "Nie da się jej odzyskać.",
-    "delete_forever_batch_message": "{count, plural, one {Nie da się jej odzyskać.} other {Nie da się ich odzyskać.}}"
+    "delete_forever_batch_message": "{count, plural, one {Nie da się jej odzyskać.} other {Nie da się ich odzyskać.}}",
+    "delete_conversation_forever_title": "Usunąć tę rozmowę na zawsze?",
+    "delete_conversation_forever_message": "{count, plural, one {Nie da się odzyskać jej wiadomości.} few {Nie da się odzyskać jej # wiadomości.} many {Nie da się odzyskać jej # wiadomości.} other {Nie da się odzyskać jej # wiadomości.}}",
+    "delete_mixed_message": "{forever, plural, one {# wiadomość zostanie usunięta na zawsze} few {# wiadomości zostaną usunięte na zawsze} many {# wiadomości zostanie usuniętych na zawsze} other {# wiadomości zostanie usuniętych na zawsze}}, {trash, plural, one {# trafi do kosza} few {# trafią do kosza} many {# trafi do kosza} other {# trafi do kosza}}.",
+    "leave_line": "{count, plural, one {Opuści {folder} i zostanie w swoim drugim folderze.} few {# wiadomości opuści {folder} i zostanie w swoich innych folderach.} many {# wiadomości opuści {folder} i zostanie w swoich innych folderach.} other {# wiadomości opuści {folder} i zostanie w swoich innych folderach.}}"
   },
   "external_mail": {
     "sender_label": "Zewnętrzny",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "Adresy e-mail odbiorców",
     "cc_placeholder": "Odbiorcy DW",
     "bcc_placeholder": "Odbiorcy UDW",
+    "domain_typo_hint": "Czy chodziło o {address}?",
     "subject_placeholder": "Temat",
     "cc_label": "DW:",
     "bcc_label": "UDW:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Źródło skopiowane do schowka",
     "error_sending": "Nie udało się wysłać wiadomości",
     "error_deleting": "Nie udało się usunąć wiadomości",
+    "some_not_deleted": "{count, plural, one {Nie udało się usunąć # wiadomości} few {Nie udało się usunąć # wiadomości} many {Nie udało się usunąć # wiadomości} other {Nie udało się usunąć # wiadomości}}",
+    "deleted_mixed": "{forever, plural, one {# wiadomość usunięta na zawsze} few {# wiadomości usunięte na zawsze} many {# wiadomości usuniętych na zawsze} other {# wiadomości usuniętych na zawsze}}, {trash, plural, one {# przeniesiona do kosza} few {# przeniesione do kosza} many {# przeniesionych do kosza} other {# przeniesionych do kosza}}",
+    "server_said": "Serwer odpowiedział: {reason}",
+    "delete_refused": "Serwer odmówił usunięcia bez podania powodu.",
+    "delete_trash_missing": "Jedno z kont nie ma folderu Kosz.",
+    "spam_own_copies": "{count, plural, one {Nie zgłoszono jako spam: to Ty wysłałeś tę wiadomość.} few {Nie zgłoszono jako spam: to Ty wysłałeś te wiadomości.} many {Nie zgłoszono jako spam: to Ty wysłałeś te wiadomości.} other {Nie zgłoszono jako spam: to Ty wysłałeś te wiadomości.}}",
+    "row_only_drafts": "{count, plural, one {Bez zmian: to wersja robocza. Otwórz Wersje robocze, aby ją zmienić.} few {Bez zmian: to wersje robocze. Otwórz Wersje robocze, aby je zmienić.} many {Bez zmian: to wersje robocze. Otwórz Wersje robocze, aby je zmienić.} other {Bez zmian: to wersje robocze. Otwórz Wersje robocze, aby je zmienić.}}",
+    "archive_own_copies": "{count, plural, one {Nie zarchiwizowano: to Ty wysłałeś tę wiadomość, zostaje w Wysłanych.} few {Nie zarchiwizowano: to Ty wysłałeś te wiadomości, zostają w Wysłanych.} many {Nie zarchiwizowano: to Ty wysłałeś te wiadomości, zostają w Wysłanych.} other {Nie zarchiwizowano: to Ty wysłałeś te wiadomości, zostają w Wysłanych.}}",
+    "left_folder": "{count, plural, one {Usunięto z {folder}. Zostaje w swoim drugim folderze.} few {Usunięto # z {folder}. Zostają w swoich innych folderach.} many {Usunięto # z {folder}. Zostają w swoich innych folderach.} other {Usunięto # z {folder}. Zostają w swoich innych folderach.}}",
     "error_loading": "Nie udało się załadować wiadomości",
     "new_email": "Nowa wiadomość",
     "new_email_from": "Od {sender}",
@@ -2505,6 +2530,10 @@
         "label": "Podpowiadaj odbiorców z udostępnionych skrzynek",
         "description": "Gdy wysyłasz z adresu udostępnionej skrzynki, podpowiadane są też osoby, do których ta skrzynka pisała. Po zalogowaniu odczytywane są ostatnie wiadomości z folderu Wysłane każdej udostępnionej skrzynki."
       },
+      "collect_recipient_addresses": {
+        "label": "Zbieraj adresy, do których piszesz",
+        "description": "Osoby, do których wysyłasz pocztę, a których nie ma w żadnej z Twoich książek adresowych, są zapisywane w książce adresowej „Collected Addresses” na serwerze i podpowiadane podczas pisania. Po wyłączeniu nic nowego nie jest zbierane; to, co już tam jest, możesz usunąć w Kontaktach."
+      },
       "hide_inline_image_attachments": {
         "label": "Ukryj obrazy osadzone z listy załączników",
         "description": "Obrazy osadzone w treści wiadomości nie są wyświetlane jako osobne załączniki"
@@ -2802,7 +2831,6 @@
         "enabled": "Szyfrowanie danych w spoczynku włączone",
         "disabled_success": "Szyfrowanie danych w spoczynku wyłączone",
         "error": "Nie udało się zaktualizować ustawień szyfrowania",
-        "algorithm_label": "Algorytm szyfrowania",
         "encrypt_on_append": "Szyfruj nowe wiadomości podczas przesyłania",
         "allow_spam_training": "Zezwalaj na trenowanie filtra spamu przed zaszyfrowaniem wiadomości",
         "enable_encryption": "Włącz szyfrowanie",
@@ -4232,6 +4260,7 @@
     "delete": "Usuń",
     "delete_conversation": "Usuń rozmowę",
     "delete_conversation_forever": "Usuń rozmowę na zawsze",
+    "move_conversation": "Przenieś rozmowę do…",
     "mark_as_spam": "Zgłoś spam",
     "not_spam": "To nie spam",
     "tag": "Etykieta",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "np. Zespół, Rodzina",
       "name_required": "Nazwa grupy jest wymagana",
       "save_failed": "Nie udało się zapisać grupy",
+      "created": "Grupę utworzono",
+      "updated": "Grupę zaktualizowano",
       "members_label": "Członkowie",
       "search_members": "Szukaj kontaktów do dodania...",
       "no_members": "Brak członków w tej grupie",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "Odpowiedz w imieniu: {name}",
     "no_write": "Widzisz zaproszenia użytkownika {name}, ale nie możesz za niego odpowiadać. Poproś o prawo do edycji.",
-    "also_invited": "Też jesteś zaproszony, a ten serwer nie odróżni Twojej odpowiedzi od odpowiedzi {name}. Na to zaproszenie musi odpowiedzieć {name}.",
     "answered_by": "Odpowiedź od: {who}",
     "organizer_owner": "{name} (wysłane przez Ciebie)",
     "organizer_me": "Ty"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Dostępna jest wersja {version}. Bulwark jest zainstalowany dla wszystkich na tym komputerze, więc aktualizacje instaluje administrator.",
     "status_older": "Masz wersję beta. Stabilna wersja {version} jest starsza, więc Bulwark zostaje na tej wersji, dopóki stabilna jej nie dogoni.",
     "status_error": "Nie udało się sprawdzić aktualizacji. Bulwark spróbuje ponownie później.",
+    "status_refused": "Aktualizacja nie została zainstalowana, bo nie udało się zweryfikować jej podpisu. Ta wersja działa dalej, a Bulwark spróbuje ponownie przy następnym sprawdzeniu. Jeśli to się powtarza, zainstaluj najnowszą wersję ze strony wydań.",
     "status_off": "Twoja organizacja wyłączyła aktualizacje w aplikacji.",
     "check": "Sprawdź teraz",
     "restart": "Uruchom ponownie, aby zaktualizować",
     "download": "Pobierz",
+    "open_releases": "Otwórz stronę wydań",
     "install_older": "Zainstaluj starszą wersję…",
     "channel_label": "Kanał aktualizacji",
     "channel_description": "Wersje beta pojawiają się wcześniej i mogą mieć więcej problemów.",

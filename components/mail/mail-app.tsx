@@ -25,6 +25,7 @@ import { useMailAttachments } from "@/components/mail/use-mail-attachments";
 import { useMailSearch } from "@/components/mail/use-mail-search";
 import { SavedSearchButtons, SearchFolderSelect } from "@/components/mail/mail-search-controls";
 import { nextSendTime, scheduledShownTotal, withoutHeldSend } from "@/lib/held-send";
+import { resumeHeldAnswers } from "@/lib/outgoing/held-answers";
 
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { ThreadGroup, Email, Mailbox, UNIFIED_MAILBOX_IDS, UNIFIED_ROLE_BY_ID, CROSS_VIEW_BY_ID, isUnifiedMailboxId, isCrossViewId } from "@/lib/jmap/types";
@@ -420,7 +421,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     fetchEmails,
     markAsRead,
     searchQuery,
-    setSearchQuery,
     isLoading,
     isLoadingEmail,
     setLoadingEmail,
@@ -475,7 +475,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     fetchEmails: state.fetchEmails,
     markAsRead: state.markAsRead,
     searchQuery: state.searchQuery,
-    setSearchQuery: state.setSearchQuery,
     isLoading: state.isLoading,
     isLoadingEmail: state.isLoadingEmail,
     setLoadingEmail: state.setLoadingEmail,
@@ -754,6 +753,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       toastUpdateFailure: (error) => toastUpdateFailure(error),
       deleteSelectedRows: () => deleteSelectedRows(),
       handleManualRefresh: () => handleManualRefresh(),
+      handleDeleteRow: (email, conversation) => handleDeleteRow(email, conversation),
+      handleArchiveRow: (email, conversation) => handleArchiveRow(email, conversation),
+      handleSpamRow: (email, conversation) => handleSpamRow(email, conversation),
+      handleUndoSpamRow: (email, conversation) => handleUndoSpamRow(email, conversation),
+      handleMoveRow: (emailId, mailboxId, emailKey, conversation) => handleMoveRow(emailId, mailboxId, emailKey, conversation),
+      toggleStarWithUndo: (email, conversation) => toggleStarRow(email, conversation),
+      markReadRow: (target, read) => markReadRow(target, read),
     },
   });
 
@@ -793,6 +799,23 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     const timer = setTimeout(() => setScheduledClock(Date.now()), Math.max(0, next - Date.now()) + 50);
     return () => clearTimeout(timer);
   }, [scheduledSends, scheduledClock]);
+
+  // A reload during a reply's Undo window: its answered flag is still set
+  // once the reply has gone (#2130).
+  const hasClient = !!client;
+  useEffect(() => {
+    if (!hasClient) return;
+    return resumeHeldAnswers({
+      clientFor: (login) => clientForLogin(login, useAuthStore.getState().client),
+      mark: async (answer) => {
+        const reading = clientForLogin(answer.login, useAuthStore.getState().client);
+        if (!reading) return;
+        await useEmailStore.getState().markEmailKeyword(reading, answer.emailId, answer.keyword, {
+          clientAccountId: answer.login, accountId: answer.accountId,
+        });
+      },
+    });
+  }, [hasClient]);
 
   useEffect(() => {
     if (!pendingUndoSend) return;
@@ -1019,18 +1042,95 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     selectEmail(null);
   }, [mvShell, cursorOnly, selectEmail, setCursorOnly]);
 
+  // What the reader does when a message's body did not come, for a click and
+  // for a message the store put in the reader alike (getEmail's throwOnError
+  // tells the two cases apart):
+  // - offline, whichever: the reader says the message needs a connection;
+  // - the request failed: back to `back`, the message shown before, or, with
+  //   nothing to go back to, "could not be loaded" with Retry;
+  // - the account has no such message: back to `back`, or an empty reader.
+  const bodyDidNotCome = (
+    target: { id: string } & Partial<Pick<Email, 'sourceClientAccountId' | 'sourceAccountId'>>,
+    outcome: 'missing' | 'failed',
+    back: Email | null,
+  ): 'offline' | 'failed' | 'missing' => {
+    const offline = !!client && offlineNow(client);
+    if (outcome === 'missing' && !offline) {
+      abandonOpenEmail(back);
+      return 'missing';
+    }
+    const shownBack = offline ? null : back;
+    abandonOpenEmail(shownBack);
+    if (offline || !shownBack) setOpenFailure({ target, offline });
+    return offline ? 'offline' : 'failed';
+  };
+
+  // The body of a message the store put in the reader without one (the
+  // neighbour after a delete, archive or move). The answer belongs to that
+  // message only: an open started while it was on its way (a click, j/k)
+  // owns the reader, and a late answer must neither bring this message back
+  // nor end that open's loading state. When the store moved the reader on by
+  // itself meanwhile (a second delete), the message shown now is fetched in
+  // its place: the effect below skipped it while this fetch held the loading
+  // flag. A failed fetch of the message shown ends there, without a retry.
+  // The body is taken only for a message of the login it was read through:
+  // ids repeat across logins, so after a switch a row with the same key is
+  // another message.
+  // Only the newest of these fetches answers: one started later (by the
+  // effect after a login switch reset the loading flag, or by an earlier
+  // answer) supersedes it, and a message already being fetched is not asked
+  // for a second time.
+  const shownFetchRef = useRef<{ token: number; key: string; login: string | null; openSeq: number; pending: boolean }>({ token: 0, key: '', login: null, openSeq: -1, pending: false });
+  const fetchShownBody = (email: Email, fetchClient: NonNullable<typeof client>) => {
+    const openSeq = emailOpenSeqRef.current;
+    const key = emailKeyFor(email);
+    const login = readerLoginOf(email);
+    const last = shownFetchRef.current;
+    // Its answer would be dropped once an open has started since, so only a
+    // fetch of the same open is a duplicate.
+    if (last.pending && last.key === key && last.login === login && last.openSeq === openSeq) {
+      setLoadingEmail(true);
+      return;
+    }
+    const mine = last.token + 1;
+    shownFetchRef.current = { token: mine, key, login, openSeq, pending: true };
+    setLoadingEmail(true);
+    // A request that failed is told from a message the server doesn't have
+    // (null), as a click tells them apart.
+    const answered = (full: Email | null, failed: boolean) => {
+      if (mine !== shownFetchRef.current.token) return;
+      shownFetchRef.current = { ...shownFetchRef.current, pending: false };
+      if (openSeq !== emailOpenSeqRef.current) return;
+      const shown = useEmailStore.getState().selectedEmail;
+      if (shown && emailKeyFor(shown) === key && stillLoginsMessage(shown, login)) {
+        if (full) {
+          finishOpenEmail(full);
+          return;
+        }
+        // As after a click, with nothing to go back to: the store moved the
+        // reader here because the message before left the list.
+        bodyDidNotCome(shown, failed ? 'failed' : 'missing', null);
+        return;
+      }
+      // Only another message is fetched in its place: the same one whose login
+      // has no client now (signed out meanwhile) stays as it is, so this
+      // never asks again for the message it just asked for.
+      const another = !!shown && (emailKeyFor(shown) !== key || readerLoginOf(shown) !== login);
+      const nowClient = useAuthStore.getState().client;
+      if (shown && another && !shown.bodyValues && nowClient) fetchShownBody(shown, nowClient);
+      else setLoadingEmail(false);
+    };
+    void fetchEmailContent(fetchClient, email.id, undefined, { select: false, rethrow: true })
+      .then((full) => answered(full, false), () => answered(null, true));
+  };
+
   // Auto-fetch full email content when an email is auto-selected (e.g. after delete/archive)
   useEffect(() => {
     if (!selectedEmail || !client) return;
     // If the email lacks bodyValues, it was auto-selected from the list and needs full content.
     // Skip when handleEmailSelect already started a fetch (it sets isLoadingEmail before
     // calling selectEmail on the stub), to avoid a duplicate request.
-    if (!selectedEmail.bodyValues && !isLoadingEmail) {
-      setLoadingEmail(true);
-      fetchEmailContent(client, selectedEmail.id).finally(() => {
-        setLoadingEmail(false);
-      });
-    }
+    if (!selectedEmail.bodyValues && !isLoadingEmail) fetchShownBody(selectedEmail, client);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedEmail?.id, selectedEmail?.sourceClientAccountId, selectedEmail?.sourceAccountId]);
 
@@ -1424,10 +1524,12 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   const {
     toastUpdateFailure, markReadWithUndo, toggleStarWithUndo, deleteSelectedRows, returnsToList, leaveIfOpen,
     reopenAfterUndo, reopenEmailRef, handleDelete, handleDeleteConversation, handleDeleteConversationMessage,
-    handleArchive, removeFromFolder, openEmailCanLeaveFolder, handleMoveToMailbox, handleToggleStar,
+    handleMoveConversation, handleDeleteRow, handleMoveRow, handleArchiveRow, handleSpamRow, handleUndoSpamRow,
+    handleTogglePinnedRow, markReadRow, toggleStarRow, setTagRow, handleArchive, removeFromFolder, openEmailCanLeaveFolder,
+    handleMoveToMailbox, handleToggleStar,
     handleMarkAsSpam, handleUndoSpam, handleTogglePinned, handleSetTag,
   } = useEmailActions({
-    client, selectedEmail, emails, mailboxes, viewMailboxes, selectedMailbox, isUnifiedView, unifiedRole,
+    client, selectedEmail, emails, viewMailboxes, selectedMailbox, isUnifiedView,
     disableThreading, isMobile, mvShell, cursorOnly, paneConversationView, fullscreenReading, mailLayout,
     interfaceLayout, conversationThread, closePhoneConversation, confirmDialog, moveUnavailableHint,
     // Defined further down, with the reader's open and back.
@@ -1460,7 +1562,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
   const {
     savedSearches, selectedSavedSearch, canSaveSearch, savedSearchHelp, savedSearchHelpId, saveSearch,
-    openSavedSearch, manageSavedSearch, handleSearch, handleSelectContactSuggestion, handleClearSearch, goToStarred,
+    openSavedSearch, manageSavedSearch, handleSearch, handleSelectContactSuggestion, handleClearSearch,
+    handleSearchQueryChange, goToStarred,
     handleAdvancedSearch, handleAdvancedSearchDebounced, runAdvancedSearchNow, advancedSearchDebounceRef,
   } = useMailSearch({
     client, activeAccountId, viewingAccountId, mailboxes, selectedMailbox, selectedKeyword, isUnifiedView,
@@ -1814,25 +1917,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         // Mark-as-read logic is now handled by useEffect
         return 'opened';
       }
-      // The client answers a failed fetch with no message. Offline that
-      // says nothing about the message: the reader says it needs a connection.
-      if (offlineNow(client)) {
-        abandonOpenEmail(null);
-        setOpenFailure({ target: email, offline: true });
-        return new Error('offline');
-      }
-      abandonOpenEmail(fallbackEmail());
-      return 'missing';
+      return bodyDidNotCome(email, 'missing', fallbackEmail()) === 'offline' ? new Error('offline') : 'missing';
     } catch (error) {
       console.error('Failed to fetch email content:', error);
-      if (openSeq === emailOpenSeqRef.current) {
-        // Offline the reader says why instead of going blank or back to the
-        // last message; another failure says so too when there's nothing to go back to.
-        const offline = offlineNow(client);
-        const back = offline ? null : fallbackEmail();
-        abandonOpenEmail(back);
-        if (offline || !back) setOpenFailure({ target: email, offline });
-      }
+      if (openSeq === emailOpenSeqRef.current) bodyDidNotCome(email, 'failed', fallbackEmail());
       return error instanceof Error ? error : new Error(String(error));
     }
   };
@@ -1933,7 +2021,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           allInboxesReachable, allInboxesSelected, appName, closeInlineApp, connectionLost, fullscreenReading,
           handleClearSearch, handleInlineApp, handleMailboxSelect, handleManageApps, handleSearch,
           handleSelectContactSuggestion, inlineApp, isAdvancedSearchOpen, isRateLimited, isScheduledView,
-          mvShell, rateLimitSecondsLeft, searchFilters, searchQuery, setFilterAnchor, setSearchQuery,
+          mvShell, rateLimitSecondsLeft, searchFilters, searchQuery, setFilterAnchor, setSearchQuery: handleSearchQueryChange,
           setShowShortcutsModal, spansAccounts: listSpansAccounts, tCommon, toggleAdvancedSearch,
         })}
         <div className="flex flex-1 overflow-hidden">
@@ -2047,7 +2135,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               isScheduledView, isUnifiedView, mailboxes, mobileSearchOpen, mvShell, renderSearchFolderSelect,
               runAdvancedSearchNow, saveSearchButtons, savedSearchHelp, savedSearchHelpId, searchFilters,
               searchQuery, selectAllEmails, selectedEmailKeys, selectedFolderHasUnread, selectedMailbox,
-              setMobileSearchOpen, setSearchFilters, setSearchQuery, t, toggleAdvancedSearch,
+              setMobileSearchOpen, setSearchFilters, setSearchQuery: handleSearchQueryChange, t,
+              toggleAdvancedSearch,
             })}
 
             {/* No hits: the list's empty state already says so. */}
@@ -2073,27 +2162,28 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             <div {...messageListPanelProps} className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {renderMailList({
               activeAccountId, activeEmails, activeHasMore, activeIsLoading, archiveActionEnabled,
-              cancelScheduledForEdit, client, cursorOnly, emptyPaneBesideList, handleArchive,
+              cancelScheduledForEdit, client, cursorOnly, emptyPaneBesideList, handleArchive: handleArchiveRow,
               handleBatchForwardAsAttachment, handleCancelScheduledSend, handleClearSearch, handleCompose,
-              handleDelete, handleEditAsNew, handleEditDraft, handleEmailPrefetch, handleEmailSelect,
-              handleForward, handleForwardAsAttachment, handleMarkAsSpam, handleMoveToMailbox,
+              handleDelete: handleDeleteRow, handleEditAsNew, handleEditDraft, handleEmailPrefetch, handleEmailSelect,
+              handleForward, handleForwardAsAttachment, handleMarkAsSpam: handleSpamRow, handleMoveToMailbox: handleMoveRow,
               handleOpenConversation, handleOpenListAttachment, handleReply, handleReplyAll,
-              handleSelectContactSuggestion, handleSetTag, handleTogglePinned, handleUndoSpam,
+              handleSelectContactSuggestion, handleSetTag: setTagRow, handleTogglePinned: handleTogglePinnedRow,
+              handleUndoSpam: handleUndoSpamRow,
               initialMailLoadDone, isEmbedded, isLoadingScheduled, isScheduledView, loadListAttachments,
-              loadMoreScheduledEmails, markReadWithUndo, mvShell, openEmailInWindow, paneConversationView,
+              loadMoreScheduledEmails, markReadWithUndo: markReadRow, mvShell, openEmailInWindow, paneConversationView,
               proPaneId, reportDraftOpenFailure, reportEditAsNewFailure, revealComposer, searchFilters,
               searchMailboxId, searchQuery, selectEmail, selectedEmail, selectedMailbox, selectionPaneHost,
               setComposerMode, setCursorOnly, setPendingDraft, setRescheduleTarget, t, toastUpdateFailure,
-              toggleStarWithUndo, viewMailboxes, viewingAccountId, windowDoubleClick,
+              toggleStarWithUndo: toggleStarRow, viewMailboxes, viewingAccountId, windowDoubleClick,
               onRetry: () => reloadCurrentList(),
             })}
             </div>
             </div>
 
             {/* Floating Compose Button (see floatingComposeShown). */}
-            {floatingComposeShown({ mvShell, mvMobile, composerOpen: showComposer, isEmbedded }) && (
+            {floatingComposeShown({ mvShell, phone: isMobile && !isEmbedded, composerOpen: showComposer, isEmbedded }) && (
               <FloatingComposeButton
-                kind={mvMobile ? 'mv-phone' : 'pane'}
+                kind={isMobile && !isEmbedded ? 'phone' : 'pane'}
                 onCompose={() => {
                   void handleCompose();
                 }}
@@ -2170,7 +2260,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 activeAccountId, activeEmails, archiveActionEnabled, client, conversationBlobSource,
                 conversationEmails, conversationInJunk, conversationRole, conversationSpamApplicable,
                 conversationThread, disableThreading, handleArchive, handleDelete, handleDeleteConversation,
-                handleDeleteConversationMessage,
+                handleDeleteConversationMessage, handleMoveConversation,
                 handleDiscardDraft, handleDownloadConversationAttachment, handleEditDraft, handleForward,
                 handleForwardAsAttachment, handleMarkAsSpam, handleMobileBack, handleMoveToMailbox,
                 handleReply, handleReplyAll, handleSetTag, handleTogglePinned, handleUndoSpam,
@@ -2184,7 +2274,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   activeAccountId, activeEmails, announceRescheduled, archiveActionEnabled,
                   cancelScheduledForEdit, client, composerNode, currentMailboxName, cursorOnly, deepLinkPane,
                   discardReplyDraft, discardingDraftIds, dockedReply, emptyPaneBesideList, fullscreenReading,
-                  handleArchive, handleCancelScheduledSend, handleDelete, handleDeleteConversation,
+                  handleArchive, handleCancelScheduledSend, handleDelete, handleDeleteConversation, handleMoveConversation,
                   deleteReaderConversationEmail, handleDownloadAttachment, handleEditAsNew, handleEditDraft, handleEmailSelect, handleForward,
                   handleForwardAsAttachment, handleLoadConversationEmail, handleMarkAsSpam,
                   handleMarkConversationEmailRead, handleMobileBack, handleMoveToMailbox, handleMvPopOut,

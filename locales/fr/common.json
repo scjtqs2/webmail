@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "La connexion avec ce fournisseur n'est pas configurée correctement. L'administrateur doit définir son adresse d'émetteur (issuer).",
       "token_exchange_failed": "Votre mot de passe et votre code ont été acceptés, mais le serveur de messagerie a refusé d'ouvrir une session pour cette application. Demandez à votre administrateur de vérifier les paramètres de son client OAuth.",
       "login_refused": "Le serveur de messagerie a refusé cette connexion avant de vérifier votre code. Demandez à votre administrateur de vérifier les paramètres de son client OAuth.",
-      "primary_sign_in_required": "Connectez-vous d'abord à votre compte principal. Ce serveur ne peut être ajouté que comme compte supplémentaire."
+      "primary_sign_in_required": "Connectez-vous d'abord à votre compte principal. Ce serveur ne peut être ajouté que comme compte supplémentaire.",
+      "server_too_old": "Bulwark nécessite Stalwart 1.0.3 ou une version plus récente. Mettez Stalwart à jour, ou utilisez Bulwark 1.22 d'ici là."
     },
     "show_password": "Afficher le mot de passe",
     "hide_password": "Masquer le mot de passe",
@@ -533,8 +534,6 @@
       "mark_read": "Marquer comme lu",
       "mark_unread": "Marquer comme non lu",
       "delete": "Supprimer",
-      "delete_confirm_title": "Supprimer ces e-mails ?",
-      "delete_confirm_message": "Voulez-vous vraiment supprimer {count, plural, one {1 e-mail} other {# e-mails}} ?",
       "clear_selection": "Effacer la sélection",
       "more": "Plus d'actions pour la sélection"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Replanifier",
     "cancel_and_edit": "Annuler et modifier",
     "cancel_and_compose_again": "Annuler et rédiger à nouveau",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Supprimer cet e-mail ?} other {Supprimer # e-mails ?}}",
-      "delete_message": "{count, plural, one {Il sera déplacé dans la corbeille.} other {Ils seront déplacés dans la corbeille.}}",
-      "archive_title": "{count, plural, one {Archiver cet e-mail ?} other {Archiver # e-mails ?}}",
-      "archive_message": "{count, plural, one {Il sera déplacé dans vos archives.} other {Ils seront déplacés dans vos archives.}}",
-      "delete": "Supprimer",
-      "archive": "Archiver"
-    },
     "status": {
       "folder_loaded": "{folder} : {count, plural, =0 {aucun message} one {# message} other {# messages}}",
       "search_results": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Copier l’adresse du lien",
     "read_receipt": {
       "prompt": "L''expéditeur demande un accusé de lecture :",
+      "label": "Accusé de lecture",
       "send": "Envoyer l''accusé",
       "ignore": "Ignorer",
+      "requested_by": "Demandé par {address}",
       "sent": "Accusé de lecture envoyé.",
       "send_failed": "Impossible d''envoyer l''accusé de lecture",
       "mdn_subject": "Lu : {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Afficher les détails",
     "hide_details": "Masquer les détails",
     "external_content_warning": "Les images et le contenu externe ont été bloqués",
+    "external_content_label": "Contenu externe",
     "load_external_content": "Charger les images",
     "trust_sender": "Toujours faire confiance à cet expéditeur",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Masquer le panneau du plugin",
     "plugin_panel": "Panneau du plugin",
     "copy": "Copier",
+    "quick_reply_saved_to_drafts": "Non envoyé. Enregistré dans les brouillons.",
+    "quick_reply_copy_in_drafts": "Une copie se trouve dans les brouillons.",
     "contact_added": "Contact ajouté",
     "save_to_files": {
       "title": "Enregistrer dans Fichiers",
@@ -1159,11 +1155,30 @@
     "show": "Afficher"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Déplacer vers la boîte de réception",
+    "move_to_inbox": "Déplacer vers la boîte de réception"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Supprimer cet e-mail ?} other {Supprimer # e-mails ?}}",
+    "delete_message": "{count, plural, one {Il sera déplacé dans la corbeille.} other {Ils seront déplacés dans la corbeille.}}",
+    "delete_conversation_title": "Supprimer cette conversation ?",
+    "delete_conversation_message": "Ses messages seront déplacés dans la corbeille.",
+    "includes_sent": "{count, plural, one {Cela inclut un message que vous avez envoyé.} other {Cela inclut # messages que vous avez envoyés.}}",
+    "archive_title": "{count, plural, one {Archiver cet e-mail ?} other {Archiver # e-mails ?}}",
+    "archive_message": "{count, plural, one {Il sera déplacé dans vos archives.} other {Ils seront déplacés dans vos archives.}}",
+    "archive_conversation_title": "Archiver cette conversation ?",
+    "archive_conversation_message": "Ses messages seront déplacés dans vos archives.",
+    "delete": "Supprimer",
+    "archive": "Archiver",
+    "delete_confirm_title": "Supprimer ces e-mails ?",
+    "delete_confirm_message": "Voulez-vous vraiment supprimer {count, plural, one {1 e-mail} other {# e-mails}} ?",
     "delete_forever_title": "Supprimer définitivement ce message ?",
     "delete_forever_batch_title": "{count, plural, one {Supprimer définitivement ce message ?} other {Supprimer définitivement ces # messages ?}}",
     "delete_forever_message": "Vous ne pourrez pas le récupérer.",
-    "delete_forever_batch_message": "{count, plural, one {Vous ne pourrez pas le récupérer.} other {Vous ne pourrez pas les récupérer.}}"
+    "delete_forever_batch_message": "{count, plural, one {Vous ne pourrez pas le récupérer.} other {Vous ne pourrez pas les récupérer.}}",
+    "delete_conversation_forever_title": "Supprimer définitivement cette conversation ?",
+    "delete_conversation_forever_message": "{count, plural, one {Vous ne pourrez pas récupérer son message.} other {Vous ne pourrez pas récupérer ses # messages.}}",
+    "delete_mixed_message": "{forever, plural, one {# message sera supprimé définitivement} other {# messages seront supprimés définitivement}}, {trash, plural, one {# sera déplacé dans la corbeille} other {# seront déplacés dans la corbeille}}.",
+    "leave_line": "{count, plural, one {Il quitte {folder} et reste dans son autre dossier.} other {# messages quittent {folder} et restent dans leurs autres dossiers.}}"
   },
   "external_mail": {
     "sender_label": "Externe",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "Adresses email des destinataires",
     "cc_placeholder": "Destinataires en copie",
     "bcc_placeholder": "Destinataires en copie cachée",
+    "domain_typo_hint": "Vouliez-vous dire {address} ?",
     "subject_placeholder": "Objet",
     "cc_label": "Cc :",
     "bcc_label": "Cci :",
@@ -1585,6 +1601,15 @@
     "source_copied": "Source copiée dans le presse-papiers",
     "error_sending": "Échec de l'envoi de l'email",
     "error_deleting": "Échec de la suppression de l'email",
+    "some_not_deleted": "{count, plural, one {# message n'a pas pu être supprimé} other {# messages n'ont pas pu être supprimés}}",
+    "deleted_mixed": "{forever, plural, one {# message supprimé définitivement} other {# messages supprimés définitivement}}, {trash, plural, one {# déplacé dans la corbeille} other {# déplacés dans la corbeille}}",
+    "server_said": "Le serveur a répondu : {reason}",
+    "delete_refused": "Le serveur a refusé de les supprimer sans donner de raison.",
+    "delete_trash_missing": "L'un des comptes n'a pas de dossier Corbeille.",
+    "spam_own_copies": "{count, plural, one {Non signalé comme spam : vous avez envoyé ce message.} other {Non signalés comme spam : vous avez envoyé ces messages.}}",
+    "row_only_drafts": "{count, plural, one {Inchangé : c'est un brouillon. Ouvrez Brouillons pour le modifier.} other {Inchangés : ce sont des brouillons. Ouvrez Brouillons pour les modifier.}}",
+    "archive_own_copies": "{count, plural, one {Non archivé : vous avez envoyé ce message, il reste dans Envoyés.} other {Non archivés : vous avez envoyé ces messages, ils restent dans Envoyés.}}",
+    "left_folder": "{count, plural, one {Retiré de {folder}. Il reste dans son autre dossier.} other {# retirés de {folder}. Ils restent dans leurs autres dossiers.}}",
     "error_loading": "Échec du chargement des emails",
     "new_email": "Nouvel email",
     "new_email_from": "De {sender}",
@@ -2505,6 +2530,10 @@
         "label": "Suggérer des destinataires des boîtes partagées",
         "description": "Quand vous envoyez depuis l'adresse d'une boîte partagée, les personnes auxquelles cette boîte a écrit sont aussi proposées. À la connexion, les messages récents du dossier Envoyés de chaque boîte partagée sont lus."
       },
+      "collect_recipient_addresses": {
+        "label": "Collecter les adresses auxquelles vous écrivez",
+        "description": "Les personnes à qui vous envoyez un message et qui ne figurent dans aucun de vos carnets d'adresses sont conservées dans le carnet « Collected Addresses » sur le serveur et proposées quand vous rédigez. Désactivé, rien de nouveau n'est collecté ; vous pouvez supprimer ce qu'il contient dans Contacts."
+      },
       "hide_inline_image_attachments": {
         "label": "Masquer les images intégrées des pièces jointes",
         "description": "Les images intégrées au corps du message ne sont pas listées comme pièces jointes séparées"
@@ -2802,7 +2831,6 @@
         "enabled": "Chiffrement au repos activé",
         "disabled_success": "Chiffrement au repos désactivé",
         "error": "Impossible de mettre à jour les paramètres de chiffrement",
-        "algorithm_label": "Algorithme de chiffrement",
         "encrypt_on_append": "Chiffrer les nouveaux e-mails lors du téléversement",
         "allow_spam_training": "Autoriser l'apprentissage antispam avant le chiffrement des e-mails",
         "enable_encryption": "Activer le chiffrement",
@@ -4232,6 +4260,7 @@
     "delete": "Supprimer",
     "delete_conversation": "Supprimer la conversation",
     "delete_conversation_forever": "Supprimer définitivement la conversation",
+    "move_conversation": "Déplacer la conversation vers…",
     "mark_as_spam": "Signaler comme spam",
     "not_spam": "Pas un spam",
     "tag": "Étiquette",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "ex. Équipe, Famille",
       "name_required": "Le nom du groupe est requis",
       "save_failed": "Échec de l'enregistrement du groupe",
+      "created": "Groupe créé",
+      "updated": "Groupe mis à jour",
       "members_label": "Membres",
       "search_members": "Rechercher des contacts à ajouter...",
       "no_members": "Aucun membre dans ce groupe",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "Répondre pour {name}",
     "no_write": "Vous voyez les invitations de {name}, mais vous ne pouvez pas y répondre à sa place. Demandez-lui un accès en modification.",
-    "also_invited": "Vous êtes aussi invité, et ce serveur ne distingue pas votre réponse de celle de {name}. {name} doit répondre lui-même à celle-ci.",
     "answered_by": "Réponse de {who}",
     "organizer_owner": "{name} (envoyé par vous)",
     "organizer_me": "Vous"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "La version {version} est disponible. Bulwark est installé pour tous les utilisateurs de cet ordinateur, c'est donc un administrateur qui installe les mises à jour.",
     "status_older": "Vous avez une bêta. La version stable {version} est plus ancienne, Bulwark reste donc sur cette version jusqu'à ce que la version stable la rattrape.",
     "status_error": "Impossible de rechercher les mises à jour. Bulwark réessaiera plus tard.",
+    "status_refused": "Une mise à jour n’a pas été installée, car sa signature n’a pas pu être vérifiée. Cette version continue de fonctionner, et Bulwark réessaiera lors de la prochaine recherche. Si cela se reproduit, installez la dernière version depuis la page des versions.",
     "status_off": "Votre organisation a désactivé les mises à jour dans l’application.",
     "check": "Rechercher",
     "restart": "Redémarrer pour mettre à jour",
     "download": "Télécharger",
+    "open_releases": "Ouvrir la page des versions",
     "install_older": "Installer une version plus ancienne…",
     "channel_label": "Canal de mise à jour",
     "channel_description": "Les versions bêta arrivent plus tôt et peuvent avoir plus de problèmes.",

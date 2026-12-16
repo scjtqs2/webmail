@@ -8,6 +8,7 @@ import { debug } from '@/lib/debug';
 import { calendarHooks, contactHooks, settingsHooks } from '@/lib/plugin-hooks';
 import { BIRTHDAY_CALENDAR_ID } from '@/lib/birthday-calendar';
 import { useSettingsStore } from './settings-store';
+import { useIdentityStore } from './identity-store';
 import { resolveAccountClient } from '@/lib/cross-account-ids';
 import { scopedId } from '@/lib/jmap/scoped-ids';
 import { prefixAddressBooksWithLocalAccount, prefixContactsWithLocalAccount, resolveRawAddressBookIds, serverRef, sharedAccountCard } from '@/stores/contacts/routing';
@@ -15,12 +16,13 @@ import { usePolicyStore } from './policy-store';
 import { MAX_SUGGESTIONS, matchRank, normalizeSuggestions, type RecipientSuggestion } from '@/lib/contacts/recipient-suggestions';
 import { recipientsOf, sentMailboxOf, sharedSentMailboxOf } from '@/lib/contacts/sent-recipients';
 import { collectContactEmails, consolidateTrustedSenderBooks, mergeLocalTrustedSenders } from '@/lib/contacts/trusted-senders-book';
+import { COLLECTED_ADDRESSES_BOOK_NAME, collectedAddressesBookOf, forgetCollectedAddressesBook, isCollectedAddressesBook, isOnlyInBooks } from '@/lib/contacts/collected-addresses';
 import { inlineContactMedia, writeContactWithNewPhoto, type ContactSaveOptions } from '@/lib/contact-media';
 import { contactToView } from '@/lib/plugin-projection';
 import { PrincipalsRequestError } from '@/lib/jmap/principals-error';
 import { isNetworkFailure } from '@/lib/jmap/core/interceptor';
 import { PartialAccountsError, partialAccounts, withFailedAccountsKept } from '@/lib/jmap/partial-accounts';
-import type { Principal } from '@/lib/jmap/types';
+import type { EmailAddress, Principal } from '@/lib/jmap/types';
 import { currentStoreEpoch } from '@/lib/store-epoch';
 import { membersOfGroup, planGroupMoves, type MergePlan } from '@/lib/contacts/merge';
 import { planRelatedToCleanup } from '@/lib/contact-related';
@@ -216,7 +218,8 @@ export function normalizeContactPhotoUri(uri: string, mediaType?: string): strin
 /**
  * A contact photo as something to show: a URI (https, or a data: URI with
  * its media type fixed), or a blob that still has to be downloaded. Stalwart
- * 1.0 returns every embedded photo as a blob; 0.16 as a data: URI.
+ * returns every embedded photo as a blob; a card stored by Stalwart 0.16 may
+ * still carry a data: URI.
  */
 export type ContactPhotoRef =
   | { uri: string }
@@ -284,6 +287,17 @@ export const TRUSTED_SENDERS_BOOK_NAME = 'Trusted Senders';
 /** In-flight trusted senders load, shared by all callers to keep it single-flight. */
 let trustedSendersLoadPromise: Promise<void> | null = null;
 
+/**
+ * Addresses compose suggests without collecting them: the loaded contacts
+ * (the collected book's included), the directory and the user's identities.
+ */
+function knownRecipientAddresses(state: Pick<ContactStore, 'contacts' | 'directoryPrincipals'>): Set<string> {
+  const known = new Set(collectContactEmails(state.contacts));
+  for (const principal of state.directoryPrincipals) known.add(principal.email.toLowerCase().trim());
+  for (const identity of useIdentityStore.getState().identities) known.add(identity.email.toLowerCase().trim());
+  return known;
+}
+
 // The store's `sentMailboxId` is the Sent folder of the account in view, and
 // `sentMailboxOwner` the client it came from. A message composed from another
 // account's identity searches through that account's client, where the id
@@ -347,9 +361,10 @@ interface ContactStore {
   directoryLoaded: boolean;
   directoryStatus: DirectoryStatus;
 
-  fetchContacts: (client: IJMAPClient) => Promise<void>;
+  /** `background`: a load nobody on screen waits for (start-up off its page); it goes after what someone waits for. */
+  fetchContacts: (client: IJMAPClient, options?: { background?: boolean }) => Promise<void>;
   fetchDirectory: (client: IJMAPClient) => Promise<void>;
-  fetchAddressBooks: (client: IJMAPClient) => Promise<void>;
+  fetchAddressBooks: (client: IJMAPClient, options?: { background?: boolean }) => Promise<void>;
   fetchAllAccountsContacts: (accounts: ContactAccountClient[]) => Promise<void>;
   fetchAllAccountsAddressBooks: (accounts: ContactAccountClient[]) => Promise<void>;
   /**
@@ -449,6 +464,12 @@ interface ContactStore {
   // On-demand "search the server" for recipients not in the recent cache;
   // `sendingAccountId`: a shared account whose Sent folder is searched too.
   searchRecipients: (client: IJMAPClient, query: string, sendingAccountId?: string) => Promise<Array<{ name: string; email: string }>>;
+  /**
+   * After a send: its recipients (To, Cc and Bcc) are suggested at once, and
+   * with collectRecipientAddresses on, those in no address book are filed
+   * in the "Collected Addresses" book of the login that sent the message.
+   */
+  collectSentRecipients: (client: IJMAPClient, recipients: EmailAddress[]) => Promise<void>;
 }
 
 /** One entry of the company directory: a principal that has an address. */
@@ -638,7 +659,7 @@ export const useContactStore = create<ContactStore>()(
         set({ accountClients: accounts && accounts.length > 0 ? accounts : null });
       },
 
-      fetchContacts: async (client) => {
+      fetchContacts: async (client, options) => {
         // While the Pro shell lists every login, a refresh lists them all too.
         const merged = get().accountClients;
         if (merged) return get().fetchAllAccountsContacts(merged);
@@ -646,7 +667,7 @@ export const useContactStore = create<ContactStore>()(
         const seq = ++contactsLoadSeq;
         set({ isLoading: true, error: null });
         try {
-          const contacts = await client.getAllContacts();
+          const contacts = await client.getAllContacts(options);
           if (currentStoreEpoch() !== epoch || seq !== contactsLoadSeq) return;
           set({ contacts, isLoading: false, contactsLoaded: true });
         } catch (error) {
@@ -695,13 +716,13 @@ export const useContactStore = create<ContactStore>()(
         }
       },
 
-      fetchAddressBooks: async (client) => {
+      fetchAddressBooks: async (client, options) => {
         const merged = get().accountClients;
         if (merged) return get().fetchAllAccountsAddressBooks(merged);
         const epoch = currentStoreEpoch();
         const seq = ++addressBooksLoadSeq;
         try {
-          const addressBooks = await client.getAllAddressBooks();
+          const addressBooks = await client.getAllAddressBooks(options);
           if (currentStoreEpoch() !== epoch || seq !== addressBooksLoadSeq) return;
           set({ addressBooks });
         } catch (error) {
@@ -940,7 +961,7 @@ export const useContactStore = create<ContactStore>()(
       },
 
       getAutocomplete: (query, options) => {
-        const { contacts } = get();
+        const { contacts, addressBooks } = get();
         if (!query || query.length < 1) return [];
 
         const lower = query.toLowerCase();
@@ -954,7 +975,19 @@ export const useContactStore = create<ContactStore>()(
           ranks.set(suggestion, rank);
         };
 
+        // Cards only in the "Collected Addresses" book were never saved as
+        // contacts: they rank with the recent recipients.
+        const collectedBooks = new Set(addressBooks.filter(isCollectedAddressesBook).map((book) => book.id));
+        const collected: Array<{ name: string; email: string }> = [];
+
         for (const contact of contacts) {
+          if (collectedBooks.size > 0 && isOnlyInBooks(contact, collectedBooks)) {
+            const name = getContactDisplayName(contact);
+            for (const emailEntry of Object.values(contact.emails ?? {})) {
+              if (emailEntry.address) collected.push({ name, email: emailEntry.address });
+            }
+            continue;
+          }
           if (contact.kind === 'group') {
             // Suggest the group itself as a single entry (Outlook-style);
             // the composer turns it into one chip carrying the members.
@@ -1012,15 +1045,17 @@ export const useContactStore = create<ContactStore>()(
         // duplicates). These carry the display name from the message, so match
         // on name or address.
         // Sending from a shared mailbox's address, the people that mailbox
-        // wrote to follow the user's own.
+        // wrote to follow the user's own. The collected addresses come first:
+        // they keep the people the Sent folder's latest messages no longer
+        // reach.
         const { recentRecipients, sharedRecentRecipients } = get();
         const sendingAccountId = options?.sendingAccountId;
         const shared = sendingAccountId && useSettingsStore.getState().sharedSentRecipientSuggestions
           ? sharedRecentRecipients[sendingAccountId] ?? []
           : [];
-        if (recentRecipients.length > 0 || shared.length > 0) {
+        if (collected.length > 0 || recentRecipients.length > 0 || shared.length > 0) {
           const seenRecent = new Set(results.map(r => r.email.toLowerCase()));
-          for (const rec of [...recentRecipients, ...shared]) {
+          for (const rec of [...collected, ...recentRecipients, ...shared]) {
             const addr = rec.email.toLowerCase();
             if (seenRecent.has(addr)) continue;
             const rank = matchRank(lower, addr, rec.name);
@@ -1615,6 +1650,45 @@ export const useContactStore = create<ContactStore>()(
           merged.push(r);
         }
         return merged;
+      },
+
+      collectSentRecipients: async (client, recipients) => {
+        const sent = recipientsOf([{ to: recipients }]);
+        if (sent.length === 0) return;
+        // Suggested at once, newest first: the Sent folder is read once per
+        // session, and never had the Bcc recipients.
+        const sentAddresses = new Set(sent.map((recipient) => recipient.email.toLowerCase().trim()));
+        set((state) => ({
+          recentRecipients: [...sent, ...state.recentRecipients.filter((recipient) => !sentAddresses.has(recipient.email.toLowerCase().trim()))],
+        }));
+
+        if (!useSettingsStore.getState().collectRecipientAddresses || !client.supportsContacts?.()) return;
+        // Before the contacts are in, every saved contact would look new.
+        if (!get().contactsLoaded) return;
+        const known = knownRecipientAddresses(get());
+        const uncollected = sent.filter((recipient) => !known.has(recipient.email.toLowerCase().trim()));
+        if (uncollected.length === 0) return;
+        const book = await collectedAddressesBookOf(client);
+        for (const recipient of uncollected) {
+          const address = recipient.email.toLowerCase().trim();
+          // Taken before the request, so a second send meanwhile skips it.
+          if (book.addresses.has(address)) continue;
+          book.addresses.add(address);
+          try {
+            await client.createContact({
+              addressBookIds: { [book.id]: true },
+              ...(recipient.name ? { name: { full: recipient.name } } : {}),
+              emails: { email: { address: recipient.email.trim() } },
+            });
+            debug.log('contacts', 'Collected', address, 'into', COLLECTED_ADDRESSES_BOOK_NAME);
+          } catch (error) {
+            book.addresses.delete(address);
+            // The book may be gone (deleted in another client): look it up
+            // again on the next send instead of filing into it forever.
+            forgetCollectedAddressesBook(client);
+            debug.error('Failed to collect a recipient address:', address, error);
+          }
+        }
       },
 
       loadTrustedSendersBook: async (client) => {

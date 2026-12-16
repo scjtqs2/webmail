@@ -9,11 +9,12 @@
  */
 import { call, sendBatch } from './batch';
 import { BlobTransfers } from './blobs';
-import type { JmapTransport } from './transport';
+import type { JmapTransport, RequestOptions } from './transport';
 import { answerAt, resultOf } from './calls';
 import { RateLimitError } from './errors';
 import { isNetworkFailure, OfflineUnavailableError } from './interceptor';
 import { CONCURRENT_REQUEST_RETRY_DELAYS_MS, isConcurrentRequestRefusal } from './server-quirks';
+import { isUnsupportedStalwart, STALWART_TOO_OLD } from './server-floor';
 import { PushConnection } from './push';
 import type { JmapCoreHooks } from './session';
 import {
@@ -56,6 +57,9 @@ export class JmapCore extends PushConnection {
   /** Pass this to the typed calls after connecting, e.g. mail.getEmailObjects. */
   readonly transport: JmapTransport;
 
+  /** The same for work nobody waits on (counts, owners, quota): it goes after what someone waits for. */
+  protected readonly backgroundTransport: JmapTransport;
+
   protected lastPingTime: number = 0;
 
   protected pingInterval: ReturnType<typeof setInterval> | null = null;
@@ -66,6 +70,9 @@ export class JmapCore extends PushConnection {
 
   protected pingSkipRemaining = 0;
 
+  // An echo still on its way: a tick skips instead of queueing another.
+  protected pinging = false;
+
   constructor(serverUrl: string, username: string, password: string, hooks: JmapCoreHooks = {}) {
     super(serverUrl, username, password, hooks);
     this.transport = {
@@ -74,13 +81,17 @@ export class JmapCore extends PushConnection {
       upload: (accountId, body, contentType) => {
         const template = this.session?.uploadUrl;
         if (!template) throw new Error('Upload URL not available');
-        return this.authenticatedFetch(template.replace('{accountId}', encodeURIComponent(accountId)), {
+        const url = template.replace('{accountId}', encodeURIComponent(accountId));
+        return this.inSlot((timeoutMs) => this.authenticatedFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': contentType },
           body,
-        });
+        }, { timeoutMs }), JmapCore.REQUEST_TIMEOUT_MS, { kind: 'upload' });
       },
-      download: (accountId, blobId, name, type) => this.authenticatedFetch(this.getBlobDownloadUrl(blobId, name, type, accountId), {}),
+      download: (accountId, blobId, name, type) => {
+        const url = this.getBlobDownloadUrl(blobId, name, type, accountId);
+        return this.inSlot((timeoutMs) => this.authenticatedFetch(url, {}, { timeoutMs }), JmapCore.REQUEST_TIMEOUT_MS, { kind: 'download' });
+      },
       accountFor: (capability) => this.primaryAccountFor(capability),
       account: (accountId) => this.accounts[accountId],
       hasCapability: (capability) => this.hasCapability(capability),
@@ -91,6 +102,10 @@ export class JmapCore extends PushConnection {
         maxSizeUpload: this.getMaxSizeUpload(),
         maxConcurrentRequests: this.getMaxConcurrentRequests(),
       }),
+    };
+    this.backgroundTransport = {
+      ...this.transport,
+      request: (methodCalls, using, options) => this.request(methodCalls, using, { ...options, background: true }),
     };
     this.blobs = this.blobTransfers();
   }
@@ -107,10 +122,11 @@ export class JmapCore extends PushConnection {
       get session() { return client.session; },
       get downloadUrl() { return client.downloadUrl; },
       get quirks() { return client.quirks; },
-      confirmTokenBeforeXhr: () => this.confirmTokenBeforeXhr(),
+      confirmTokenBeforeXhr: (options) => this.confirmTokenBeforeXhr(options),
       timedFetch: (...args) => this.timedFetch(...args),
       authenticatedFetch: (...args) => this.authenticatedFetch(...args),
       parseRetryAfter: JmapCore.parseRetryAfter,
+      inBlobSlot: (kind, send, timeoutMs, signal) => this.inSlot(send, timeoutMs, { kind, signal }),
     });
   }
 
@@ -185,10 +201,12 @@ export class JmapCore extends PushConnection {
       ) {
         throw new Error('No mail account found in session');
       }
+      if (isUnsupportedStalwart(session)) throw new Error(STALWART_TOO_OLD);
       this.rewriteSessionUrls(session);
 
       this.session = session;
       this.capabilities = session.capabilities || {};
+      this.requestSlots.limitChanged();
       this.apiUrl = session.apiUrl;
       this.downloadUrl = session.downloadUrl;
       this.accounts = session.accounts || {};
@@ -239,8 +257,13 @@ export class JmapCore extends PushConnection {
       // just shown the server reachable; an echo would only repeat that. When
       // the stream goes quiet or drops, the echo is back on the next tick.
       if (this.pingFailureCount === 0 && this.isPushStreamLive()) return;
+      if (this.pinging) return;
+      this.pinging = true;
       try {
-        await this.ping();
+        // Background, but with a deadline that counts its wait for a slot, as
+        // when it was a user request: a lost connection shows within 30 s of
+        // the tick either way.
+        await this.ping({ background: true, deadlineCountsWait: true });
         this.pingFailureCount = 0;
         this.connectionChangeCallback?.(true);
       } catch (error) {
@@ -261,6 +284,8 @@ export class JmapCore extends PushConnection {
         } catch (reconnectError) {
           this.hooks.log?.('error', 'Reconnection failed:', reconnectError);
         }
+      } finally {
+        this.pinging = false;
       }
     }, 30_000);
   }
@@ -272,7 +297,8 @@ export class JmapCore extends PushConnection {
     }
   }
 
-  async ping(): Promise<void> {
+  /** `background`: the keep-alive's own echo, which nobody waits for. */
+  async ping(options?: { background?: boolean; deadlineCountsWait?: boolean }): Promise<void> {
     if (!this.apiUrl) {
       throw new Error('Not connected');
     }
@@ -280,7 +306,7 @@ export class JmapCore extends PushConnection {
     const now = Date.now();
     const response = await sendBatch(this.transport, [
       call("Core/echo", { ping: "pong" })
-    ]);
+    ], undefined, options?.background ? { background: true, deadlineCountsWait: options.deadlineCountsWait } : undefined);
 
     if (!resultOf(answerAt(response), "Core/echo")) {
       throw new Error('Ping failed');
@@ -320,7 +346,7 @@ export class JmapCore extends PushConnection {
    * `deviceOnly`: the other way round. What belongs to a draft saved on the
    * device stays with it, even if the server came back in between.
    */
-  protected async request(methodCalls: JmapMethodCall[], using?: string[], opts?: { transfer?: boolean; skipOfflineRecord?: boolean; networkOnly?: boolean; deviceOnly?: boolean }): Promise<JmapResponse> {
+  protected async request(methodCalls: JmapMethodCall[], using?: string[], opts?: RequestOptions): Promise<JmapResponse> {
     if (!this.apiUrl) {
       throw new Error('Not connected. Call connect() first.');
     }
@@ -375,7 +401,7 @@ export class JmapCore extends PushConnection {
     return this.request(methodCalls, using, { networkOnly: true, skipOfflineRecord: true });
   }
 
-  protected async networkRequest(methodCalls: JmapMethodCall[], using?: string[], opts?: { transfer?: boolean }): Promise<JmapResponse> {
+  protected async networkRequest(methodCalls: JmapMethodCall[], using?: string[], opts?: RequestOptions): Promise<JmapResponse> {
 
     const requestBody = {
       using: using || (hasSubmissionMethod(methodCalls) ? [...SUBMISSION_USING] : ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"]),
@@ -385,15 +411,18 @@ export class JmapCore extends PushConnection {
 
     const apiUrl = this.apiUrl;
     for (let attempt = 0; ; attempt++) {
-      const response = await this.gated(methodCalls, () =>
+      // A mail import or export's own requests are bulk work, as background work is.
+      const kind = opts?.background || opts?.transfer ? 'background' : 'user';
+      const response = await this.gated(methodCalls, (timeoutMs) =>
         this.authenticatedFetch(apiUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body,
-        }, opts?.transfer ? { transfer: true } : undefined),
-      );
+          ...(opts?.signal ? { signal: opts.signal } : {}),
+        }, { timeoutMs, ...(opts?.transfer ? { transfer: true } : {}) }),
+      { kind, signal: opts?.signal, deadlineCountsWait: opts?.deadlineCountsWait });
 
       const responseText = await response.text();
 
@@ -437,9 +466,10 @@ export class JmapCore extends PushConnection {
    * the token lately (the machine slept, say), check it with a fetch first:
    * that one omits credentials, and an expired token is refreshed there.
    */
-  private async confirmTokenBeforeXhr(): Promise<void> {
+  private async confirmTokenBeforeXhr(options?: { renewOnly?: boolean }): Promise<void> {
     // The upload doesn't go through authenticatedFetch: renew a run-out token here.
     if (this.tokenRunOut()) await this.renewExpiredToken();
+    if (options?.renewOnly) return;
     if (this.hooks.credentials !== 'omit' || this.authMode !== 'bearer' || !this.onTokenRefresh) return;
     if (Date.now() - this.authAcceptedAt < JmapCore.AUTH_ACCEPTED_FRESH_MS) return;
     await sendBatch(this.transport, [call('Core/echo', {})]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "@/components/icons";
 import { useAuthStore } from "@/stores/auth-store";
@@ -290,6 +290,11 @@ export const SchedulingTimeline = forwardRef<HTMLDivElement, SchedulingTimelineP
   // "Find the next free time" when the day has none: the ten working days after it.
   const [next, setNext] = useState<{ key: string; busy: boolean; outcome: SuggestionOutcome | null } | null>(null);
   const nextHere = next?.key === loadKey ? next : null;
+  // The day and people on screen when a search answers: one asked for
+  // another day or other people must not move the event. Taken over at
+  // commit, so a render React throws away doesn't count as on screen.
+  const loadKeyRef = useRef(loadKey);
+  useLayoutEffect(() => { loadKeyRef.current = loadKey; });
   const findNext = async () => {
     if (!client) return;
     const key = loadKey;
@@ -305,6 +310,12 @@ export const SchedulingTimeline = forwardRef<HTMLDivElement, SchedulingTimelineP
       visibleOwners,
       ownWindow: savedWindow ?? null,
     }).catch((): SuggestionOutcome => ({ kind: "unavailable" }));
+    // Another day or other people on screen now: the event stays where it is,
+    // and the search ends, so going back to this day offers it again.
+    if (loadKeyRef.current !== key) {
+      setNext((now) => (now?.key === key ? null : now));
+      return;
+    }
     if (outcome.kind === "ok" && outcome.result.slots.length > 0) {
       setNext(null);
       onPick(outcome.result.slots[0]);

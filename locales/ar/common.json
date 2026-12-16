@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "تسجيل الدخول عبر هذا المزوّد غير مُعدّ بشكل صحيح. يجب على المسؤول تعيين عنوان جهة الإصدار (issuer) الخاص به.",
       "token_exchange_failed": "تم قبول كلمة المرور والرمز، لكن خادم البريد رفض بدء جلسة لهذا التطبيق. اطلب من المسؤول التحقق من إعدادات عميل OAuth.",
       "login_refused": "رفض خادم البريد تسجيل الدخول هذا قبل التحقق من الرمز. اطلب من المسؤول التحقق من إعدادات عميل OAuth.",
-      "primary_sign_in_required": "سجّل الدخول إلى حسابك الرئيسي أولًا. لا يمكن إضافة هذا الخادم إلا كحساب إضافي."
+      "primary_sign_in_required": "سجّل الدخول إلى حسابك الرئيسي أولًا. لا يمكن إضافة هذا الخادم إلا كحساب إضافي.",
+      "server_too_old": "يحتاج Bulwark إلى Stalwart 1.0.3 أو أحدث. حدّث Stalwart، أو استخدم Bulwark 1.22 حتى ذلك الحين."
     },
     "show_password": "إظهار كلمة المرور",
     "hide_password": "إخفاء كلمة المرور",
@@ -533,8 +534,6 @@
       "mark_read": "تمييز كمقروءة",
       "mark_unread": "تمييز كغير مقروءة",
       "delete": "حذف",
-      "delete_confirm_title": "حذف هذه الرسائل؟",
-      "delete_confirm_message": "هل أنت متأكد أنك تريد حذف {count, plural, one {رسالة واحدة} other {# رسالة}}؟",
       "clear_selection": "إلغاء التحديد",
       "more": "مزيد من الإجراءات للمحدد"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "إعادة الجدولة",
     "cancel_and_edit": "إلغاء والتعديل",
     "cancel_and_compose_again": "إلغاء وإعادة الكتابة",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {حذف هذه الرسالة؟} other {حذف # رسائل؟}}",
-      "delete_message": "{count, plural, one {ستُنقل إلى سلة المهملات.} other {ستُنقل إلى سلة المهملات.}}",
-      "archive_title": "{count, plural, one {أرشفة هذه الرسالة؟} other {أرشفة # رسائل؟}}",
-      "archive_message": "{count, plural, one {ستُنقل إلى الأرشيف.} other {ستُنقل إلى الأرشيف.}}",
-      "delete": "حذف",
-      "archive": "أرشفة"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {لا توجد رسائل} one {رسالة واحدة} other {# رسائل}}",
       "search_results": "{count, plural, =0 {لا توجد نتائج} one {نتيجة واحدة} other {# نتائج}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "نسخ عنوان الرابط",
     "read_receipt": {
       "prompt": "طلب المُرسل إشعاره عند فتح هذه الرسالة.",
+      "label": "إيصال القراءة",
       "send": "إرسال إيصال",
       "ignore": "تجاهل",
+      "requested_by": "طلبه {address}",
       "sent": "تم إرسال إيصال القراءة.",
       "send_failed": "تعذّر إرسال إيصال القراءة",
       "mdn_subject": "تمت القراءة: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "إظهار التفاصيل",
     "hide_details": "إخفاء التفاصيل",
     "external_content_warning": "تم حظر الصور والمحتوى الخارجي",
+    "external_content_label": "محتوى خارجي",
     "load_external_content": "تحميل الصور",
     "trust_sender": "الوثوق بهذا المرسل دائمًا",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "إخفاء لوحة الإضافة",
     "plugin_panel": "لوحة الإضافة",
     "copy": "نسخ",
+    "quick_reply_saved_to_drafts": "لم يُرسَل. حُفظ في المسودات.",
+    "quick_reply_copy_in_drafts": "توجد نسخة في المسودات.",
     "contact_added": "أُضيفت جهة الاتصال",
     "save_to_files": {
       "title": "حفظ في الملفات",
@@ -1159,11 +1155,30 @@
     "show": "عرض"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "نقل إلى البريد الوارد",
+    "move_to_inbox": "نقل إلى البريد الوارد"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {حذف هذه الرسالة؟} other {حذف # رسائل؟}}",
+    "delete_message": "{count, plural, one {ستُنقل إلى سلة المهملات.} other {ستُنقل إلى سلة المهملات.}}",
+    "delete_conversation_title": "حذف هذه المحادثة؟",
+    "delete_conversation_message": "ستُنقل رسائلها إلى سلة المهملات.",
+    "includes_sent": "{count, plural, one {ويشمل ذلك رسالة أرسلتها.} two {ويشمل ذلك رسالتين أرسلتهما.} few {ويشمل ذلك # رسائل أرسلتها.} other {ويشمل ذلك # رسالة أرسلتها.}}",
+    "archive_title": "{count, plural, one {أرشفة هذه الرسالة؟} other {أرشفة # رسائل؟}}",
+    "archive_message": "{count, plural, one {ستُنقل إلى الأرشيف.} other {ستُنقل إلى الأرشيف.}}",
+    "archive_conversation_title": "أرشفة هذه المحادثة؟",
+    "archive_conversation_message": "ستُنقل رسائلها إلى الأرشيف.",
+    "delete": "حذف",
+    "archive": "أرشفة",
+    "delete_confirm_title": "حذف هذه الرسائل؟",
+    "delete_confirm_message": "هل أنت متأكد أنك تريد حذف {count, plural, one {رسالة واحدة} other {# رسالة}}؟",
     "delete_forever_title": "حذف هذه الرسالة نهائيًا؟",
     "delete_forever_batch_title": "{count, plural, one {حذف هذه الرسالة نهائيًا؟} other {حذف هذه الرسائل (#) نهائيًا؟}}",
     "delete_forever_message": "لا يمكنك استعادتها.",
-    "delete_forever_batch_message": "{count, plural, one {لا يمكنك استعادتها.} other {لا يمكنك استعادتها.}}"
+    "delete_forever_batch_message": "{count, plural, one {لا يمكنك استعادتها.} other {لا يمكنك استعادتها.}}",
+    "delete_conversation_forever_title": "حذف هذه المحادثة نهائيًا؟",
+    "delete_conversation_forever_message": "{count, plural, one {لا يمكنك استعادة رسالتها.} two {لا يمكنك استعادة رسالتيها.} few {لا يمكنك استعادة رسائلها الـ#.} other {لا يمكنك استعادة رسائلها الـ#.}}",
+    "delete_mixed_message": "{forever, plural, one {ستُحذف رسالة واحدة نهائيًا} two {ستُحذف رسالتان نهائيًا} few {ستُحذف # رسائل نهائيًا} other {ستُحذف # رسالة نهائيًا}}، {trash, plural, one {وتُنقل رسالة واحدة إلى سلة المهملات} two {وتُنقل رسالتان إلى سلة المهملات} few {وتُنقل # رسائل إلى سلة المهملات} other {وتُنقل # رسالة إلى سلة المهملات}}.",
+    "leave_line": "{count, plural, one {تغادر {folder} وتبقى في مجلدها الآخر.} other {# رسائل تغادر {folder} وتبقى في مجلداتها الأخرى.}}"
   },
   "external_mail": {
     "sender_label": "خارجي",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "عناوين البريد الإلكتروني للمستلمين",
     "cc_placeholder": "مستلمو النسخة",
     "bcc_placeholder": "مستلمو النسخة المخفية",
+    "domain_typo_hint": "هل تقصد {address}؟",
     "subject_placeholder": "الموضوع",
     "cc_label": "نسخة:",
     "bcc_label": "نسخة مخفية:",
@@ -1585,6 +1601,15 @@
     "source_copied": "تم نسخ المصدر إلى الحافظة",
     "error_sending": "فشل إرسال الرسالة",
     "error_deleting": "فشل حذف الرسالة",
+    "some_not_deleted": "{count, plural, zero {تعذّر حذف # رسالة} one {تعذّر حذف رسالة واحدة} two {تعذّر حذف رسالتين} few {تعذّر حذف # رسائل} many {تعذّر حذف # رسالة} other {تعذّر حذف # رسالة}}",
+    "deleted_mixed": "{forever, plural, one {حُذفت رسالة واحدة نهائيًا} two {حُذفت رسالتان نهائيًا} few {حُذفت # رسائل نهائيًا} other {حُذفت # رسالة نهائيًا}}، {trash, plural, one {ونُقلت رسالة واحدة إلى سلة المهملات} two {ونُقلت رسالتان إلى سلة المهملات} few {ونُقلت # رسائل إلى سلة المهملات} other {ونُقلت # رسالة إلى سلة المهملات}}",
+    "server_said": "قال الخادم: {reason}",
+    "delete_refused": "رفض الخادم حذفها دون ذكر السبب.",
+    "delete_trash_missing": "أحد الحسابات ليس فيه مجلد سلة مهملات.",
+    "spam_own_copies": "{count, plural, one {لم يُبلَّغ عنها كرسالة مزعجة: أنت من أرسلها.} other {لم يُبلَّغ عنها كرسائل مزعجة: أنت من أرسلها.}}",
+    "row_only_drafts": "{count, plural, one {لم يتغيّر شيء: هذه مسودة. افتح المسودات لتغييرها.} other {لم يتغيّر شيء: هذه مسودات. افتح المسودات لتغييرها.}}",
+    "archive_own_copies": "{count, plural, one {لم تُؤرشف: أنت من أرسل هذه الرسالة، فتبقى في المرسلة.} other {لم تُؤرشف: أنت من أرسل هذه الرسائل، فتبقى في المرسلة.}}",
+    "left_folder": "{count, plural, one {أُزيلت من {folder}. تبقى في مجلدها الآخر.} other {أُزيلت # من {folder}. تبقى في مجلداتها الأخرى.}}",
     "error_loading": "فشل تحميل الرسائل",
     "new_email": "رسالة جديدة",
     "new_email_from": "من {sender}",
@@ -2508,6 +2533,10 @@
         "label": "اقتراح مستلمين من صناديق البريد المشتركة",
         "description": "عند الإرسال من عنوان صندوق بريد مشترك، يُقترح أيضًا الأشخاص الذين راسلهم هذا الصندوق. تُقرأ الرسائل الأخيرة في مجلد المرسل لكل صندوق بريد مشترك عند تسجيل الدخول."
       },
+      "collect_recipient_addresses": {
+        "label": "جمع العناوين التي تراسلها",
+        "description": "يُحتفظ بالأشخاص الذين ترسل إليهم بريدًا ولا يوجدون في أي من دفاتر عناوينك في دفتر العناوين \"Collected Addresses\" على الخادم، ويُقترحون عند الكتابة. عند إيقاف هذا الخيار لا يُجمع شيء جديد، ويمكنك حذف ما فيه من جهات الاتصال."
+      },
       "hide_inline_image_attachments": {
         "label": "إخفاء الصور المضمّنة من المرفقات",
         "description": "الصور المضمّنة في نص الرسالة لا تُدرج كمرفقات منفصلة"
@@ -2809,7 +2838,6 @@
         "enabled": "تم تفعيل التشفير أثناء التخزين",
         "disabled_success": "تم تعطيل التشفير أثناء التخزين",
         "error": "فشل تحديث إعدادات التشفير",
-        "algorithm_label": "خوارزمية التشفير",
         "encrypt_on_append": "تشفير الرسائل الجديدة عند رفعها",
         "allow_spam_training": "السماح بتدريب مرشّح البريد العشوائي قبل تشفير الرسائل",
         "enable_encryption": "تفعيل التشفير",
@@ -4232,6 +4260,7 @@
     "delete": "حذف",
     "delete_conversation": "حذف المحادثة",
     "delete_conversation_forever": "حذف المحادثة نهائيًا",
+    "move_conversation": "نقل المحادثة إلى…",
     "mark_as_spam": "الإبلاغ عن بريد مزعج",
     "not_spam": "ليس مزعجًا",
     "tag": "وسم",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "مثال: فريق، عائلة",
       "name_required": "اسم المجموعة مطلوب",
       "save_failed": "فشل حفظ المجموعة",
+      "created": "تم إنشاء المجموعة",
+      "updated": "تم تحديث المجموعة",
       "members_label": "الأعضاء",
       "search_members": "بحث عن جهات اتصال لإضافتها...",
       "no_members": "لا يوجد أعضاء في هذه المجموعة",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "الرد نيابةً عن {name}",
     "no_write": "يمكنك رؤية دعوات {name} لكن لا يمكنك الرد عليها. اطلب صلاحية التعديل.",
-    "also_invited": "أنت مدعو أيضًا، ولا يستطيع هذا الخادم التمييز بين ردك ورد {name}. على {name} الرد على هذه الدعوة.",
     "answered_by": "ردّ عليها {who}",
     "organizer_owner": "{name} (مُرسَل منك)",
     "organizer_me": "أنت"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "الإصدار {version} متاح. Bulwark مثبَّت لجميع مستخدمي هذا الكمبيوتر، لذلك يثبّت المسؤول التحديثات.",
     "status_older": "لديك إصدار تجريبي. الإصدار المستقر {version} أقدم، لذلك يبقى Bulwark على هذا الإصدار حتى يلحق به الإصدار المستقر.",
     "status_error": "تعذّر البحث عن تحديثات. سيحاول Bulwark مرة أخرى لاحقًا.",
+    "status_refused": "لم يُثبَّت تحديث لأنه تعذّر التحقق من توقيعه. يستمر هذا الإصدار في العمل، وسيحاول Bulwark مرة أخرى عند البحث التالي. إذا تكرر ذلك، فثبّت أحدث إصدار من صفحة الإصدارات.",
     "status_off": "أوقفت مؤسستك التحديثات داخل التطبيق.",
     "check": "ابحث الآن",
     "restart": "أعد التشغيل للتحديث",
     "download": "تنزيل",
+    "open_releases": "افتح صفحة الإصدارات",
     "install_older": "تثبيت إصدار أقدم…",
     "channel_label": "قناة التحديث",
     "channel_description": "تصل الإصدارات التجريبية أبكر وقد تكون فيها مشكلات أكثر.",

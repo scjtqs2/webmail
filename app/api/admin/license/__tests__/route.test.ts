@@ -4,12 +4,22 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { makeSigner, signLicense } from '@/lib/license/__tests__/helpers';
+import { makeHybridSigner, makeSigner, signLicense, signLicenseV2 } from '@/lib/license/__tests__/helpers';
 import type { License, LicenseAdminStatus, LicenseStateFile } from '@/lib/license/types';
 
 const auth = vi.hoisted(() => ({ ok: true }));
 const mode = vi.hoisted(() => ({ noThirdParty: false }));
 const audits = vi.hoisted(() => [] as { action: string; detail: Record<string, unknown> }[]);
+// The BWL1 cut-off as a release would set it; null like the shipped constant unless a test sets it.
+const cutoff = vi.hoisted(() => ({ value: null as string | null, damaged: false }));
+vi.mock('@/lib/license/key', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/license/key')>();
+  return {
+    ...real,
+    verifyLicense: (input: string, keys: Parameters<typeof real.verifyLicense>[1] = {}) => real.verifyLicense(input, { bwl1AcceptedUntil: cutoff.value, ...keys }),
+    bwl1CutoffSettingDamaged: () => cutoff.damaged,
+  };
+});
 
 vi.mock('@/lib/admin/session', async () => {
   const { NextResponse } = await import('next/server');
@@ -164,10 +174,66 @@ describe('GET /api/admin/license', () => {
     expect((await get()).body.license?.renews).toBe(false);
   });
 
+  it('shows a sync that was offered only a BWL1 licence for the installed BWL2 one as failed, with what to do', async () => {
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    const v2 = await signLicenseV2(hybrid, {
+      issuedAt: new Date(Date.now() - 30 * DAY).toISOString(),
+      validFrom: new Date(Date.now() - 30 * DAY).toISOString(),
+      validUntil: new Date(Date.now() + 20 * DAY).toISOString(),
+    });
+    await install(v2);
+    answer = () => ({ json: { license: license({ validUntil: new Date(Date.now() + 400 * DAY).toISOString() }), renews: true } });
+    const synced = await post({ action: 'sync-now' });
+    expect(synced.status).toBe(502);
+    expect(synced.body.error).toContain('only in the format for older versions of Bulwark');
+    const { body } = await get();
+    expect(stateFile().license).toBe(v2);
+    expect(body.sync).toMatchObject({ lastSyncOk: false, lastSyncError: expect.stringContaining('download the licence file for older versions') });
+    // The end date of the installed licence counts: the page warns 20 days ahead.
+    expect(body.license).toMatchObject({ daysLeft: 20, renews: false });
+  });
+
+  it('installs a BWL2 licence file of 12 KB', async () => {
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    const hosts = Array.from({ length: 30 }, (_, i) => `${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.h${i}.example.org`);
+    const v2 = await signLicenseV2(hybrid, { hosts, validUntil: new Date(Date.now() + 200 * DAY).toISOString() });
+    const file = `# Bulwark licence
+# For Bulwark 1.23.0 or later.
+${v2}
+`;
+    expect(file.length).toBeGreaterThan(12 * 1024);
+    expect((await post({ action: 'install', license: file })).status).toBe(200);
+    expect(stateFile().license).toBe(v2);
+  });
+
   it('reports an expired licence as expired, with the days since it ended', async () => {
     await install(license({ validUntil: new Date(Date.now() - 3 * DAY).toISOString() }));
     const { body } = await get();
     expect(body.license).toMatchObject({ validity: 'expired', daysLeft: -3 });
+  });
+
+  it('says an installed BWL1 licence past the cut-off is replaced by the next sync, and lets Sync now do it', async () => {
+    cutoff.value = null;
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    await install(license({ validUntil: new Date(Date.now() + 400 * DAY).toISOString() }));
+    cutoff.value = new Date(Date.now() + 100 * DAY).toISOString().slice(0, 10);
+    try {
+      const before = (await get()).body;
+      expect(before).toMatchObject({ license: null, invalid: true, invalidReason: 'bwl1-retired' });
+      const v2 = await signLicenseV2(hybrid, {
+        issuedAt: new Date(Date.now() - 30 * DAY).toISOString(),
+        validFrom: new Date(Date.now() - 30 * DAY).toISOString(),
+        validUntil: new Date(Date.now() + 400 * DAY).toISOString(),
+      });
+      answer = () => ({ json: { license: v2 } });
+      expect((await post({ action: 'sync-now' })).status).toBe(200);
+      expect((await get()).body).toMatchObject({ invalid: false, invalidReason: null, license: { validity: 'active' } });
+    } finally {
+      cutoff.value = null;
+    }
   });
 
   it('marks a stored licence that no longer verifies, without showing it', async () => {
@@ -177,6 +243,14 @@ describe('GET /api/admin/license', () => {
     const { body, text } = await get();
     expect(body.license).toBeNull();
     expect(body.invalid).toBe(true);
+    expect(body.invalidReason).toBe('signature');
+    expect(body.settingsDamaged).toBe(false);
+    cutoff.damaged = true;
+    try {
+      expect((await get()).body.settingsDamaged).toBe(true);
+    } finally {
+      cutoff.damaged = false;
+    }
     expect(body.users).toMatchObject({ seats: null, over: 0 });
     expect(text).not.toContain('BWL1');
   });

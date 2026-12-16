@@ -6,6 +6,7 @@ import type { DeferredSnippetBatch } from '@/lib/search-snippet';
 import { andFilters, textConditions, textFilter } from '@/lib/jmap/search-utils';
 import { NOTE_KEYWORD } from '@/lib/team-mailboxes/hidden-folders';
 import { compareEmails, type SortLevel } from '@/lib/message-list-order';
+import { errorMessage } from '@/lib/error-message';
 
 export interface UnifiedAccountClient {
   // Display reference (avatar color / label). For personal entries this is the
@@ -233,7 +234,7 @@ async function fanOutPages(
       const result = await run(account);
       return result ? { account, result } : null;
     } catch (err) {
-      errors.set(account.accountId, err instanceof Error ? err.message : String(err));
+      errors.set(account.accountId, errorMessage(err));
       return null;
     }
   });
@@ -702,27 +703,6 @@ async function fanOutAccountQuery(
   sort: (a: Email, b: Email) => number,
 ): Promise<UnifiedFetchResult> {
   return fanOutPages(accounts, (account) => run(account, account.isShared ? account.accountId : undefined), sort);
-}
-
-/**
- * Returns the list of unified roles that exist in at least one account's
- * mailboxes.
- */
-export function getUnifiedRoles(
-  accounts: UnifiedAccountClient[],
-): UnifiedMailboxRole[] {
-  const roles: UnifiedMailboxRole[] = [];
-
-  for (const role of ALL_UNIFIED_ROLES) {
-    for (const account of accounts) {
-      if (findMailboxByRole(account.mailboxes, role)) {
-        roles.push(role);
-        break;
-      }
-    }
-  }
-
-  return roles;
 }
 
 /**

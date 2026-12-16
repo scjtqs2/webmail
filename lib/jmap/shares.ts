@@ -5,7 +5,7 @@
  */
 import { invoke, sendBatch, call, type Call, type SetMethod } from "./core/batch";
 import { confirmDismissal } from "./core";
-import type { MailboxRights, ShareNotification, AddressBookRights, CalendarRights, FileNodeRights } from "./types";
+import type { MailboxRights, ShareNotification, AddressBookRights, CalendarRights } from "./types";
 import { batched } from "./core/request-limits";
 import { jmapError, type JmapErrorInfo } from "./core/errors";
 import { buildShareSetCalls, failAll, parseShareTargets, readShareSetResults, SET_METHOD, type ShareChange, type ShareChangeResult, type ShareTarget } from "./share-batch";
@@ -14,7 +14,6 @@ import type { ClientHost } from "./client-host";
 import * as contacts from "./core/contacts";
 import { MAIL_SHARE_CAPABILITY, MAIL_CAPABILITY, PRINCIPALS_CAPABILITY, usingCapabilities } from "./core/protocol";
 import { answerAt, methodErrorOf } from "./core/calls";
-import { toLegacyRights } from "./filenode-wire";
 
 export class ShareSteps {
   constructor(private readonly c: ClientHost) {}
@@ -174,9 +173,9 @@ export class ShareSteps {
 
   /**
    * Whether the server keeps a folder's "mark as read" and keyword rights as
-   * one right, so a read-only share can also flag mail. Stalwart 1.0 does
-   * (a read grant reads back with maySetKeywords); every 1.0 account lists
-   * principals:owner, which 0.16 never does (see keepsServerTextOrder).
+   * one right, so a read-only share can also flag mail. Stalwart does (a read
+   * grant reads back with maySetKeywords); every Stalwart account lists
+   * principals:owner (see keepsServerTextOrder).
    */
   sharesSeenWithKeywords(accountId?: string): boolean {
     return this.c.api.hasAccountCapability("urn:ietf:params:jmap:principals:owner", accountId);
@@ -249,9 +248,6 @@ export class ShareSteps {
     if (changes.length === 0) return [];
     const { calls, changesByCall } = buildShareSetCalls(changes, {
       maxObjectsInSet: this.c.api.getMaxObjectsInSet(),
-      wireRights: (change) => change.kind === "file" && change.rights && this.c.isLegacyFileNodeServer(change.accountId)
-        ? toLegacyRights(change.rights as FileNodeRights)
-        : change.rights,
     });
     const usingFor: Record<string, string[]> = {
       [SET_METHOD.mailbox]: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", MAIL_SHARE_CAPABILITY],

@@ -17,6 +17,15 @@ export interface RequestOptions {
   networkOnly?: boolean;
   /** Only offline mode answers (a record that lives on the device). */
   deviceOnly?: boolean;
+  /**
+   * Work nobody is waiting for (counts, polls, prefetch): it waits behind
+   * requests someone is waiting for and never takes the last free slot.
+   */
+  background?: boolean;
+  /** Cancels the request, also while it waits for a slot. */
+  signal?: AbortSignal;
+  /** Count the wait for a slot in a background request's deadline (RequestSlots). */
+  deadlineCountsWait?: boolean;
 }
 
 /** The session's ceilings on one request (RFC 8620 section 2, core capability). */

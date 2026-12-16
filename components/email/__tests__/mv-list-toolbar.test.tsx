@@ -317,9 +317,10 @@ describe('MvListToolbar failure feedback', () => {
 describe('MvListToolbar delete prompt', () => {
   const batchDelete = vi.fn().mockResolvedValue(undefined);
 
+  // The messages are in the folder on screen: a delete decides by where each one is.
   const select = (folder: Mailbox) => {
     useEmailStore.setState({
-      emails: [message('a'), message('b')],
+      emails: [message('a'), message('b')].map((e) => ({ ...e, mailboxIds: { [folder.id]: true } })),
       mailboxes: [folder],
       selectedMailbox: folder.id,
       selectedEmailKeys: new Set(['a', 'b']),
@@ -345,7 +346,7 @@ describe('MvListToolbar delete prompt', () => {
     deleteSelection();
 
     await waitFor(() => expect(batchDelete).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('email_list.batch_actions.delete_confirm_title')).toBeNull();
+    expect(screen.queryByText('remove_questions.delete_confirm_title')).toBeNull();
   });
 
   it('asks first with the prompt on', async () => {
@@ -353,7 +354,7 @@ describe('MvListToolbar delete prompt', () => {
     select(mailbox('inbox', 'Inbox', 'inbox'));
     deleteSelection();
 
-    expect(await screen.findByText('email_list.batch_actions.delete_confirm_title')).toBeInTheDocument();
+    expect(await screen.findByText('remove_questions.delete_confirm_title')).toBeInTheDocument();
     expect(batchDelete).not.toHaveBeenCalled();
   });
 
@@ -366,7 +367,7 @@ describe('MvListToolbar delete prompt', () => {
     deleteSelection();
 
     // A selection: "Delete these emails permanently?", not the one-message title.
-    expect(await screen.findByText('mail_p3_actions.delete_forever_batch_title')).toBeInTheDocument();
+    expect(await screen.findByText('remove_questions.delete_forever_batch_title')).toBeInTheDocument();
     expect(batchDelete).not.toHaveBeenCalled();
   });
 });
@@ -387,9 +388,9 @@ describe('MvListToolbar delete toast', () => {
     ['deleted for good in the bin', mailbox('trash', 'Trash', 'trash'), 'mail_p2_list.conversations_deleted'],
   ])('counts the conversation of two ticked messages, %s', async (_what, folder, title) => {
     useSettingsStore.setState({ confirmBulkDelete: false, permanentlyDeleteJunk: false, confirmDelete: false, disableThreading: false } as never);
-    // a and b are one conversation.
+    // a and b are one conversation, in the folder on screen.
     useEmailStore.setState({
-      emails: [{ ...message('a'), threadId: 't1' }, { ...message('b'), threadId: 't1' }],
+      emails: [{ ...message('a'), threadId: 't1', mailboxIds: { [folder.id]: true } }, { ...message('b'), threadId: 't1', mailboxIds: { [folder.id]: true } }],
       mailboxes: [folder],
       selectedMailbox: folder.id,
       selectedEmailKeys: new Set(['a', 'b']),

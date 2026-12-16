@@ -146,6 +146,7 @@ vi.mock('@/stores/toast-store', () => ({
   toast: { info: () => {}, error: showError, success: () => {} },
 }));
 
+const chipTransform = vi.hoisted(() => vi.fn(async (chips: unknown) => chips));
 vi.mock('@/lib/plugin-hooks', () => ({
   identityHooks: {
     onSignatureRender: { size: 0, transform: async (value: unknown) => value },
@@ -160,7 +161,7 @@ vi.mock('@/lib/plugin-hooks', () => ({
     onComposerOpen: { call: async () => [] },
     onRecipientChange: { call: async () => [] },
     getRecipientSuggestions: { call: async () => [] },
-    onRecipientChipsChange: { transform: async (chips: unknown) => chips },
+    onRecipientChipsChange: { transform: chipTransform },
     onDraftChange: { emit: () => {} },
     onBeforeDraftAutoSave: { transform: async (draft: unknown) => draft },
     onBeforeEmailSend: { intercept: async () => true, interceptOutcome: async () => 'allowed' },
@@ -333,5 +334,57 @@ describe('composer: confirm before sending outside the organisation', () => {
     clickSend();
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
     expect(container.querySelector('[data-external-recipient-confirm]')).toBeNull();
+  });
+});
+
+describe('composer: a recipient at a misspelt provider domain', () => {
+  beforeEach(() => {
+    resetSendPipeline();
+    setExternalMail({ recipientWarning: false });
+  });
+  afterEach(() => {
+    cleanup();
+    resetSendPipeline();
+    vi.clearAllMocks();
+  });
+
+  const typo = { ...DRAFT, to: 'ann@gmial.com', cc: '' };
+
+  it('offers the corrected address under the fields and puts it in with one click', async () => {
+    const { container } = render(<EmailComposer initialData={typo} onSend={vi.fn()} />);
+    const hint = await screen.findByRole('button', { name: 'email_composer.domain_typo_hint' });
+    expect(container.textContent).toContain('ann@gmial.com');
+    fireEvent.click(hint);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'email_composer.domain_typo_hint' })).toBeNull());
+    expect(container.textContent).toContain('ann@gmail.com');
+    expect(container.textContent).not.toContain('ann@gmial.com');
+  });
+
+  it("lets plugins look at the corrected address afresh, not keep what they said about the misspelt one", async () => {
+    render(<EmailComposer initialData={typo} onSend={vi.fn()} />);
+    const hint = await screen.findByRole('button', { name: 'email_composer.domain_typo_hint' });
+    await waitFor(() => expect(chipTransform).toHaveBeenCalled());
+    chipTransform.mockClear();
+    fireEvent.click(hint);
+    await waitFor(() => expect(chipTransform).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ email: 'ann@gmail.com' })])));
+  });
+
+  it('keeps the keyboard in the field the address is in', async () => {
+    render(<EmailComposer initialData={{ ...typo, to: 'bob@example.com', cc: 'ann@gmial.com' }} onSend={vi.fn()} />);
+    const hint = await screen.findByRole('button', { name: 'email_composer.domain_typo_hint' });
+    hint.focus();
+    fireEvent.click(hint);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'email_composer.domain_typo_hint' })).toBeNull());
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.tagName).toBe('INPUT');
+    expect(screen.getByTestId('recipient-chips-cc').parentElement!.contains(document.activeElement)).toBe(true);
+  });
+
+  it('never holds up sending', async () => {
+    const onSend = vi.fn();
+    render(<EmailComposer initialData={typo} onSend={onSend} />);
+    await screen.findByRole('button', { name: 'email_composer.domain_typo_hint' });
+    clickSend();
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
   });
 });

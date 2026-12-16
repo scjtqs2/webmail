@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Đăng nhập qua nhà cung cấp này chưa được thiết lập đúng. Quản trị viên cần đặt địa chỉ issuer của nhà cung cấp.",
       "token_exchange_failed": "Mật khẩu và mã của bạn đã được chấp nhận nhưng máy chủ thư từ chối bắt đầu phiên cho ứng dụng này. Yêu cầu quản trị viên của bạn kiểm tra cài đặt ứng dụng khách OAuth của nó.",
       "login_refused": "Máy chủ thư đã từ chối lần đăng nhập này trước khi kiểm tra mã của bạn. Hãy nhờ quản trị viên kiểm tra cài đặt ứng dụng khách OAuth.",
-      "primary_sign_in_required": "Hãy đăng nhập vào tài khoản chính trước. Máy chủ này chỉ có thể được thêm làm tài khoản phụ."
+      "primary_sign_in_required": "Hãy đăng nhập vào tài khoản chính trước. Máy chủ này chỉ có thể được thêm làm tài khoản phụ.",
+      "server_too_old": "Bulwark cần Stalwart 1.0.3 trở lên. Hãy cập nhật Stalwart, hoặc dùng Bulwark 1.22 cho đến lúc đó."
     },
     "show_password": "Hiển thị mật khẩu",
     "hide_password": "Ẩn mật khẩu",
@@ -533,8 +534,6 @@
       "mark_read": "Đánh dấu là đã đọc",
       "mark_unread": "Đánh dấu là chưa đọc",
       "delete": "Xóa",
-      "delete_confirm_title": "Xóa những email này?",
-      "delete_confirm_message": "Bạn có chắc chắn muốn xóa {count, plural, one {1 email} other {# email}} không?",
       "clear_selection": "Xóa lựa chọn",
       "more": "Thao tác khác cho các thư đã chọn"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Lên lịch lại",
     "cancel_and_edit": "Hủy và chỉnh sửa",
     "cancel_and_compose_again": "Hủy và soạn lại",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Xóa email này?} other {Xóa # email?}}",
-      "delete_message": "{count, plural, one {Thư sẽ được chuyển vào Thùng rác.} other {Các thư sẽ được chuyển vào Thùng rác.}}",
-      "archive_title": "{count, plural, one {Lưu trữ email này?} other {Lưu trữ # email?}}",
-      "archive_message": "{count, plural, one {Thư sẽ được chuyển vào mục Lưu trữ.} other {Các thư sẽ được chuyển vào mục Lưu trữ.}}",
-      "delete": "Xóa",
-      "archive": "Lưu trữ"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {không có thư} one {# thư} other {# thư}}",
       "search_results": "{count, plural, =0 {Không có kết quả} one {# kết quả} other {# kết quả}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Sao chép địa chỉ liên kết",
     "read_receipt": {
       "prompt": "Người gửi yêu cầu được thông báo khi bạn mở thư này.",
+      "label": "Xác nhận đã đọc",
       "send": "Gửi xác nhận",
       "ignore": "Bỏ qua",
+      "requested_by": "Người yêu cầu: {address}",
       "sent": "Đã gửi xác nhận đã đọc.",
       "send_failed": "Không thể gửi xác nhận đã đọc",
       "mdn_subject": "Đã đọc: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Hiển thị chi tiết",
     "hide_details": "Ẩn chi tiết",
     "external_content_warning": "Hình ảnh và nội dung bên ngoài đã bị chặn",
+    "external_content_label": "Nội dung bên ngoài",
     "load_external_content": "Tải hình ảnh",
     "trust_sender": "Luôn tin tưởng người gửi này",
     "sender_check": {
@@ -1080,6 +1074,8 @@
     },
     "mv_position": "{index} trên {total}",
     "copy": "Sao chép",
+    "quick_reply_saved_to_drafts": "Chưa gửi. Đã lưu vào Thư nháp.",
+    "quick_reply_copy_in_drafts": "Có một bản sao trong Thư nháp.",
     "contact_added": "Đã thêm liên hệ",
     "save_to_files": {
       "title": "Lưu vào Tệp",
@@ -1159,11 +1155,30 @@
     "show": "Hiện"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Chuyển vào Hộp thư đến",
+    "move_to_inbox": "Chuyển vào Hộp thư đến"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Xóa email này?} other {Xóa # email?}}",
+    "delete_message": "{count, plural, one {Thư sẽ được chuyển vào Thùng rác.} other {Các thư sẽ được chuyển vào Thùng rác.}}",
+    "delete_conversation_title": "Xóa cuộc trò chuyện này?",
+    "delete_conversation_message": "Các thư trong đó sẽ được chuyển vào Thùng rác.",
+    "includes_sent": "{count, plural, other {Bao gồm # thư bạn đã gửi.}}",
+    "archive_title": "{count, plural, one {Lưu trữ email này?} other {Lưu trữ # email?}}",
+    "archive_message": "{count, plural, one {Thư sẽ được chuyển vào mục Lưu trữ.} other {Các thư sẽ được chuyển vào mục Lưu trữ.}}",
+    "archive_conversation_title": "Lưu trữ cuộc trò chuyện này?",
+    "archive_conversation_message": "Các thư trong đó sẽ được chuyển vào mục Lưu trữ.",
+    "delete": "Xóa",
+    "archive": "Lưu trữ",
+    "delete_confirm_title": "Xóa những email này?",
+    "delete_confirm_message": "Bạn có chắc chắn muốn xóa {count, plural, one {1 email} other {# email}} không?",
     "delete_forever_title": "Xóa vĩnh viễn thư này?",
     "delete_forever_batch_title": "{count, plural, one {Xóa vĩnh viễn thư này?} other {Xóa vĩnh viễn # thư này?}}",
     "delete_forever_message": "Bạn sẽ không lấy lại được.",
-    "delete_forever_batch_message": "{count, plural, one {Bạn sẽ không lấy lại được.} other {Bạn sẽ không lấy lại được.}}"
+    "delete_forever_batch_message": "{count, plural, one {Bạn sẽ không lấy lại được.} other {Bạn sẽ không lấy lại được.}}",
+    "delete_conversation_forever_title": "Xóa vĩnh viễn cuộc trò chuyện này?",
+    "delete_conversation_forever_message": "{count, plural, other {Bạn sẽ không lấy lại được # thư trong đó.}}",
+    "delete_mixed_message": "{forever, plural, other {# thư sẽ bị xóa vĩnh viễn}}, {trash, plural, other {# thư sẽ được chuyển vào Thùng rác}}.",
+    "leave_line": "{count, plural, other {# thư rời khỏi {folder} và vẫn ở trong thư mục còn lại.}}"
   },
   "external_mail": {
     "sender_label": "Bên ngoài",
@@ -1253,6 +1268,7 @@
     "to_placeholder": "Địa chỉ email người nhận",
     "cc_placeholder": "Người nhận CC",
     "bcc_placeholder": "Người nhận BCC",
+    "domain_typo_hint": "Ý bạn là {address}?",
     "subject_placeholder": "Tiêu đề",
     "cc_label": "CC:",
     "bcc_label": "BCC:",
@@ -1597,6 +1613,15 @@
     "source_copied": "Đã sao chép nguồn vào bảng nhớ tạm",
     "error_sending": "Không gửi được email",
     "error_deleting": "Không thể xóa email",
+    "some_not_deleted": "{count, plural, other {Không thể xóa # thư}}",
+    "deleted_mixed": "{forever, plural, other {Đã xóa vĩnh viễn # thư}}, {trash, plural, other {đã chuyển # thư vào Thùng rác}}",
+    "server_said": "Máy chủ trả lời: {reason}",
+    "delete_refused": "Máy chủ từ chối xóa mà không nêu lý do.",
+    "delete_trash_missing": "Một trong các tài khoản không có thư mục Thùng rác.",
+    "spam_own_copies": "{count, plural, other {Không báo cáo là thư rác: đây là thư bạn đã gửi.}}",
+    "row_only_drafts": "{count, plural, other {Không thay đổi: đây là thư nháp. Mở Thư nháp để sửa.}}",
+    "archive_own_copies": "{count, plural, other {Không lưu trữ: đây là thư bạn đã gửi, thư vẫn ở trong Đã gửi.}}",
+    "left_folder": "{count, plural, other {Đã gỡ # thư khỏi {folder}. Thư vẫn ở trong thư mục còn lại.}}",
     "error_loading": "Không tải được email",
     "new_email": "Email mới",
     "new_email_from": "Từ {sender}",
@@ -2520,6 +2545,10 @@
         "label": "Gợi ý người nhận từ hộp thư được chia sẻ",
         "description": "Khi bạn gửi từ địa chỉ của một hộp thư được chia sẻ, những người mà hộp thư đó đã viết thư cho cũng được gợi ý. Khi đăng nhập, các thư gần đây trong thư mục Đã gửi của từng hộp thư được chia sẻ sẽ được đọc."
       },
+      "collect_recipient_addresses": {
+        "label": "Thu thập địa chỉ bạn gửi thư tới",
+        "description": "Những người bạn gửi thư mà không có trong sổ địa chỉ nào của bạn sẽ được lưu trong sổ địa chỉ \"Collected Addresses\" trên máy chủ và được gợi ý khi bạn soạn thư. Khi tắt, không thu thập thêm địa chỉ mới; bạn có thể xóa những gì đã có trong Danh bạ."
+      },
       "hide_inline_image_attachments": {
         "label": "Ẩn ảnh trong dòng khỏi danh sách tệp đính kèm",
         "description": "Ảnh được nhúng trong nội dung thư sẽ không được liệt kê thành tệp đính kèm riêng"
@@ -2821,7 +2850,6 @@
         "enabled": "Đã bật mã hóa khi lưu trữ",
         "disabled_success": "Đã tắt mã hóa khi lưu trữ",
         "error": "Không thể thay đổi cài đặt mã hóa",
-        "algorithm_label": "Thuật toán mã hóa",
         "encrypt_on_append": "Mã hóa email mới khi tải lên",
         "allow_spam_training": "Cho phép huấn luyện bộ lọc thư rác trước khi mã hóa email",
         "enable_encryption": "Bật mã hóa",
@@ -4244,6 +4272,7 @@
     "delete": "Xóa",
     "delete_conversation": "Xóa cuộc trò chuyện",
     "delete_conversation_forever": "Xóa vĩnh viễn cuộc trò chuyện",
+    "move_conversation": "Di chuyển cuộc trò chuyện đến…",
     "mark_as_spam": "Báo cáo thư rác",
     "not_spam": "Không phải thư rác",
     "tag": "Thẻ",
@@ -4976,6 +5005,8 @@
       "name_placeholder": "Ví dụ: Đội, Gia đình",
       "name_required": "Tên nhóm là bắt buộc",
       "save_failed": "Không thể lưu nhóm",
+      "created": "Đã tạo nhóm",
+      "updated": "Đã cập nhật nhóm",
       "members_label": "Thành viên",
       "search_members": "Tìm kiếm liên hệ để thêm...",
       "no_members": "Không có thành viên nào trong nhóm này",
@@ -5862,7 +5893,6 @@
   "calendar_delegate": {
     "answer_for": "Trả lời thay {name}",
     "no_write": "Bạn xem được lời mời của {name} nhưng không thể trả lời thay. Hãy xin quyền chỉnh sửa.",
-    "also_invited": "Bạn cũng được mời, và máy chủ này không phân biệt được câu trả lời của bạn với của {name}. {name} phải tự trả lời lời mời này.",
     "answered_by": "Đã được {who} trả lời",
     "organizer_owner": "{name} (do bạn gửi)",
     "organizer_me": "Bạn"
@@ -8310,10 +8340,12 @@
     "status_available_per_machine": "Đã có phiên bản {version}. Bulwark được cài cho mọi người trên máy tính này nên quản trị viên sẽ cài bản cập nhật.",
     "status_older": "Bạn đang dùng bản beta. Bản ổn định {version} cũ hơn nên Bulwark giữ phiên bản này đến khi bản ổn định theo kịp.",
     "status_error": "Không kiểm tra được bản cập nhật. Bulwark sẽ thử lại sau.",
+    "status_refused": "Một bản cập nhật không được cài đặt vì không xác minh được chữ ký của nó. Phiên bản này vẫn tiếp tục chạy, và Bulwark sẽ thử lại ở lần kiểm tra tiếp theo. Nếu việc này cứ lặp lại, hãy cài phiên bản mới nhất từ trang phát hành.",
     "status_off": "Tổ chức của bạn đã tắt cập nhật trong ứng dụng.",
     "check": "Kiểm tra ngay",
     "restart": "Khởi động lại để cập nhật",
     "download": "Tải xuống",
+    "open_releases": "Mở trang phát hành",
     "install_older": "Cài phiên bản cũ hơn…",
     "channel_label": "Kênh cập nhật",
     "channel_description": "Bản beta ra sớm hơn và có thể có nhiều lỗi hơn.",

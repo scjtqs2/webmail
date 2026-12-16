@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { useAccountStore } from "@/stores/account-store";
 import { toast } from "@/stores/toast-store";
@@ -74,15 +74,27 @@ export function useCalendarLinks(
   applyCalendarDeepLinkRef.current = applyCalendarDeepLink;
 
   const deepLinkHandledRef = useRef(false);
+  // The address is the link until it has been applied: written from the view
+  // before, it showed the stored view and today while the session came up,
+  // and the link was gone from the address.
+  const [linkApplied, setLinkApplied] = useState(false);
+  // Read once signed in. A view and a day need no server; an event does, so
+  // it waits for the client (a start from the device's copy has none yet).
+  const parsedLinkRef = useRef<CalendarDeepLink | null | undefined>(undefined);
   useEffect(() => {
     if (deepLinkHandledRef.current) return;
-    if (!isAuthenticated || !client) return;
+    if (!isAuthenticated) return;
     if (tasksSurface) return;
 
-    const entry = linkSegments ? { segments: linkSegments } : consumePendingDeepLinkEntry('calendar');
-    const segments = entry?.segments ?? [];
-    const link = parseCalendarPath(segments, new URLSearchParams(entry?.search ?? window.location.search));
+    if (parsedLinkRef.current === undefined) {
+      const entry = linkSegments ? { segments: linkSegments } : consumePendingDeepLinkEntry('calendar');
+      const segments = entry?.segments ?? [];
+      parsedLinkRef.current = parseCalendarPath(segments, new URLSearchParams(entry?.search ?? window.location.search));
+    }
+    const link = parsedLinkRef.current;
+    if (link?.kind === 'event' && !client) return;
     deepLinkHandledRef.current = true;
+    setLinkApplied(true);
     if (!link) return;
     applyCalendarDeepLinkRef.current(link);
   }, [isAuthenticated, client, linkSegments, tasksSurface]);
@@ -116,10 +128,11 @@ export function useCalendarLinks(
     date: selectedDate,
     ...(showEventModal && editEvent ? calendarEventLinkState(editEvent, activeLocalAccountId) : {}),
   }));
+  const linkPathShown = tasksSurface || linkApplied ? calendarLinkPath : null;
   useDeepLinkUrl(
     isEmbedded
-      ? (isFocusedProTab ? calendarLinkPath : null)
-      : proInterfaceActive ? null : calendarLinkPath,
+      ? (isFocusedProTab ? linkPathShown : null)
+      : proInterfaceActive ? null : linkPathShown,
   );
 
   return { isFocusedProTab, isPaneScoped, inFront, mobileTaskEditorRef };

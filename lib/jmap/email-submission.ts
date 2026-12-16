@@ -129,8 +129,7 @@ const DELIVERY_STATUS_CALL_ID = 'deliveryStatus';
  * so the set response alone reads as a success - even when every recipient
  * was refused and nothing was queued (#1123). Stalwart answers this way to a
  * relay it doesn't allow ("550 5.1.2 Relay not allowed.") and to a throttle
- * that is used up ("452 4.4.5 Rate limit exceeded, try again later."), on
- * 0.16 and 1.0 alike.
+ * that is used up ("452 4.4.5 Rate limit exceeded, try again later.").
  *
  * A creation-id reference (RFC 8620 §5.3), not a `#ids` result reference:
  * Stalwart does not evaluate result references into /set responses.
@@ -208,8 +207,9 @@ export class SendUnconfirmedError extends Error {
 
 // Refusals that come before anything runs: the client never sent the request
 // (offline, still waiting out a rate limit, a login it won't try again), or
-// the server turned it away as a whole.
-const NEVER_RAN = new Set(['OfflineUnavailableError', 'SendNotStartedError', 'RateLimitError', 'CredentialsRefusedError', 'AccountUnavailableError']);
+// the server turned it away as a whole. RequestNotSentError: it waited too
+// long for a free connection to the server and never left the client.
+const NEVER_RAN = new Set(['OfflineUnavailableError', 'SendNotStartedError', 'RateLimitError', 'CredentialsRefusedError', 'AccountUnavailableError', 'RequestNotSentError']);
 
 /**
  * Whether a request that failed without an answer certainly never ran on the
@@ -267,10 +267,9 @@ export function readSubmissionDestroy(response: JmapResponse, callId: string): s
 /**
  * The submissions that can no longer be cancelled, going by the undoStatus
  * EmailSubmission/get reports: canceled ones, and final ones whose sendAt has
- * passed. Stalwart computes that status from its queue on every version, so
- * it is the one to trust - unlike the status a create returns (0.16.10-0.16.16
- * say final for a held send) or the query's undoStatus filter (0.16.6-0.16.16
- * match the stored status). A pending submission is never among them, whatever
+ * passed. Stalwart computes that status from its queue, so it is the one to
+ * trust, more than the status a create returns or the query's undoStatus
+ * filter (both went by the stored status on Stalwart 0.16). A pending submission is never among them, whatever
  * its sendAt: the queue still holds its mail, held or retrying, and without
  * the record it could no longer be cancelled - while destroying it would not
  * stop the delivery either.

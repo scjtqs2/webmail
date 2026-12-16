@@ -48,6 +48,7 @@ import type { SlotName } from '../plugin-types';
 import { PLUGIN_SERVER_REFUSED_ERROR, PLUGIN_SIGNATURE_UNCHECKED_ERROR, PLUGIN_SIGNING_KEY_CHANGED_ERROR, PLUGIN_SIGNING_KEY_GONE_ERROR } from '../plugin-types';
 import { PLUGIN_REFUSED_ERROR, pluginAllowed } from '../outgoing-hosts';
 import { PLUGIN_POLICY_REFUSED_ERROR, pluginMayRunByDesktopPolicy } from '../desktop/policy';
+import { thrownText } from '../error-message';
 
 // ─── Hook-bus lookup (one flat map for name → bus) ────────────
 
@@ -458,7 +459,7 @@ async function startSandboxedPlugin(plugin: InstalledPlugin, retried = false): P
       try { background?.destroy(); } catch { /* ignore */ }
       return startSandboxedPlugin(plugin, true);
     }
-    const msg = (err as Error).message ?? String(err);
+    const msg = thrownText(err);
     storeAccessor?.setPluginStatus(plugin.id, 'error', msg);
     console.error(`[plugin-sandbox] Failed to load "${plugin.id}":`, err);
     // Tear down the hung/failed iframe so it can't keep posting messages or
@@ -550,15 +551,6 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   pluginErrorTracker.reset(pluginId);
   storeAccessor?.setPluginStatus(pluginId, 'disabled');
   console.info(`[plugin-sandbox] "${pluginId}" deactivated`);
-}
-
-// ─── Bulk ─────────────────────────────────────────────────────
-
-export function deactivateAllSandboxed(): void {
-  // all() returns a fresh array copy, so iterating while unload -> deregister
-  // mutates the underlying registry map is safe. (No circular import: registry
-  // only pulls in types, so a static import is fine and works under ESM.)
-  for (const e of allActiveEntries()) unloadSandboxedPlugin(e.plugin.id);
 }
 
 // ─── Auto-disable ─────────────────────────────────────────────

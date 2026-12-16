@@ -16,7 +16,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { adminPath } from '@/lib/admin/admin-nav';
 import { useAdminNavText } from '@/components/admin/admin-nav-text';
 import { apiFetch, withBasePath } from '@/lib/browser-navigation';
-import { EXPIRY_NOTICE_DAYS, type InstalledLicenseView, type LicenseAdminStatus } from '@/lib/license/types';
+import { EXPIRY_NOTICE_DAYS, MAX_LICENSE_TEXT_LENGTH, type InstalledLicenseView, type LicenseAdminStatus } from '@/lib/license/types';
 import { cn } from '@/lib/cn';
 import { docsLinkClass } from '@/components/admin/docs-link';
 import { nextRun, timeAgo } from './time-text';
@@ -30,8 +30,6 @@ const DOCS_URL = 'https://bulwarkmail.org/docs/licensing';
 
 /** The same shape the server checks; a code that fails here is never sent. */
 const ACTIVATION_CODE = /^[A-Z0-9][A-Z0-9-]{6,38}[A-Z0-9]$/;
-/** A licence file is one line of text and a few comments. */
-const MAX_FILE_BYTES = 8 * 1024;
 
 const ENTITLEMENT_LABELS: Record<string, string> = {
   advisories: 'Early security notices',
@@ -189,8 +187,8 @@ export function LicensePage() {
     // The same file can be picked again after a failure.
     input.value = '';
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      setMessage({ type: 'error', text: 'This file is too large to be a Bulwark licence (more than 8 KB).' });
+    if (file.size > MAX_LICENSE_TEXT_LENGTH) {
+      setMessage({ type: 'error', text: `This file is too large to be a Bulwark licence (more than ${MAX_LICENSE_TEXT_LENGTH / 1024} KB).` });
       return;
     }
     let text: string;
@@ -352,6 +350,13 @@ export function LicensePage() {
         )}
 
         <SettingsSection id="licence" title={nav.section('license', 'licence')}>
+          {data.settingsDamaged && (
+            <ConfigNote tone="warning">
+              This build of Bulwark has a broken licence setting, so it doesn't check whether old-format
+              licences have run past their cut-off date. Licences keep working. Please report this to the
+              Bulwark project: only a new release can fix it.
+            </ConfigNote>
+          )}
           {!license && (
             <>
               <ConfigNote>
@@ -361,7 +366,24 @@ export function LicensePage() {
                 and a listing as a supporter.{' '}
                 <ExternalTextLink href={DOCS_URL}>How licences work</ExternalTextLink>
               </ConfigNote>
-              {data.invalid && (
+              {data.invalid && data.invalidReason === 'bwl1-retired' && !sync.enabled && (
+                <ConfigNote tone="warning">
+                  The stored licence is in a format this version of Bulwark no longer accepts. Nothing was
+                  switched off. Download the current licence file from the licence portal and upload it; if
+                  the portal offers only the file for older versions, update Bulwark first.
+                </ConfigNote>
+              )}
+              {data.invalid && data.invalidReason === 'bwl1-retired' && sync.enabled && (
+                <ConfigNote tone="warning">
+                  The stored licence is in a format this version of Bulwark no longer accepts. Nothing was
+                  switched off. The next sync replaces it with the licence in the current format, or{' '}
+                  <button type="button" className="underline" disabled={working} onClick={() => void act('sync-now', { action: 'sync-now' }, 'Synced with the licence server.')}>
+                    sync now
+                  </button>. Without the sync, download the current licence file from the licence portal and
+                  upload it; if the portal offers only the file for older versions, update Bulwark first.
+                </ConfigNote>
+              )}
+              {data.invalid && data.invalidReason !== 'bwl1-retired' && (
                 <ConfigNote tone="warning">
                   A licence is stored on this server, but it can no longer be read: it is damaged, or it
                   was signed with a key this version of Bulwark does not know. Nothing was switched off.
@@ -576,7 +598,7 @@ export function LicensePage() {
               variant="outline"
               size="sm"
               className="shrink-0 gap-2 self-start"
-              disabled={working || !license || !sync.enabled}
+              disabled={working || !(license || data.invalidReason === 'bwl1-retired') || !sync.enabled}
               onClick={() => void act('sync-now', { action: 'sync-now' }, 'Synced with the licence server.')}
             >
               {busy === 'sync-now' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}

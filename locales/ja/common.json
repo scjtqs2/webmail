@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "このプロバイダーでのサインインは正しく設定されていません。管理者がプロバイダーの発行者 (issuer) アドレスを設定する必要があります。",
       "token_exchange_failed": "パスワードとコードは受け付けられましたが、メールサーバーがこのアプリのセッション開始を拒否しました。管理者に OAuth クライアントの設定を確認してもらってください。",
       "login_refused": "メールサーバーがコードを確認する前にこのサインインを拒否しました。OAuth クライアントの設定を確認するよう管理者に依頼してください。",
-      "primary_sign_in_required": "先にメインのアカウントにサインインしてください。このサーバーは追加のアカウントとしてのみ追加できます。"
+      "primary_sign_in_required": "先にメインのアカウントにサインインしてください。このサーバーは追加のアカウントとしてのみ追加できます。",
+      "server_too_old": "Bulwark には Stalwart 1.0.3 以降が必要です。Stalwart を更新するか、それまでは Bulwark 1.22 をお使いください。"
     },
     "show_password": "パスワードを表示",
     "hide_password": "パスワードを隠す",
@@ -533,8 +534,6 @@
       "mark_read": "既読にする",
       "mark_unread": "未読にする",
       "delete": "削除",
-      "delete_confirm_title": "これらのメールを削除しますか？",
-      "delete_confirm_message": "{count, plural, one {1件} other {#件}}のメールを削除しますか？",
       "clear_selection": "選択を解除",
       "more": "選択項目のその他の操作"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "再予約",
     "cancel_and_edit": "キャンセルして編集",
     "cancel_and_compose_again": "キャンセルして新規作成",
-    "confirm_remove": {
-      "delete_title": "{count, plural, other {#件のメールを削除しますか？}}",
-      "delete_message": "{count, plural, other {ゴミ箱に移動します。}}",
-      "archive_title": "{count, plural, other {#件のメールをアーカイブしますか？}}",
-      "archive_message": "{count, plural, other {アーカイブに移動します。}}",
-      "delete": "削除",
-      "archive": "アーカイブ"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {メッセージはありません} other {#件のメッセージ}}",
       "search_results": "{count, plural, =0 {結果はありません} other {#件の結果}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "リンクのアドレスをコピー",
     "read_receipt": {
       "prompt": "送信者が開封確認を求めています：",
+      "label": "開封確認",
       "send": "確認を送信",
       "ignore": "無視",
+      "requested_by": "依頼元: {address}",
       "sent": "開封確認を送信しました。",
       "send_failed": "開封確認を送信できませんでした",
       "mdn_subject": "開封済み: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "詳細を表示",
     "hide_details": "詳細を非表示",
     "external_content_warning": "画像と外部コンテンツがブロックされました",
+    "external_content_label": "外部コンテンツ",
     "load_external_content": "画像を読み込む",
     "trust_sender": "常にこの送信者を信頼する",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "プラグインパネルを隠す",
     "plugin_panel": "プラグインパネル",
     "copy": "コピー",
+    "quick_reply_saved_to_drafts": "送信されませんでした。下書きに保存しました。",
+    "quick_reply_copy_in_drafts": "コピーが下書きにあります。",
     "contact_added": "連絡先を追加しました",
     "save_to_files": {
       "title": "ファイルに保存",
@@ -1159,11 +1155,30 @@
     "show": "表示"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "受信トレイに移動",
+    "move_to_inbox": "受信トレイに移動"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, other {#件のメールを削除しますか？}}",
+    "delete_message": "{count, plural, other {ゴミ箱に移動します。}}",
+    "delete_conversation_title": "この会話を削除しますか？",
+    "delete_conversation_message": "会話内のメッセージはゴミ箱に移動します。",
+    "includes_sent": "{count, plural, other {あなたが送信したメッセージ # 件も含まれます。}}",
+    "archive_title": "{count, plural, other {#件のメールをアーカイブしますか？}}",
+    "archive_message": "{count, plural, other {アーカイブに移動します。}}",
+    "archive_conversation_title": "この会話をアーカイブしますか？",
+    "archive_conversation_message": "会話内のメッセージはアーカイブに移動します。",
+    "delete": "削除",
+    "archive": "アーカイブ",
+    "delete_confirm_title": "これらのメールを削除しますか？",
+    "delete_confirm_message": "{count, plural, one {1件} other {#件}}のメールを削除しますか？",
     "delete_forever_title": "このメッセージを完全に削除しますか？",
     "delete_forever_batch_title": "{count, plural, one {このメッセージを完全に削除しますか？} other {これら # 件のメッセージを完全に削除しますか？}}",
     "delete_forever_message": "元に戻すことはできません。",
-    "delete_forever_batch_message": "{count, plural, one {元に戻すことはできません。} other {元に戻すことはできません。}}"
+    "delete_forever_batch_message": "{count, plural, one {元に戻すことはできません。} other {元に戻すことはできません。}}",
+    "delete_conversation_forever_title": "この会話を完全に削除しますか？",
+    "delete_conversation_forever_message": "{count, plural, other {会話内の # 件のメッセージは元に戻すことはできません。}}",
+    "delete_mixed_message": "{forever, plural, other {# 件のメッセージは完全に削除され}}、{trash, plural, other {# 件はゴミ箱に移動します}}。",
+    "leave_line": "{count, plural, other {# 件は{folder}から外れ、もう一方のフォルダーに残ります。}}"
   },
   "external_mail": {
     "sender_label": "外部",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "受信者のメールアドレス",
     "cc_placeholder": "CC受信者",
     "bcc_placeholder": "BCC受信者",
+    "domain_typo_hint": "{address} ではありませんか？",
     "subject_placeholder": "件名",
     "cc_label": "CC:",
     "bcc_label": "BCC:",
@@ -1585,6 +1601,15 @@
     "source_copied": "ソースをクリップボードにコピーしました",
     "error_sending": "メールの送信に失敗しました",
     "error_deleting": "メールの削除に失敗しました",
+    "some_not_deleted": "{count, plural, other {# 件のメッセージを削除できませんでした}}",
+    "deleted_mixed": "{forever, plural, other {# 件を完全に削除}}、{trash, plural, other {# 件をゴミ箱に移動しました}}",
+    "server_said": "サーバーの応答: {reason}",
+    "delete_refused": "サーバーは理由を示さずに削除を拒否しました。",
+    "delete_trash_missing": "ゴミ箱フォルダーのないアカウントがあります。",
+    "spam_own_copies": "{count, plural, other {迷惑メールとして報告しませんでした: あなたが送信したメッセージです。}}",
+    "row_only_drafts": "{count, plural, other {変更していません: 下書きです。変更するには下書きフォルダーを開いてください。}}",
+    "archive_own_copies": "{count, plural, other {アーカイブしていません: あなたが送信したメッセージなので、送信済みに残ります。}}",
+    "left_folder": "{count, plural, other {# 件を{folder}から外しました。もう一方のフォルダーに残っています。}}",
     "error_loading": "メールの読み込みに失敗しました",
     "new_email": "新しいメール",
     "new_email_from": "{sender}から",
@@ -2505,6 +2530,10 @@
         "label": "共有メールボックスの宛先を候補に表示",
         "description": "共有メールボックスのアドレスから送信するとき、そのメールボックスが送信した相手も候補に表示します。サインイン時に各共有メールボックスの送信済みフォルダーにある最近のメッセージを読み込みます。"
       },
+      "collect_recipient_addresses": {
+        "label": "送信先のアドレスを収集",
+        "description": "どのアドレス帳にも登録されていない送信先は、サーバー上のアドレス帳「Collected Addresses」に保存され、作成時の候補に表示されます。オフにすると新しいアドレスは収集されません。保存済みのアドレスは連絡先で削除できます。"
+      },
       "hide_inline_image_attachments": {
         "label": "添付ファイル一覧からインライン画像を隠す",
         "description": "本文に埋め込まれた画像を個別の添付ファイルとして表示しません"
@@ -2802,7 +2831,6 @@
         "enabled": "保存時の暗号化が有効になりました",
         "disabled_success": "保存時の暗号化が無効になりました",
         "error": "暗号化設定を更新できませんでした",
-        "algorithm_label": "暗号化アルゴリズム",
         "encrypt_on_append": "アップロード時に新しいメールを暗号化",
         "allow_spam_training": "メールを暗号化する前に迷惑メール学習を許可",
         "enable_encryption": "暗号化を有効にする",
@@ -4232,6 +4260,7 @@
     "delete": "削除",
     "delete_conversation": "会話を削除",
     "delete_conversation_forever": "会話を完全に削除",
+    "move_conversation": "会話を移動…",
     "mark_as_spam": "迷惑メールを報告",
     "not_spam": "迷惑メールでない",
     "tag": "ラベル",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "例：チーム、家族",
       "name_required": "グループ名は必須です",
       "save_failed": "グループの保存に失敗しました",
+      "created": "グループを作成しました",
+      "updated": "グループを更新しました",
       "members_label": "メンバー",
       "search_members": "追加する連絡先を検索...",
       "no_members": "このグループにメンバーがいません",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "{name} の代わりに返答",
     "no_write": "{name} の招待は見られますが、代わりに返答することはできません。編集権限を依頼してください。",
-    "also_invited": "あなたも招待されていて、このサーバーではあなたの返答と {name} の返答を区別できません。この招待には {name} 本人が返答する必要があります。",
     "answered_by": "{who} が返答しました",
     "organizer_owner": "{name}（あなたが代理で送信）",
     "organizer_me": "あなた"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "バージョン {version} が利用できます。Bulwark はこのコンピューターの全員向けにインストールされているため、アップデートは管理者がインストールします。",
     "status_older": "ベータ版をお使いです。安定版 {version} はこれより古いため、安定版が追いつくまで Bulwark はこのバージョンのままです。",
     "status_error": "アップデートを確認できませんでした。Bulwark は後でもう一度試します。",
+    "status_refused": "署名を検証できなかったため、アップデートはインストールされませんでした。このバージョンはそのまま動作し、Bulwark は次の確認時にもう一度試します。繰り返し起こる場合は、リリースページから最新バージョンをインストールしてください。",
     "status_off": "アプリ内のアップデートは組織によってオフにされています。",
     "check": "今すぐ確認",
     "restart": "再起動してアップデート",
     "download": "ダウンロード",
+    "open_releases": "リリースページを開く",
     "install_older": "古いバージョンをインストール…",
     "channel_label": "アップデートチャンネル",
     "channel_description": "ベータ版は早く届きますが、問題が多い場合があります。",

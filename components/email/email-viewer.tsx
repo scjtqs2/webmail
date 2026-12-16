@@ -28,7 +28,8 @@ import { conversationPrintSource, focusedConversationMessageId, printLabels } fr
 import { buildMessagePrintFields } from "./message-print-fields";
 import { printMessageInWindow } from "./message-print-window";
 import { prepareConversationPrint } from "./print-conversation";
-import { canPrint } from "@/lib/device-policy";
+import { canPrint, deviceSubjectOf } from "@/lib/device-policy";
+import { DEVICE_ACCOUNT_ATTR } from "@/lib/device-frame";
 import { useInvitationPrint } from "@/lib/print/invitation-print";
 import { usePrintListener, usePrinting } from "@/components/print/print-root";
 import { ReadingMask } from "./reading-mask";
@@ -44,7 +45,6 @@ import { useQuietState } from "@/hooks/use-quiet-state";
 import { rememberedTrashOrigin } from "@/lib/trash-origin";
 import { type MessageActionEntry, type MessageActionKey, type MessageActionOptions } from "./message-actions";
 import { useMessageActionShortcut } from "./message-action-shortcuts";
-import { useQuickReplyRestoreStore } from "@/stores/quick-reply-restore-store";
 import { PhishingMarkBanner } from "./phishing-mark-banner";
 import { OwnResponseBanner, hasOwnResponse } from "./own-response-banner";
 import { turnOffLinks } from "@/lib/phishing-links";
@@ -53,7 +53,7 @@ import { openEmailPrintWindow, useEmailExport, usePrintRequestStore } from "@/ho
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { ReaderSelectionMenu, useReaderSelectionMenu, watchElementSelection } from "./reader-selection-menu";
 import { QuickReplyBox } from "./quick-reply-box";
-import { DraftBanner, RemoteContentNotice, ScheduledBanner } from "./reader-banners";
+import { DraftBanner, ReaderNotice, RemoteContentNotice, ScheduledBanner } from "./reader-banners";
 import { useQuickReply } from "@/hooks/use-quick-reply";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/date-format";
@@ -119,7 +119,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useAccountStore } from "@/stores/account-store";
 import { useEmailStore } from "@/stores/email-store";
 import { resolveEmailBlobContext } from "@/stores/email/routing";
-import { bulkDeleteIsPermanent } from "@/stores/email/deletes";
+import { useDeleteDestroys } from "@/hooks/use-delete-destroys";
 import { type EmailBlobContext } from "@/stores/email/types";
 import { trashRestoreTarget } from "@/lib/trash-restore-target";
 import { useListSelection } from "@/lib/plugin-sandbox/assistant/b.list-selection";
@@ -200,6 +200,8 @@ export interface EmailViewerProps {
   onDelete?: () => void;
   /** Delete every message of the open conversation the list holds; only while it has more than one (#1885). */
   onDeleteConversation?: () => void;
+  /** Move every message of the open conversation the list holds, after asking where; only while it has more than one. */
+  onMoveConversation?: () => void;
   onArchive?: () => void;
   onToggleStar?: () => void;
   /**
@@ -212,9 +214,11 @@ export interface EmailViewerProps {
   /** Resolves false when nothing was sent (the user went back), so the text stays. */
   /** `composerId`: the id plugins know the quick reply by, for its send checks. */
   /** `identityId`: the identity a plugin picked for it (onSelectReplyIdentity). */
-  onQuickReply?: (body: string, extra?: { composerId?: string; identityId?: string }) => Promise<boolean | void>;
+  onQuickReply?: (body: string, extra?: { composerId?: string; identityId?: string; quickReplyKey?: string }) => Promise<boolean | void>;
   /** Keeps the typed quick reply as a draft before an automatic sign-out (lib/compose-flush-registry.ts). */
-  onSaveQuickReplyDraft?: (body: string, extra?: { identityId?: string }) => Promise<void>;
+  onSaveQuickReplyDraft?: (body: string, extra?: { identityId?: string; email?: Email; login?: string }) => Promise<string | void>;
+  /** Opens a reply draft saved from a quick reply that did not go out. */
+  onOpenQuickReplyDraft?: (draftId: string, login: string) => void;
   onMarkAsSpam?: () => void;
   onUndoSpam?: () => void;
   onMoveToMailbox?: (mailboxId: string) => void;
@@ -337,6 +341,7 @@ export function EmailViewer({
   onForwardAsAttachment,
   onDelete,
   onDeleteConversation,
+  onMoveConversation,
   onArchive,
   onToggleStar,
   onMarkAsRead,
@@ -344,6 +349,7 @@ export function EmailViewer({
   onDownloadAttachment,
   onQuickReply,
   onSaveQuickReplyDraft,
+  onOpenQuickReplyDraft,
   onMarkAsSpam,
   onUndoSpam,
   onMoveToMailbox,
@@ -392,6 +398,7 @@ export function EmailViewer({
   const archiveActionEnabled = useArchiveActionEnabled();
   const tWindows = useTranslations('pwaWindows');
   const tComposer = useTranslations('email_composer');
+  const tNotes = useTranslations('offlineConflicts');
   const tList = useTranslations('email_list');
   const tNotifications = useTranslations('notifications');
   const tCommon = useTranslations('common');
@@ -463,7 +470,10 @@ export function EmailViewer({
   const isInTrashFolder = currentMailboxRole === 'trash';
   const tActions = useTranslations('reader_actions');
   const tP3 = useTranslations('mail_p3_actions');
-  const deleteIsPermanent = bulkDeleteIsPermanent({ role: currentMailboxRole });
+  // By where the message is, as the delete itself decides: one opened from a
+  // search made in Trash may be in the Inbox.
+  const deleteSubject = useMemo(() => (email ? [email] : null), [email]);
+  const deleteIsPermanent = useDeleteDestroys(deleteSubject, currentMailboxRole);
   // Marking your own outgoing mail as spam makes no sense - hide the action
   // in Sent, Drafts and Scheduled.
   const spamApplicable = spamApplicableIn(currentMailboxRole);
@@ -636,11 +646,11 @@ export function EmailViewer({
     } catch (error) {
       console.error('Failed to reschedule the scheduled send:', error);
       const { title, message } = rescheduleFailureToast(
-        error, t, tComposer, scheduledSendAt ? formatDateTime(scheduledSendAt, timeFormat) : undefined,
+        error, t, tComposer, scheduledSendAt ? formatDateTime(scheduledSendAt, timeFormat) : undefined, tNotes,
       );
       toast.error(title, message ? { message } : undefined);
     }
-  }, [onRescheduleScheduled, t, tComposer, scheduledSendAt, timeFormat]);
+  }, [onRescheduleScheduled, t, tComposer, tNotes, scheduledSendAt, timeFormat]);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const activeThemeId = useThemeStore((state) => state.activeThemeId);
   const { startTour } = useTour();
@@ -654,9 +664,9 @@ export function EmailViewer({
   const [allowExternalContent, setAllowExternalContent] = useState(false);
   // The quick reply under the message: its text, the identity it goes out
   // from, sending, and its draft when the user is signed out.
-  const quickReply = useQuickReply({ email, identities, activeAccountId, onQuickReply, onSaveQuickReplyDraft });
+  const quickReply = useQuickReply({ email, source: blobSource, identities, activeAccountId, onQuickReply, onSaveQuickReplyDraft, onOpenQuickReplyDraft });
   const {
-    setText: setQuickReplyText, setFocused: setIsQuickReplyFocused, inputRef: quickReplyRef, boxRef: quickReplyBoxRef,
+    setText: setQuickReplyText, setFocused: setIsQuickReplyFocused, boxRef: quickReplyBoxRef,
   } = quickReply;
   const [showSourceModal, setShowSourceModal] = useQuietState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useQuietState(false);
@@ -837,8 +847,6 @@ export function EmailViewer({
   useEffect(() => {
     // 'allow' = always allow, 'block' = always block, 'ask' = user decides per email
     setAllowExternalContent(externalContentPolicy === 'allow');
-    setQuickReplyText("");
-    setIsQuickReplyFocused(false);
     setShowSourceModal(false);
     setEmailViewDarkOverride(null);
     setPlainViewOverride(null);
@@ -847,22 +855,17 @@ export function EmailViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email?.id, externalContentPolicy]);
 
-  // Undo send on a quick reply puts its text back here, where it was
-  // written (mail-p2-8). After the reset above, which runs on the same open.
-  const quickReplyRestoreWaiting = useQuickReplyRestoreStore((s) => !!email && s.pending?.emailId === email.id);
+  // The quick reply box belongs to the open message as it was when it
+  // opened (useQuickReply's key), not to its bare id: the same id in another
+  // account of the login (a shared mailbox, the unified inbox) is another
+  // message, and text typed under one must not be sendable under the other.
+  // A search or another folder browsed under the open message changes
+  // nothing. An Undo or a send that ends later puts its text back through
+  // the box itself (lib/quick-reply-boxes.ts).
   useEffect(() => {
-    if (!quickReplyRestoreWaiting || !email) return;
-    const text = useQuickReplyRestoreStore.getState().take(email.id);
-    if (text === null) return;
-    setQuickReplyText(text);
-    setIsQuickReplyFocused(true);
-    requestAnimationFrame(() => {
-      const box = quickReplyRef.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(box.value.length, box.value.length);
-    });
-  }, [quickReplyRestoreWaiting, email, setIsQuickReplyFocused, setQuickReplyText, quickReplyRef]);
+    setQuickReplyText("");
+    setIsQuickReplyFocused(false);
+  }, [quickReply.key, setQuickReplyText, setIsQuickReplyFocused]);
 
   const { urls: cidBlobUrls, parts: cidBlobParts } = useCidBlobUrls(blobClient, blobAccountId, email?.id, email?.attachments, pluginRenderedAttachments);
 
@@ -1513,6 +1516,7 @@ export function EmailViewer({
     onArchive,
     onDelete,
     onDeleteConversation,
+    onMoveConversation,
     onMarkAsRead: (read) => onMarkAsRead?.(email.id, read),
     onToggleStar,
     onTogglePinned,
@@ -1574,6 +1578,8 @@ export function EmailViewer({
       ref={setViewerRootEl}
       data-tour="email-viewer"
       data-reader-pane=""
+      // Its pictures follow the message's account's "No downloads" (DevicePolicyHost).
+      {...{ [DEVICE_ACCOUNT_ATTR]: deviceSubjectOf(email) ?? '' }}
       className={cn("flex-1 flex flex-col h-full bg-background overflow-hidden relative", className)}
     >
     {printCopyFields && <MessagePrint fields={printCopyFields} />}
@@ -1825,25 +1831,15 @@ export function EmailViewer({
         {senderVerification && (
           <div className="border-b border-border bg-muted/30 isolate" data-reader-security-warnings="" data-plugin-list-avoid="">
             <div className="px-6 py-1.5">
-              <div className="flex items-start gap-3 py-1" data-testid="sender-check-warning">
-                <div className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm",
-                  senderVerification.status === 'failed' ? "bg-destructive/15 text-destructive" : "bg-warning/15 text-warning",
-                )}>
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[0.6875rem] font-semibold text-muted-foreground">
-                    {senderVerificationLabel}
-                  </div>
-                  <div className="text-sm font-medium text-foreground break-words">
-                    {senderVerificationMessage}
-                  </div>
-                  <div className="text-sm text-muted-foreground break-words">
-                    {t('sender_check.caution')}
-                  </div>
-                </div>
-              </div>
+              <ReaderNotice
+                icon={AlertTriangle}
+                tone={senderVerification.status === 'failed' ? 'destructive' : 'warning'}
+                label={senderVerificationLabel}
+                testId="sender-check-warning"
+              >
+                <span className="block font-medium">{senderVerificationMessage}</span>
+                <span className="block">{t('sender_check.caution')}</span>
+              </ReaderNotice>
             </div>
           </div>
         )}
@@ -1913,7 +1909,10 @@ export function EmailViewer({
                 {/* Read-receipt (MDN) request banner — only in "ask" mode */}
                 {askForReadReceipt && shouldOfferReadReceipt && readReceiptRequestedBy && (
                   <div className="py-1">
+                    {/* The reader stays mounted from message to message: the
+                        banner's sent/sending state belongs to this one. */}
                     <ReadReceiptBanner
+                      key={emailKeyFor(email)}
                       requestedBy={readReceiptRequestedBy}
                       onSend={() => sendReadReceiptNow(false)}
                       onIgnore={ignoreReadReceipt}

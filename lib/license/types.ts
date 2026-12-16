@@ -27,7 +27,12 @@ export interface License {
   validUntil: string;
 }
 
-export type LicenseVerifyFailure = 'format' | 'unknown-key' | 'signature' | 'payload';
+/**
+ * Why a licence was refused. `needs-update`: a later format, or a BWL2 licence under a key this
+ * version doesn't know yet. `too-long`: longer than its format allows. `bwl1-retired`: a BWL1 licence
+ * that runs past BWL1_ACCEPTED_UNTIL.
+ */
+export type LicenseVerifyFailure = 'format' | 'too-long' | 'needs-update' | 'unknown-key' | 'signature' | 'payload' | 'bwl1-retired';
 
 export type LicenseVerifyResult =
   | { ok: true; license: License; kid: string; /** Signed by a key from BULWARK_LICENSE_PUBLIC_KEYS, not a built-in one. */ testKey: boolean }
@@ -48,7 +53,7 @@ export interface LicenseNotice {
 export type SyncSetting = 'on' | 'off';
 
 export interface LicenseStateFile {
-  /** The licence as issued (`BWL1.…`), or null. */
+  /** The licence as issued (`BWL1.…` or `BWL2.…`), or null. */
   license: string | null;
   /**
    * A random id for this installation, made for licensing only. It is not
@@ -112,6 +117,10 @@ export interface LicenseAdminStatus {
   license: InstalledLicenseView | null;
   /** A licence is stored, but it no longer verifies (damaged, or its key is not known to this version). */
   invalid: boolean;
+  /** Why the stored licence doesn't verify, when it doesn't. `bwl1-retired`: the next sync replaces it. */
+  invalidReason: LicenseVerifyFailure | null;
+  /** This build's BWL1 cut-off setting isn't a date, so no cut-off applies. Only a release fixes it. */
+  settingsDamaged: boolean;
   users: {
     /** Accounts that signed in within the last 90 days. */
     total: number;
@@ -138,6 +147,13 @@ export interface LicenseAdminStatus {
 }
 
 export const DEFAULT_LICENSE_SERVER = 'https://license.bulwarkmail.org';
+
+/**
+ * Longest licence text taken, comments included: the limit of a BWL2 licence. The admin page's
+ * upload, the route and the parser all use it; a BWL1 licence has its own, shorter limit
+ * (LICENSE_FORMATS in key.ts). Here, so the client page can use it without key.ts's node:crypto.
+ */
+export const MAX_LICENSE_TEXT_LENGTH = 32768;
 
 /** Days before the end of a licence from which the admin page says so. */
 export const EXPIRY_NOTICE_DAYS = 30;

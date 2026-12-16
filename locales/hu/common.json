@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "A bejelentkezés ezen a szolgáltatón keresztül nincs megfelelően beállítva. A rendszergazdának meg kell adnia a kibocsátó (issuer) címét.",
       "token_exchange_failed": "A jelszót és a kódot elfogadtuk, de a levelezőszerver nem indított munkamenetet ehhez az alkalmazáshoz. Kérje meg a rendszergazdát, hogy ellenőrizze az OAuth-kliens beállításait.",
       "login_refused": "A levelezőszerver elutasította ezt a bejelentkezést, mielőtt ellenőrizte volna a kódot. Kérje meg a rendszergazdát, hogy ellenőrizze az OAuth-kliens beállításait.",
-      "primary_sign_in_required": "Előbb jelentkezz be a fő fiókodba. Ez a szerver csak további fiókként adható hozzá."
+      "primary_sign_in_required": "Előbb jelentkezz be a fő fiókodba. Ez a szerver csak további fiókként adható hozzá.",
+      "server_too_old": "A Bulwarkhoz Stalwart 1.0.3 vagy újabb kell. Frissítse a Stalwartot, vagy addig használja a Bulwark 1.22-t."
     },
     "show_password": "Jelszó megjelenítése",
     "hide_password": "Jelszó elrejtése",
@@ -533,8 +534,6 @@
       "mark_read": "Megjelölés olvasottként",
       "mark_unread": "Megjelölés olvasatlanként",
       "delete": "Törlés",
-      "delete_confirm_title": "Törlöd ezeket az e-maileket?",
-      "delete_confirm_message": "Biztosan törölni szeretnéd {count, plural, one {az 1 e-mailt} other {a # e-mailt}}?",
       "clear_selection": "Kijelölés megszüntetése",
       "more": "További műveletek a kijelöléshez"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Átütemezés",
     "cancel_and_edit": "Mégse és szerkesztés",
     "cancel_and_compose_again": "Mégse és újraírás",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Törlöd ezt az e-mailt?} other {Törölsz # e-mailt?}}",
-      "delete_message": "{count, plural, one {A kukába kerül.} other {A kukába kerülnek.}}",
-      "archive_title": "{count, plural, one {Archiválod ezt az e-mailt?} other {Archiválsz # e-mailt?}}",
-      "archive_message": "{count, plural, one {Az archívumodba kerül.} other {Az archívumodba kerülnek.}}",
-      "delete": "Törlés",
-      "archive": "Archiválás"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {nincs üzenet} other {# üzenet}}",
       "search_results": "{count, plural, =0 {Nincs találat} other {# találat}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Hivatkozás címének másolása",
     "read_receipt": {
       "prompt": "A feladó olvasási visszaigazolást kért:",
+      "label": "Olvasási visszaigazolás",
       "send": "Visszaigazolás küldése",
       "ignore": "Figyelmen kívül hagyás",
+      "requested_by": "Kérte: {address}",
       "sent": "Olvasási visszaigazolás elküldve.",
       "send_failed": "Az olvasási visszaigazolás nem volt elküldhető",
       "mdn_subject": "Olvasva: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Részletek megjelenítése",
     "hide_details": "Részletek elrejtése",
     "external_content_warning": "Képek és külső tartalmak blokkolva",
+    "external_content_label": "Külső tartalom",
     "load_external_content": "Képek betöltése",
     "trust_sender": "Feladó mindig megbízható",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Bővítménypanel elrejtése",
     "plugin_panel": "Bővítménypanel",
     "copy": "Másolás",
+    "quick_reply_saved_to_drafts": "Nincs elküldve. Mentve a Piszkozatokba.",
+    "quick_reply_copy_in_drafts": "Egy másolat a Piszkozatokban van.",
     "contact_added": "Névjegy hozzáadva",
     "save_to_files": {
       "title": "Mentés a Fájlokba",
@@ -1159,11 +1155,30 @@
     "show": "Megnyitás"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Áthelyezés a Beérkező levelekbe",
+    "move_to_inbox": "Áthelyezés a Beérkező levelekbe"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Törlöd ezt az e-mailt?} other {Törölsz # e-mailt?}}",
+    "delete_message": "{count, plural, one {A kukába kerül.} other {A kukába kerülnek.}}",
+    "delete_conversation_title": "Törlöd ezt a beszélgetést?",
+    "delete_conversation_message": "Az üzenetei a kukába kerülnek.",
+    "includes_sent": "{count, plural, other {Ebbe # általad küldött üzenet is beletartozik.}}",
+    "archive_title": "{count, plural, one {Archiválod ezt az e-mailt?} other {Archiválsz # e-mailt?}}",
+    "archive_message": "{count, plural, one {Az archívumodba kerül.} other {Az archívumodba kerülnek.}}",
+    "archive_conversation_title": "Archiválod ezt a beszélgetést?",
+    "archive_conversation_message": "Az üzenetei az archívumodba kerülnek.",
+    "delete": "Törlés",
+    "archive": "Archiválás",
+    "delete_confirm_title": "Törlöd ezeket az e-maileket?",
+    "delete_confirm_message": "Biztosan törölni szeretnéd {count, plural, one {az 1 e-mailt} other {a # e-mailt}}?",
     "delete_forever_title": "Véglegesen törlöd ezt az üzenetet?",
     "delete_forever_batch_title": "{count, plural, one {Véglegesen törlöd ezt az üzenetet?} other {Véglegesen törlöd ezt a(z) # üzenetet?}}",
     "delete_forever_message": "Nem tudod visszahozni.",
-    "delete_forever_batch_message": "{count, plural, one {Nem tudod visszahozni.} other {Nem tudod visszahozni őket.}}"
+    "delete_forever_batch_message": "{count, plural, one {Nem tudod visszahozni.} other {Nem tudod visszahozni őket.}}",
+    "delete_conversation_forever_title": "Véglegesen törlöd ezt a beszélgetést?",
+    "delete_conversation_forever_message": "{count, plural, other {A # üzenetét nem tudod visszahozni.}}",
+    "delete_mixed_message": "{forever, plural, other {# üzenet véglegesen törlődik}}, {trash, plural, other {# a kukába kerül}}.",
+    "leave_line": "{count, plural, other {# üzenet kikerül innen: {folder}, és a másik mappájában marad.}}"
   },
   "external_mail": {
     "sender_label": "Külső",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "Címzett e-mail címek",
     "cc_placeholder": "Másolat címzettek",
     "bcc_placeholder": "Titkos másolat címzettek",
+    "domain_typo_hint": "Erre gondoltál: {address}?",
     "subject_placeholder": "Tárgy",
     "cc_label": "Másolat:",
     "bcc_label": "Titkos másolat:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Forrás a vágólapra másolva",
     "error_sending": "Nem sikerült elküldeni az e-mailt",
     "error_deleting": "Nem sikerült törölni az e-mailt",
+    "some_not_deleted": "{count, plural, one {# üzenetet nem sikerült törölni} other {# üzenetet nem sikerült törölni}}",
+    "deleted_mixed": "{forever, plural, other {# üzenet véglegesen törölve}}, {trash, plural, other {# a kukába került}}",
+    "server_said": "A szerver válasza: {reason}",
+    "delete_refused": "A szerver indoklás nélkül megtagadta a törlést.",
+    "delete_trash_missing": "Az egyik fióknak nincs Kuka mappája.",
+    "spam_own_copies": "{count, plural, other {Nem jelentetted levélszemétként: ezeket te küldted.}}",
+    "row_only_drafts": "{count, plural, other {Nem változott: ezek piszkozatok. A módosításhoz nyisd meg a Piszkozatokat.}}",
+    "archive_own_copies": "{count, plural, other {Nem archiváltad: ezeket te küldted, ezért az Elküldöttekben maradnak.}}",
+    "left_folder": "{count, plural, other {# eltávolítva innen: {folder}. A másik mappájában marad.}}",
     "error_loading": "Nem sikerült betölteni az e-maileket",
     "new_email": "Új e-mail",
     "new_email_from": "{sender} feladótól",
@@ -2508,6 +2533,10 @@
         "label": "Címzettek javaslata a megosztott postafiókokból",
         "description": "Ha egy megosztott postafiók címéről küldesz, azok is megjelennek, akiknek ez a postafiók írt. Bejelentkezéskor beolvassuk minden megosztott postafiók Elküldött mappájának legutóbbi üzeneteit."
       },
+      "collect_recipient_addresses": {
+        "label": "Azon címek gyűjtése, amelyekre ír",
+        "description": "Azok, akiknek levelet küld, és egyik címjegyzékében sem szerepelnek, a kiszolgáló „Collected Addresses” címjegyzékébe kerülnek, és íráskor javaslatként jelennek meg. Kikapcsolva nem gyűlik új cím; a meglévőket a Névjegyekben törölheti."
+      },
       "hide_inline_image_attachments": {
         "label": "Beágyazott képek elrejtése a csatolmányok közül",
         "description": "Az üzenet törzsébe ágyazott képek nem jelennek meg külön csatolmányként"
@@ -2805,7 +2834,6 @@
         "enabled": "Titkosítás nyugalmi állapotban engedélyezve",
         "disabled_success": "Titkosítás nyugalmi állapotban letiltva",
         "error": "Nem sikerült frissíteni a titkosítási beállításokat",
-        "algorithm_label": "Titkosítási algoritmus",
         "encrypt_on_append": "Új e-mailek titkosítása feltöltéskor",
         "allow_spam_training": "Spam-tanítás engedélyezése az e-mailek titkosítása előtt",
         "enable_encryption": "Titkosítás engedélyezése",
@@ -4232,6 +4260,7 @@
     "delete": "Törlés",
     "delete_conversation": "Beszélgetés törlése",
     "delete_conversation_forever": "Beszélgetés végleges törlése",
+    "move_conversation": "Beszélgetés áthelyezése ide…",
     "mark_as_spam": "Spam jelentése",
     "not_spam": "Nem spam",
     "tag": "Címke",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "pl. Csapat, Család",
       "name_required": "A csoport neve kötelező",
       "save_failed": "Nem sikerült menteni a csoportot",
+      "created": "Csoport létrehozva",
+      "updated": "Csoport frissítve",
       "members_label": "Tagok",
       "search_members": "Névjegyek keresése a hozzáadáshoz...",
       "no_members": "Nincs tag ebben a csoportban",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "Válasz {name} nevében",
     "no_write": "Látja {name} meghívóit, de nem válaszolhat a nevében. Kérjen szerkesztési jogot.",
-    "also_invited": "Ön is meghívott, és ez a szerver nem tudja megkülönböztetni az Ön válaszát {name} válaszától. Erre {name} válaszoljon.",
     "answered_by": "Válaszolt: {who}",
     "organizer_owner": "{name} (Ön küldi)",
     "organizer_me": "Ön"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Elérhető a(z) {version} verzió. A Bulwark a számítógép minden felhasználójának telepítve van, ezért a frissítéseket rendszergazda telepíti.",
     "status_older": "Béta verziója van. A(z) {version} stabil verzió régebbi, ezért a Bulwark ezen a verzión marad, amíg a stabil utol nem éri.",
     "status_error": "Nem sikerült frissítéseket keresni. A Bulwark később újra próbálja.",
+    "status_refused": "Egy frissítés nem lett telepítve, mert az aláírását nem sikerült ellenőrizni. Ez a verzió tovább fut, és a Bulwark a következő keresésnél újra próbálja. Ha ez ismétlődik, telepítse a legújabb verziót a kiadások oldaláról.",
     "status_off": "A szervezete kikapcsolta az alkalmazáson belüli frissítéseket.",
     "check": "Keresés most",
     "restart": "Újraindítás a frissítéshez",
     "download": "Letöltés",
+    "open_releases": "Kiadások oldal megnyitása",
     "install_older": "Régebbi verzió telepítése…",
     "channel_label": "Frissítési csatorna",
     "channel_description": "A béta verziók korábban érkeznek, és több hibájuk lehet.",

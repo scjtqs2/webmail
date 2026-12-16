@@ -126,6 +126,11 @@ export function useReaderConversation({
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the open message, not on every list refresh
   }, [mvConversationThreadId, mvConversationRef?.id, mvBlobSource.client, mvBlobSource.accountId, client]);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   // mail-p2-1: a reply that went out shows at the end of the open
   // conversation at once, then the server's reading of the thread replaces
@@ -139,9 +144,13 @@ export function useReaderConversation({
     // A reply read back in its Undo window carries its send time; once that
     // has passed it went out, whatever the scheduled list said then.
     const settled = settleSent(fresh);
-    setMvConversationResult((prev) => prev && prev.threadId === ref.threadId
-      ? { ...prev, emails: mergeEchoes(settled, prev.emails) }
-      : prev);
+    // The conversation on screen is this view's; the list's count below is
+    // the store's, which other views (another Pro tab) still show.
+    if (mountedRef.current) {
+      setMvConversationResult((prev) => prev && prev.threadId === ref.threadId
+        ? { ...prev, emails: mergeEchoes(settled, prev.emails) }
+        : prev);
+    }
     // The list row counts the reply too, once the server has it (mail-p3, p2-1).
     useEmailStore.setState((state) => {
       const counts = raiseThreadCount(state.threadEmailCounts, threadKeyFor(ref), fresh.length);

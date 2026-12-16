@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Inloggning med den här leverantören är inte korrekt konfigurerad. Administratören måste ange dess utfärdaradress.",
       "token_exchange_failed": "Ditt lösenord och din kod godtogs, men e-postservern vägrade starta en session för den här appen. Be administratören kontrollera OAuth-klientinställningarna.",
       "login_refused": "E-postservern nekade den här inloggningen innan koden kontrollerades. Be administratören kontrollera OAuth-klientinställningarna.",
-      "primary_sign_in_required": "Logga in på ditt huvudkonto först. Den här servern kan bara läggas till som ett extra konto."
+      "primary_sign_in_required": "Logga in på ditt huvudkonto först. Den här servern kan bara läggas till som ett extra konto.",
+      "server_too_old": "Bulwark kräver Stalwart 1.0.3 eller senare. Uppdatera Stalwart, eller använd Bulwark 1.22 tills dess."
     },
     "show_password": "Visa lösenord",
     "hide_password": "Dölj lösenord",
@@ -533,8 +534,6 @@
       "mark_read": "Markera som läst",
       "mark_unread": "Markera som oläst",
       "delete": "Ta bort",
-      "delete_confirm_title": "Ta bort dessa e-postmeddelanden?",
-      "delete_confirm_message": "Är du säker på att du vill ta bort {count, plural, one {1 e-postmeddelande} other {# e-postmeddelanden}}?",
       "clear_selection": "Rensa markering",
       "more": "Fler åtgärder för markeringen"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Schemalägg igen",
     "cancel_and_edit": "Avbryt och redigera",
     "cancel_and_compose_again": "Avbryt och skriv igen",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Ta bort det här e-postmeddelandet?} other {Ta bort # e-postmeddelanden?}}",
-      "delete_message": "{count, plural, one {Det flyttas till papperskorgen.} other {De flyttas till papperskorgen.}}",
-      "archive_title": "{count, plural, one {Arkivera det här e-postmeddelandet?} other {Arkivera # e-postmeddelanden?}}",
-      "archive_message": "{count, plural, one {Det flyttas till arkivet.} other {De flyttas till arkivet.}}",
-      "delete": "Ta bort",
-      "archive": "Arkivera"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {inga meddelanden} one {# meddelande} other {# meddelanden}}",
       "search_results": "{count, plural, =0 {Inga resultat} one {# resultat} other {# resultat}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopiera länkadress",
     "read_receipt": {
       "prompt": "Avsändaren vill få en bekräftelse när du öppnar det här meddelandet.",
+      "label": "Läskvitto",
       "send": "Skicka läskvitto",
       "ignore": "Ignorera",
+      "requested_by": "Begärt av {address}",
       "sent": "Läskvittot skickades.",
       "send_failed": "Det gick inte att skicka läskvittot",
       "mdn_subject": "Läst: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Visa detaljer",
     "hide_details": "Dölj detaljer",
     "external_content_warning": "Bilder och externt innehåll har blockerats",
+    "external_content_label": "Externt innehåll",
     "load_external_content": "Läs in bilder",
     "trust_sender": "Lita alltid på den här avsändaren",
     "sender_check": {
@@ -1080,6 +1074,8 @@
     },
     "mv_position": "{index} av {total}",
     "copy": "Kopiera",
+    "quick_reply_saved_to_drafts": "Inte skickat. Sparat i Utkast.",
+    "quick_reply_copy_in_drafts": "En kopia finns i Utkast.",
     "contact_added": "Kontakten lades till",
     "save_to_files": {
       "title": "Spara i Filer",
@@ -1159,11 +1155,30 @@
     "show": "Visa"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Flytta till inkorgen",
+    "move_to_inbox": "Flytta till inkorgen"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Ta bort det här e-postmeddelandet?} other {Ta bort # e-postmeddelanden?}}",
+    "delete_message": "{count, plural, one {Det flyttas till papperskorgen.} other {De flyttas till papperskorgen.}}",
+    "delete_conversation_title": "Ta bort den här konversationen?",
+    "delete_conversation_message": "Dess meddelanden flyttas till papperskorgen.",
+    "includes_sent": "{count, plural, one {Det gäller även ett meddelande du har skickat.} other {Det gäller även # meddelanden du har skickat.}}",
+    "archive_title": "{count, plural, one {Arkivera det här e-postmeddelandet?} other {Arkivera # e-postmeddelanden?}}",
+    "archive_message": "{count, plural, one {Det flyttas till arkivet.} other {De flyttas till arkivet.}}",
+    "archive_conversation_title": "Arkivera den här konversationen?",
+    "archive_conversation_message": "Dess meddelanden flyttas till arkivet.",
+    "delete": "Ta bort",
+    "archive": "Arkivera",
+    "delete_confirm_title": "Ta bort dessa e-postmeddelanden?",
+    "delete_confirm_message": "Är du säker på att du vill ta bort {count, plural, one {1 e-postmeddelande} other {# e-postmeddelanden}}?",
     "delete_forever_title": "Ta bort det här meddelandet permanent?",
     "delete_forever_batch_title": "{count, plural, one {Ta bort det här meddelandet permanent?} other {Ta bort dessa # meddelanden permanent?}}",
     "delete_forever_message": "Det går inte att få tillbaka det.",
-    "delete_forever_batch_message": "{count, plural, one {Det går inte att få tillbaka det.} other {Det går inte att få tillbaka dem.}}"
+    "delete_forever_batch_message": "{count, plural, one {Det går inte att få tillbaka det.} other {Det går inte att få tillbaka dem.}}",
+    "delete_conversation_forever_title": "Ta bort den här konversationen permanent?",
+    "delete_conversation_forever_message": "{count, plural, one {Det går inte att få tillbaka dess meddelande.} other {Det går inte att få tillbaka dess # meddelanden.}}",
+    "delete_mixed_message": "{forever, plural, one {# meddelande tas bort permanent} other {# meddelanden tas bort permanent}}, {trash, plural, other {# flyttas till papperskorgen}}.",
+    "leave_line": "{count, plural, one {Det lämnar {folder} och stannar i sin andra mapp.} other {# meddelanden lämnar {folder} och stannar i sina andra mappar.}}"
   },
   "external_mail": {
     "sender_label": "Extern",
@@ -1253,6 +1268,7 @@
     "to_placeholder": "Mottagarens e-postadresser",
     "cc_placeholder": "Kopiamottagare",
     "bcc_placeholder": "Hemliga kopiamottagare",
+    "domain_typo_hint": "Menade du {address}?",
     "subject_placeholder": "Ämne",
     "cc_label": "Kopia:",
     "bcc_label": "Hemlig kopia:",
@@ -1600,6 +1616,15 @@
     "source_copied": "Källkoden kopierades till urklipp",
     "error_sending": "Det gick inte att skicka e-postmeddelandet",
     "error_deleting": "Det gick inte att ta bort e-postmeddelandet",
+    "some_not_deleted": "{count, plural, one {# meddelande kunde inte tas bort} other {# meddelanden kunde inte tas bort}}",
+    "deleted_mixed": "{forever, plural, one {# meddelande borttaget permanent} other {# meddelanden borttagna permanent}}, {trash, plural, other {# flyttade till papperskorgen}}",
+    "server_said": "Servern svarade: {reason}",
+    "delete_refused": "Servern vägrade ta bort dem utan att ange skäl.",
+    "delete_trash_missing": "Ett av kontona saknar papperskorg.",
+    "spam_own_copies": "{count, plural, one {Inte rapporterat som skräppost: du skickade meddelandet själv.} other {Inte rapporterade som skräppost: du skickade meddelandena själv.}}",
+    "row_only_drafts": "{count, plural, one {Inte ändrat: det här är ett utkast. Öppna Utkast för att ändra det.} other {Inte ändrade: det här är utkast. Öppna Utkast för att ändra dem.}}",
+    "archive_own_copies": "{count, plural, one {Inte arkiverat: du skickade meddelandet själv, så det stannar i Skickat.} other {Inte arkiverade: du skickade meddelandena själv, så de stannar i Skickat.}}",
+    "left_folder": "{count, plural, one {Borttaget från {folder}. Det stannar i sin andra mapp.} other {# borttagna från {folder}. De stannar i sina andra mappar.}}",
     "error_loading": "Det gick inte att läsa in e-postmeddelandena",
     "new_email": "Nytt e-postmeddelande",
     "new_email_from": "Från {sender}",
@@ -2523,6 +2548,10 @@
         "label": "Föreslå mottagare från delade brevlådor",
         "description": "När du skickar från en delad brevlådas adress föreslås även de personer som brevlådan har skrivit till. När du loggar in läses de senaste meddelandena i mappen Skickat i varje delad brevlåda."
       },
+      "collect_recipient_addresses": {
+        "label": "Samla adresser du skriver till",
+        "description": "Personer du skickar e-post till som inte finns i någon av dina adressböcker sparas i adressboken ”Collected Addresses” på servern och föreslås när du skriver. Om du stänger av det samlas inget nytt; det som redan finns kan du ta bort under Kontakter."
+      },
       "hide_inline_image_attachments": {
         "label": "Dölj infogade bilder från bilagor",
         "description": "Bilder som är inbäddade i meddelandetexten listas inte som separata bilagor"
@@ -2824,7 +2853,6 @@
         "enabled": "Kryptering i vila aktiverad",
         "disabled_success": "Kryptering i vila inaktiverad",
         "error": "Kunde inte ändra krypteringsinställningarna",
-        "algorithm_label": "Krypteringsalgoritm",
         "encrypt_on_append": "Kryptera ny e-post vid uppladdning",
         "allow_spam_training": "Tillåt skräppostträning innan e-post krypteras",
         "enable_encryption": "Aktivera kryptering",
@@ -4247,6 +4275,7 @@
     "delete": "Ta bort",
     "delete_conversation": "Ta bort konversation",
     "delete_conversation_forever": "Ta bort konversation permanent",
+    "move_conversation": "Flytta konversation till…",
     "mark_as_spam": "Rapportera skräppost",
     "not_spam": "Inte skräppost",
     "tag": "Etikettera",
@@ -4979,6 +5008,8 @@
       "name_placeholder": "t.ex. team, familj",
       "name_required": "Gruppnamn krävs",
       "save_failed": "Det gick inte att spara gruppen",
+      "created": "Gruppen skapades",
+      "updated": "Gruppen uppdaterades",
       "members_label": "Medlemmar",
       "search_members": "Sök kontakter att lägga till...",
       "no_members": "Inga medlemmar i den här gruppen",
@@ -5865,7 +5896,6 @@
   "calendar_delegate": {
     "answer_for": "Svara för {name}",
     "no_write": "Du kan se {name}s inbjudningar men inte svara för personen. Be om redigeringsbehörighet.",
-    "also_invited": "Du är också inbjuden, och den här servern kan inte skilja ditt svar från {name}s. {name} måste svara på den här.",
     "answered_by": "Besvarad av {who}",
     "organizer_owner": "{name} (skickad av dig)",
     "organizer_me": "Du"
@@ -8313,10 +8343,12 @@
     "status_available_per_machine": "Version {version} är tillgänglig. Bulwark är installerat för alla på den här datorn, så en administratör installerar uppdateringar.",
     "status_older": "Du har en betaversion. Stabil {version} är äldre, så Bulwark stannar på den här versionen tills stabil hinner ikapp.",
     "status_error": "Kunde inte söka efter uppdateringar. Bulwark försöker igen senare.",
+    "status_refused": "En uppdatering installerades inte eftersom dess signatur inte kunde verifieras. Den här versionen fortsätter att köras, och Bulwark försöker igen vid nästa sökning. Om det fortsätter hända, installera den senaste versionen från versionssidan.",
     "status_off": "Din organisation stängde av uppdateringar i appen.",
     "check": "Sök nu",
     "restart": "Starta om för att uppdatera",
     "download": "Ladda ner",
+    "open_releases": "Öppna versionssidan",
     "install_older": "Installera äldre version…",
     "channel_label": "Uppdateringskanal",
     "channel_description": "Betaversioner kommer tidigare och kan ha fler problem.",

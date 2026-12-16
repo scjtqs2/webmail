@@ -158,7 +158,8 @@
       "oauth_issuer_mismatch": "ההתחברות דרך ספק זה אינה מוגדרת כראוי. מנהל המערכת צריך להגדיר את כתובת המנפיק (issuer) שלו.",
       "token_exchange_failed": "הסיסמה והקוד התקבלו, אך שרת הדואר סירב לפתוח הפעלה עבור האפליקציה הזו. בקשו ממנהל המערכת לבדוק את הגדרות לקוח ה-OAuth.",
       "login_refused": "שרת הדואר דחה את הכניסה הזו לפני שבדק את הקוד שלך. בקש ממנהל המערכת לבדוק את הגדרות לקוח ה-OAuth.",
-      "primary_sign_in_required": "קודם צריך להתחבר לחשבון הראשי שלך. אפשר להוסיף את השרת הזה רק כחשבון נוסף."
+      "primary_sign_in_required": "קודם צריך להתחבר לחשבון הראשי שלך. אפשר להוסיף את השרת הזה רק כחשבון נוסף.",
+      "server_too_old": "Bulwark דורש Stalwart 1.0.3 ומעלה. עדכנו את Stalwart, או השתמשו ב-Bulwark 1.22 עד אז."
     },
     "show_password": "הצג סיסמה",
     "hide_password": "הסתר את הסיסמה",
@@ -476,8 +477,6 @@
       "mark_read": "סמן כנקרא",
       "mark_unread": "סמן כלא נקרא",
       "delete": "לִמְחוֹק",
-      "delete_confirm_title": "למחוק את ההודעות האלה?",
-      "delete_confirm_message": "האם למחוק {count, plural, one {הודעת דוא״ל אחת} other {# הודעות דוא״ל}}?",
       "clear_selection": "נקה בחירה",
       "more": "פעולות נוספות לבחירה",
       "selected_messages": "{count, plural, one {דוא״ל 1} other {# דוא״ל}} שנבחרו"
@@ -517,14 +516,6 @@
     "reschedule_send": "תזמן מחדש",
     "cancel_and_edit": "בטל וערוך",
     "cancel_and_compose_again": "בטל והרכיב שוב",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {למחוק את ההודעה הזו?} other {למחוק # הודעות?}}",
-      "delete_message": "{count, plural, one {היא תועבר לאשפה.} other {הן יועברו לאשפה.}}",
-      "archive_title": "{count, plural, one {להעביר את ההודעה הזו לארכיון?} other {להעביר # הודעות לארכיון?}}",
-      "archive_message": "{count, plural, one {היא תועבר לארכיון שלך.} other {הן יועברו לארכיון שלך.}}",
-      "delete": "מחק",
-      "archive": "העבר לארכיון"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {אין הודעות} one {הודעה אחת} other {# הודעות}}",
       "search_results": "{count, plural, =0 {אין תוצאות} one {תוצאה אחת} other {# תוצאות}}"
@@ -653,6 +644,7 @@
     "show_details": "הצג פרטים",
     "hide_details": "הסתר פרטים",
     "external_content_warning": "תמונות ותוכן חיצוני נחסמו",
+    "external_content_label": "תוכן חיצוני",
     "load_external_content": "טען תמונות",
     "trust_sender": "בטח תמיד בשולח הזה",
     "sender_check": {
@@ -872,8 +864,10 @@
     "more": "יותר",
     "read_receipt": {
       "prompt": "השולח ביקש קבלת דואר:",
+      "label": "אישור קריאה",
       "send": "שלח קבלה",
       "ignore": "התעלם",
+      "requested_by": "התבקש על ידי {address}",
       "sent": "קבלת דואר נשלחה.",
       "send_failed": "לא היה ניתן לשלוח קבלת דואר",
       "mdn_subject": "קרא: {subject}",
@@ -1027,6 +1021,8 @@
     "plugin_panel_hide": "הסתרת חלונית התוסף",
     "plugin_panel": "חלונית התוסף",
     "copy": "העתק",
+    "quick_reply_saved_to_drafts": "לא נשלח. נשמר בטיוטות.",
+    "quick_reply_copy_in_drafts": "עותק נמצא בטיוטות.",
     "contact_added": "איש הקשר נוסף",
     "save_to_files": {
       "title": "שמירה בקבצים",
@@ -1103,11 +1099,30 @@
     "show": "הצגה"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "העברה לדואר הנכנס",
+    "move_to_inbox": "העברה לדואר הנכנס"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {למחוק את ההודעה הזו?} other {למחוק # הודעות?}}",
+    "delete_message": "{count, plural, one {היא תועבר לאשפה.} other {הן יועברו לאשפה.}}",
+    "delete_conversation_title": "למחוק את השיחה הזו?",
+    "delete_conversation_message": "ההודעות שלה יועברו לאשפה.",
+    "includes_sent": "{count, plural, one {זה כולל הודעה ששלחת.} other {זה כולל # הודעות ששלחת.}}",
+    "archive_title": "{count, plural, one {להעביר את ההודעה הזו לארכיון?} other {להעביר # הודעות לארכיון?}}",
+    "archive_message": "{count, plural, one {היא תועבר לארכיון שלך.} other {הן יועברו לארכיון שלך.}}",
+    "archive_conversation_title": "להעביר את השיחה הזו לארכיון?",
+    "archive_conversation_message": "ההודעות שלה יועברו לארכיון שלך.",
+    "delete": "מחק",
+    "archive": "העבר לארכיון",
+    "delete_confirm_title": "למחוק את ההודעות האלה?",
+    "delete_confirm_message": "האם למחוק {count, plural, one {הודעת דוא״ל אחת} other {# הודעות דוא״ל}}?",
     "delete_forever_title": "למחוק את ההודעה הזו לצמיתות?",
     "delete_forever_batch_title": "{count, plural, one {למחוק את ההודעה הזו לצמיתות?} other {למחוק את # ההודעות האלה לצמיתות?}}",
     "delete_forever_message": "לא תהיה דרך לשחזר אותה.",
-    "delete_forever_batch_message": "{count, plural, one {לא תהיה דרך לשחזר אותה.} other {לא תהיה דרך לשחזר אותן.}}"
+    "delete_forever_batch_message": "{count, plural, one {לא תהיה דרך לשחזר אותה.} other {לא תהיה דרך לשחזר אותן.}}",
+    "delete_conversation_forever_title": "למחוק את השיחה הזו לצמיתות?",
+    "delete_conversation_forever_message": "{count, plural, one {לא תהיה דרך לשחזר את ההודעה שלה.} other {לא תהיה דרך לשחזר את # ההודעות שלה.}}",
+    "delete_mixed_message": "{forever, plural, one {הודעה אחת תימחק לצמיתות} other {# הודעות יימחקו לצמיתות}}, {trash, plural, one {ואחת תועבר לאשפה} other {ו־# יועברו לאשפה}}.",
+    "leave_line": "{count, plural, one {היא יוצאת מ{folder} ונשארת בתיקייה האחרת שלה.} other {# הודעות יוצאות מ{folder} ונשארות בתיקיות האחרות שלהן.}}"
   },
   "external_mail": {
     "sender_label": "חיצוני",
@@ -1185,6 +1200,7 @@
     "to_placeholder": "כתובות אימייל של נמענים",
     "cc_placeholder": "נמענים עותק",
     "bcc_placeholder": "נמעני עותק מוסתר",
+    "domain_typo_hint": "האם התכוונת ל-{address}?",
     "subject_placeholder": "נושא",
     "cc_label": "עותק:",
     "bcc_label": "עותק מוסתר:",
@@ -1529,6 +1545,15 @@
     "source_copied": "המקור הועתק ללוח",
     "error_sending": "שליחת האימייל נכשלה",
     "error_deleting": "מחיקת האימייל נכשלה",
+    "some_not_deleted": "{count, plural, one {לא ניתן היה למחוק הודעה אחת} other {לא ניתן היה למחוק # הודעות}}",
+    "deleted_mixed": "{forever, plural, one {הודעה אחת נמחקה לצמיתות} other {# הודעות נמחקו לצמיתות}}, {trash, plural, one {ואחת הועברה לאשפה} other {ו־# הועברו לאשפה}}",
+    "server_said": "השרת השיב: {reason}",
+    "delete_refused": "השרת סירב למחוק אותן בלי לציין סיבה.",
+    "delete_trash_missing": "באחד החשבונות אין תיקיית אשפה.",
+    "spam_own_copies": "{count, plural, one {לא דווח כספאם: את ההודעה הזו שלחת בעצמך.} other {לא דווחו כספאם: את ההודעות האלה שלחת בעצמך.}}",
+    "row_only_drafts": "{count, plural, one {לא שונה: זו טיוטה. פתח את הטיוטות כדי לשנות אותה.} other {לא שונו: אלה טיוטות. פתח את הטיוטות כדי לשנות אותן.}}",
+    "archive_own_copies": "{count, plural, one {לא הועברה לארכיון: את ההודעה הזו שלחת בעצמך, היא נשארת בפריטים שנשלחו.} other {לא הועברו לארכיון: את ההודעות האלה שלחת בעצמך, הן נשארות בפריטים שנשלחו.}}",
+    "left_folder": "{count, plural, one {הוסרה מ{folder}. היא נשארת בתיקייה האחרת שלה.} other {# הוסרו מ{folder}. הן נשארות בתיקיות האחרות שלהן.}}",
     "error_loading": "טעינת האימייל נכשלה",
     "new_email": "מייל חדש",
     "new_email_from": "מ-{sender}",
@@ -2449,6 +2474,10 @@
         "label": "הצעת נמענים מתיבות דואר משותפות",
         "description": "בשליחה מהכתובת של תיבת דואר משותפת, מוצעים גם האנשים שהתיבה הזו כתבה אליהם. בכניסה נקראות ההודעות האחרונות בתיקיית נשלח של כל תיבת דואר משותפת."
       },
+      "collect_recipient_addresses": {
+        "label": "איסוף כתובות שאתם כותבים אליהן",
+        "description": "אנשים שאתם שולחים אליהם דואר ושאינם באף אחד מספרי הכתובות שלכם נשמרים בספר הכתובות \"Collected Addresses\" בשרת ומוצעים בעת כתיבה. כשהאפשרות כבויה לא נאסף דבר חדש; את מה שכבר נמצא שם אפשר למחוק באנשי קשר."
+      },
       "hide_inline_image_attachments": {
         "label": "הסתר תמונות מוטבעות מקבצים מצורפים",
         "description": "תמונות מוטבעות בגוף ההודעה אינן מופיעות כקבצים מצורפים נפרדים"
@@ -2731,7 +2760,6 @@
         "enabled": "הצפנה במנוחה מופעלת",
         "disabled_success": "ההצפנה במנוחה מושבתת",
         "error": "עדכון הגדרות ההצפנה נכשל",
-        "algorithm_label": "אלגוריתם הצפנה",
         "encrypt_on_append": "הצפן הודעות חדשות בעת ההעלאה",
         "allow_spam_training": "אפשר אימון זיהוי דואר זבל לפני הצפנת ההודעות",
         "enable_encryption": "הפעל הצפנה",
@@ -4177,6 +4205,7 @@
     "delete": "לִמְחוֹק",
     "delete_conversation": "מחיקת השיחה",
     "delete_conversation_forever": "מחיקת השיחה לצמיתות",
+    "move_conversation": "העברת השיחה אל…",
     "mark_as_spam": "דווח על ספאם",
     "not_spam": "לא ספאם",
     "tag": "תווית",
@@ -4805,6 +4834,8 @@
       "name_placeholder": "למשל, צוות, משפחה",
       "name_required": "נדרש שם הקבוצה",
       "save_failed": "שמירת הקבוצה נכשלה",
+      "created": "הקבוצה נוצרה",
+      "updated": "הקבוצה עודכנה",
       "members_label": "חברים",
       "search_members": "חפש אנשי קשר להוספה...",
       "no_members": "אין חברים בקבוצה זו",
@@ -6320,7 +6351,6 @@
   "calendar_delegate": {
     "answer_for": "השב בשם {name}",
     "no_write": "אפשר לראות את ההזמנות של {name}, אבל אי אפשר להשיב בשמו. בקשו הרשאת עריכה.",
-    "also_invited": "גם אתם מוזמנים, והשרת הזה לא מבדיל בין התשובה שלכם לזו של {name}. {name} צריך להשיב בעצמו.",
     "answered_by": "נענה על ידי {who}",
     "organizer_owner": "{name} (נשלח על ידך)",
     "organizer_me": "את/ה"
@@ -8299,10 +8329,12 @@
     "status_available_per_machine": "גרסה {version} זמינה. Bulwark מותקן לכל המשתמשים במחשב הזה, ולכן מנהל מתקין עדכונים.",
     "status_older": "יש לך גרסת בטא. הגרסה היציבה {version} ישנה יותר, ולכן Bulwark נשאר בגרסה הזו עד שהיציבה תשיג אותה.",
     "status_error": "לא ניתן היה לחפש עדכונים. Bulwark ינסה שוב מאוחר יותר.",
+    "status_refused": "עדכון לא הותקן כי לא ניתן היה לאמת את החתימה שלו. הגרסה הזו ממשיכה לפעול, ו-Bulwark ינסה שוב בבדיקה הבאה. אם זה חוזר, התקן את הגרסה העדכנית ביותר מדף הגרסאות.",
     "status_off": "הארגון שלך כיבה עדכונים באפליקציה.",
     "check": "חפש עכשיו",
     "restart": "הפעל מחדש כדי לעדכן",
     "download": "הורדה",
+    "open_releases": "פתח את דף הגרסאות",
     "install_older": "התקן גרסה ישנה יותר…",
     "channel_label": "ערוץ עדכונים",
     "channel_description": "גרסאות בטא מגיעות מוקדם יותר ועלולות להיות בהן יותר בעיות.",

@@ -14,6 +14,7 @@ import { debug } from '@/lib/debug';
 import { announce as announceStatus } from '@/lib/announce';
 import { unnamedAttachmentName } from '@/lib/attachment-name';
 import { generateUUID } from '@/lib/uuid';
+import { useTimeoutWhileMounted } from '@/hooks/use-timeout-while-mounted';
 import { KEYWORD_PREFIX } from '@/lib/thread-utils';
 import { appendPlainTextSignature } from '@/lib/signature-utils';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
@@ -217,6 +218,8 @@ interface DraftFields {
   body: string;
   plainTextMode: boolean;
   signature: SignatureIdentityLike;
+  /** Plain text: whether the body ends with the composer's own signature (ComposerDraftData.signatureAtEnd). */
+  signatureAtEnd: boolean | undefined;
   signatureSeparatorEnabled: boolean;
   imageAltText: (alt: string) => string;
   priority: MessagePriority;
@@ -248,7 +251,7 @@ export function useDraftSaving(version: Version, session: ReturnType<typeof useD
   } = session;
   const {
     client: composerClient, sender, draftRecipients, draftHasContent, currentIdentityRawId, selectedIdentityId,
-    subAddressTag, subject, body, plainTextMode, signature: signatureIdentity, signatureSeparatorEnabled,
+    subAddressTag, subject, body, plainTextMode, signature: signatureIdentity, signatureAtEnd, signatureSeparatorEnabled,
     imageAltText, priority, selectedTagIds, classification, replyThreadingHeaders, attachments, attachmentsRef, setAttachments,
     rehomeForeignBlobs, removeDraftVersion, toStr, ccStr, bccStr, firstEditSeen, onDraftChange,
   } = fields;
@@ -295,6 +298,9 @@ export function useDraftSaving(version: Version, session: ReturnType<typeof useD
   const draftOptions = () => ({
     priority,
     classification,
+    // A plain-text draft says whether its end is the composer's signature:
+    // the one added here is (#2130).
+    ...(plainTextMode ? { signatureAtEnd: signatureIdentity ? true : signatureAtEnd } : {}),
     ...(selectedTagIds.length > 0 ? { keywords: selectedTagIds.map((id) => KEYWORD_PREFIX + id) } : {}),
   });
 
@@ -596,7 +602,7 @@ export function useDraftSaving(version: Version, session: ReturnType<typeof useD
       draftSaved(savedDraftId, savedDraft.subject);
 
       // Reset status after 2 seconds
-      setTimeout(() => setSaveStatus('idle'), 2000);
+      later(() => setSaveStatus('idle'), 2000);
 
       return savedDraftId;
     } catch (error) {
@@ -606,7 +612,7 @@ export function useDraftSaving(version: Version, session: ReturnType<typeof useD
       // apart - closing the composer on a failed save is worth a warning.
       saveFailedRef.current = true;
       setSaveStatus('error');
-      setTimeout(() => setSaveStatus('idle'), 3000);
+      later(() => setSaveStatus('idle'), 3000);
       return null;
     }
   };
@@ -703,6 +709,7 @@ export function useDraftSaving(version: Version, session: ReturnType<typeof useD
     selectedIdentityId, subAddressTag, sender.fromEmail, sender.fromName,
     onDraftChange, isDirtyRef, saveCloseAttemptRef, saveTimeoutRef, saveDraftRef,
   ]);
+  const later = useTimeoutWhileMounted();
 
   return { saveDraft, flushDraftBeforeSend };
 }

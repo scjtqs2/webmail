@@ -26,13 +26,13 @@ import { useShallow } from "zustand/react/shallow";
 import { useEmailStore } from "@/stores/email-store";
 import { ArchiveMailboxNotFoundError } from "@/stores/email/archive";
 import { resolveSelectedEmails } from "@/stores/email/source-batches";
-import { confirmBatchDelete } from "@/lib/batch-delete-confirm";
+import { deleteMessages } from "@/lib/delete-messages";
 import { useSettingsStore } from "@/stores/settings-store";
 import { batchToastTitle, selectionRowCount } from "@/lib/selection-toast";
 import { getMailboxPath } from "@/lib/mailbox-tree";
-import { bulkDeleteIsPermanent } from "@/stores/email/deletes";
 import { removalFolder, canRemoveFromFolder } from "@/stores/email/moves";
-import { restoreBatchesForSelection } from "@/stores/email/restore-points";
+import { restoreBatchesFor, restoreBatchesForSelection } from "@/stores/email/restore-points";
+import { ruleSelection } from "@/stores/email/row-where";
 import { type CrossAccountMoveReceipt } from "@/stores/email/types";
 import { useRemoveFromFolder } from "@/hooks/use-remove-from-folder";
 import { confirmMailRemoval } from "@/lib/mail-removal-confirm";
@@ -138,7 +138,7 @@ export function MvListToolbar({
   const disableThreading = useSettingsStore((state) => state.disableThreading);
   const tSpam = useTranslations("email_viewer.spam");
   const undo = undoLabels(tNotifications);
-  const tRemove = useTranslations("email_list.confirm_remove");
+  const tRemove = useTranslations("remove_questions");
 
   const client = useAuthStore((s) => s.client);
   const {
@@ -149,7 +149,6 @@ export function MvListToolbar({
     selectAllEmails,
     clearSelection,
     batchArchive,
-    batchDelete,
     batchMarkAsSpam,
     batchUndoSpam,
     batchMoveToMailbox,
@@ -166,7 +165,6 @@ export function MvListToolbar({
     selectAllEmails: state.selectAllEmails,
     clearSelection: state.clearSelection,
     batchArchive: state.batchArchive,
-    batchDelete: state.batchDelete,
     batchMarkAsSpam: state.batchMarkAsSpam,
     batchUndoSpam: state.batchUndoSpam,
     batchMoveToMailbox: state.batchMoveToMailbox,
@@ -268,15 +266,8 @@ export function MvListToolbar({
   const handleDelete = () =>
     run(async () => {
       if (!client) return;
-      const target = { role: currentRole };
-      const permanent = bulkDeleteIsPermanent(target);
-      if (!(await confirmBatchDelete({ count: selectionCount, permanent, folder: target, confirm: confirmDialog, t: tRoot, tRemove }))) return;
-      const restore = permanent ? null : restoreBatchesForSelection(client);
-      await runBatchEmailAction(() => batchDelete(client, permanent), {
-        success: batchToastTitle(tRoot, permanent ? "delete" : "trash", selectionRows, disableThreading),
-        error: tNotifications("error_deleting"),
-        undo: undoMoveAction(client, restore, undo),
-      });
+      // Each message is destroyed or moved to the Trash by where it is, not by the folder on screen.
+      await deleteMessages({ client, confirm: confirmDialog, t: tRoot, tRemove, undo, disableThreading });
     });
 
   const selectedEmails = resolveSelectedEmails(useEmailStore.getState());
@@ -345,8 +336,14 @@ export function MvListToolbar({
   const handleSpam = () =>
     run(async () => {
       if (!client) return;
-      const ids = resolveSelectedEmails(useEmailStore.getState()).map((email) => email.id);
-      const restore = restoreBatchesForSelection(client);
+      // The ticks as the conversation rule lets Spam and Not spam take them.
+      const messages = ruleSelection(client, isInJunk ? "notSpam" : "spam");
+      if (messages.length === 0) {
+        toast.info(tRoot("notifications.spam_own_copies", { count: useEmailStore.getState().selectedEmailKeys.size }));
+        return;
+      }
+      const ids = messages.map((email) => email.id);
+      const restore = restoreBatchesFor(messages, client);
       try {
         if (isInJunk) {
           if (await batchUndoSpam(client, ids)) toastWithUndo(tSpam("toast_not_spam_batch", { count: ids.length }), undoMoveAction(client, restore, undo));

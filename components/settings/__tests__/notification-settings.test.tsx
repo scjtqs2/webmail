@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NotificationSettings } from '../notification-settings';
@@ -108,6 +108,44 @@ describe('NotificationSettings - pushNotifyInboxOnly', () => {
     );
   });
 
+  it('shows the devices of the account switched to when the list of the one before answers later', async () => {
+    const list = webPush.listPushDevices as ReturnType<typeof vi.fn>;
+    let releaseOld: () => void = () => {};
+    list.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseOld = () => resolve([{ id: 'old-1', deviceClientId: 'oldoldold-device', isThisDevice: false, relayStatus: 'active', expires: null }]);
+    }));
+    const { findByText, queryByText } = render(<NotificationSettings />);
+    await findByText('push.devices_loading');
+    const otherClient = { getAccountId: () => 'acct-2' } as unknown as typeof fakeClient;
+    await act(async () => { useAuthStore.setState({ client: otherClient }); });
+    await findByText('push.devices_empty');
+    await act(async () => { releaseOld(); await Promise.resolve(); });
+    expect(queryByText('oldoldol')).toBeNull();
+    expect(queryByText('push.devices_empty')).not.toBeNull();
+  });
+
+  it('keeps the devices of the account switched to when a revoke on the account before refreshes after the switch', async () => {
+    const otherClient = { getAccountId: () => 'acct-2' } as unknown as typeof fakeClient;
+    const list = webPush.listPushDevices as ReturnType<typeof vi.fn>;
+    list.mockImplementation(async ({ client }: { client: unknown }) => (client === otherClient ? [] : [
+      { id: 'old-1', deviceClientId: 'oldoldold-device', isThisDevice: false, relayStatus: 'active', expires: null },
+    ]));
+    let releaseRevoke: () => void = () => {};
+    (webPush.revokePushDevice as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<void>((resolve) => { releaseRevoke = resolve; }));
+    const { findByText, findByRole, queryByText, getAllByRole } = render(<NotificationSettings />);
+    await findByText('oldoldol');
+    fireEvent.click(getAllByRole('button', { name: 'push.revoke' })[0]);
+    const dialog = await findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'push.revoke' }));
+    await waitFor(() => expect(webPush.revokePushDevice).toHaveBeenCalled());
+    await act(async () => { useAuthStore.setState({ client: otherClient }); });
+    await findByText('push.devices_empty');
+    await act(async () => { releaseRevoke(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(queryByText('oldoldol')).toBeNull();
+    expect(queryByText('push.devices_empty')).not.toBeNull();
+    list.mockImplementation(async () => []);
+  });
+
   it('checks push again when the user comes back to the tab', async () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     const { findByText } = render(<NotificationSettings />);
@@ -192,12 +230,7 @@ describe('NotificationSettings - mailboxes shared by ACL', () => {
     const { findByText } = render(<NotificationSettings />);
 
     await findByText('push.shared_mailboxes_no_push');
-    // The identities tell the user's groups apart on Stalwart 0.16.
-    expect(webPush.mailAccountsWithoutPush).toHaveBeenCalledWith(
-      fakeClient,
-      ['acct-group', 'acct-acl'],
-      ['me@example.com', 'team@example.com'],
-    );
+    expect(webPush.mailAccountsWithoutPush).toHaveBeenCalledWith(fakeClient, ['acct-group', 'acct-acl']);
   });
 
   it('says nothing when every shared mailbox is covered', async () => {

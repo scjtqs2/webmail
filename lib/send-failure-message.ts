@@ -38,18 +38,28 @@ export class SendCancelledCleanupError extends Error {
  *   else would say that the message went nowhere. Its reply per address
  *   goes with it.
  */
-export function sendFailureMessage(error: unknown, t: Translate): string {
+export function sendFailureMessage(error: unknown, t: Translate, tNotes?: Translate): string {
   if (error instanceof SubmissionQuotaError) {
     return error.countsRecords
       ? t('submission_quota')
       : t('submission_limit', { reason: error.description || error.jmapType });
   }
   if (error instanceof RequestTimeoutError || error instanceof SendUnconfirmedError) return t('send_timeout');
+  // Never sent: no free connection to the server in time. `tNotes` reads offlineConflicts.
+  if (error instanceof Error && error.name === 'RequestNotSentError') return tNotes ? tNotes('server_not_answering') : t('send_failed');
   if (error instanceof ScheduleTooLateError) return t('schedule_send_too_late');
   if (error instanceof RecipientsRejectedError) {
     return t('recipients_refused', { recipients: formatRejectedRecipients(error.recipients) });
   }
   return error instanceof Error && error.message ? error.message : t('send_failed');
+}
+
+/**
+ * A send that ended without an answer (timed out, dropped, unconfirmed): the
+ * server may have taken it and sent it. A notice must not call it unsent.
+ */
+export function sendMayHaveGone(error: unknown): boolean {
+  return error instanceof RequestTimeoutError || error instanceof SendUnconfirmedError;
 }
 
 /**
@@ -67,6 +77,7 @@ export function rescheduleFailureToast(
   tViewer: Translate,
   tComposer: Translate,
   scheduledAt?: string,
+  tNotes?: Translate,
 ): { title: string; message?: string } {
   if (error instanceof NoLongerScheduledError) {
     return { title: tViewer(error.sent ? 'already_sent' : 'no_longer_scheduled') };
@@ -95,7 +106,7 @@ export function rescheduleFailureToast(
   if (error instanceof RescheduleRestoredError && error.reason instanceof ScheduleTooLateError) {
     return { title: stillScheduled, message: sendFailureMessage(error.reason, tComposer) };
   }
-  return { title: sendFailureMessage(error, tComposer) };
+  return { title: sendFailureMessage(error, tComposer, tNotes) };
 }
 
 /**

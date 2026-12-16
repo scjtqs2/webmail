@@ -33,8 +33,8 @@ import { checkExtraAccountSignIn } from '@/lib/auth/extra-account';
 /**
  * Exchange a password + (optional) TOTP code for OAuth tokens.
  *
- * Stalwart 0.16+ rejects TOTP over HTTP Basic, so a TOTP login goes through
- * its structured login endpoint instead (see stalwartPasswordLogin). This
+ * Stalwart rejects TOTP over HTTP Basic, so a TOTP login goes through its
+ * structured login endpoint instead (see stalwartPasswordLogin). This
  * route drives that flow server-side (avoiding browser CORS against the mail
  * server, same as OAuth discovery) and keeps the refresh token in the slot's
  * httpOnly cookie.
@@ -110,6 +110,8 @@ async function attemptLogin(
         return NextResponse.json({ error: 'login_endpoint_missing', detail: result.detail }, { status: 404 });
       case 'login_rejected':
         return NextResponse.json({ error: 'login_failed', detail: result.detail }, { status: 502 });
+      case 'server_too_old':
+        return NextResponse.json({ error: 'server_too_old' }, { status: 409 });
       case 'invalid_server_url':
         return NextResponse.json({ error: 'invalid_server_url' }, { status: 400 });
       case 'login_unreachable':
@@ -125,6 +127,9 @@ async function attemptLogin(
           result.detail !== undefined ? { error: 'token_exchange_failed', detail: result.detail } : { error: 'token_exchange_failed' },
           { status: 502 },
         );
+      default:
+        // A failure without its own answer is still one: never the success path below.
+        return NextResponse.json({ error: 'login_failed' }, { status: 502 });
     }
   }
 

@@ -19,6 +19,7 @@ import { DEFAULT_CALENDAR_COMPONENTS, mkCalendarCollection, newCalendarCollectio
 import { getAccountSlotHeadersFor } from "@/lib/auth/active-account-slot";
 import { SchedulingDeniedError } from "./scheduling-error";
 import { jmapError, jmapErrorType, jmapSetError } from "./core/errors";
+import { deniesAccountAccess, isAccountAccessDenial } from "./partial-accounts";
 import { applyPatchObject } from "./patch-object";
 import type { ClientHost } from "./client-host";
 import { scopedId, scopedKeys, splitScopedId } from "./scoped-ids";
@@ -26,7 +27,7 @@ import { CALENDARS_CAPABILITY, type JmapResponse, type JmapResult } from "./core
 import { answerAt, methodErrorOf, methodResult, resultOf } from "./core/calls";
 import { moveLocalDateTime, toLocalDateTime } from "@/lib/timezone";
 import { EXPANDED_CHUNK_SLACK, LIMITED_CHUNKS_PER_REQUEST, MAX_EXPANDED_CHUNKS, type QueryRange, type RangeChunk, chunkRange, isAbortError, isOccurrenceLimitError, isTimeZoneRefusal, isTimeZoneRefusalError, localDateTimeOf, rangeOf, splitRefusedChunk, throwIfAborted, wallClockSeconds } from "./calendar-query-range";
-import { CALENDAR_EVENT_IDENTITY_PROPERTIES, CALENDAR_EVENT_PROPERTIES, CALENDAR_PROPERTIES, CALENDAR_SETTABLE_PROPERTIES, CALENDAR_TASK_PROPERTIES, type CalendarSetError, OVERRIDE_PROPERTIES, buildInCalendarFilter, cleanRecurrenceRules, completeBareTaskDates, getCalendarEventDebugSnapshot, getUserTimeZone, isCalendarAccessDenial, normalizeCalendarTask, prepareTaskDates } from "./calendar-wire";
+import { CALENDAR_EVENT_IDENTITY_PROPERTIES, CALENDAR_EVENT_PROPERTIES, CALENDAR_PROPERTIES, CALENDAR_SETTABLE_PROPERTIES, CALENDAR_TASK_PROPERTIES, type CalendarSetError, OVERRIDE_PROPERTIES, buildInCalendarFilter, cleanRecurrenceRules, completeBareTaskDates, getCalendarEventDebugSnapshot, getUserTimeZone, normalizeCalendarTask, prepareTaskDates } from "./calendar-wire";
 
 export class CalendarSteps {
   constructor(private readonly c: ClientHost) {}
@@ -35,9 +36,8 @@ export class CalendarSteps {
    * The most participants an event may have, from the account's calendars
    * capability (`maxParticipantsPerEvent`; the primary calendar account's
    * when the account names none), or null when it is not advertised.
-   * Stalwart 1.0 refuses to create or update an event with more ATTENDEEs,
-   * an answer to an invitation included; 0.16 advertises the same value
-   * without enforcing it.
+   * Stalwart refuses to create or update an event with more ATTENDEEs, an
+   * answer to an invitation included.
    */
   getMaxParticipantsPerEvent(accountId?: string): number | null {
     for (const id of [accountId, this.c.api.getCalendarsAccountId()]) {
@@ -51,10 +51,8 @@ export class CalendarSteps {
   }
   /**
    * Whether CalendarEvent/set in the account keeps a link that carries a
-   * blobId, which is how a file is attached to an event. Stalwart 1.0 does
-   * and lists CalendarEvent among the blob capability's supportedTypeNames;
-   * 0.16 lists only Email, Thread and SieveScript, and silently drops such a
-   * link from the event while it keeps links with an href.
+   * blobId, which is how a file is attached to an event. Stalwart does and
+   * lists CalendarEvent among the blob capability's supportedTypeNames.
    */
   supportsCalendarBlobLinks(accountId?: string): boolean {
     const id = accountId || this.c.api.getCalendarsAccountId();
@@ -153,7 +151,7 @@ export class CalendarSteps {
    * calendarTimeZone), so the reads that follow need no round trip of their
    * own for them.
    */
-  #requestCalendars(accountId: string): Promise<JmapResponse> {
+  #requestCalendars(accountId: string, options?: { background?: boolean }): Promise<JmapResponse> {
     const methodCalls: Call[] = [
       call("Calendar/get", { accountId, properties: CALENDAR_PROPERTIES }),
     ];
@@ -163,7 +161,7 @@ export class CalendarSteps {
     const timeZone = getUserTimeZone();
     const checksTimeZone = isPrimary && !!timeZone && timeZone !== 'UTC' && !this.timeZoneProbes.has(timeZone);
     if (checksTimeZone) methodCalls.push(this.#timeZoneProbeCall(accountId, timeZone));
-    const pending = sendBatch(this.c.transport, methodCalls, this.calendarUsing());
+    const pending = sendBatch(this.c.transport, methodCalls, this.calendarUsing(), options?.background ? { background: true } : undefined);
     if (carriesProbe) this.#rememberSyntheticIdProbe(pending);
     if (checksTimeZone) this.#rememberTimeZoneProbe(timeZone, pending);
     return pending;
@@ -323,7 +321,7 @@ export class CalendarSteps {
    * `failedAccountIds`. Read as "no calendars", a failed fetch dropped every
    * calendar from the persisted selection.
    */
-  async getAllCalendarsWithFailures(): Promise<{ calendars: Calendar[]; failedAccountIds: string[] }> {
+  async getAllCalendarsWithFailures(options?: { background?: boolean }): Promise<{ calendars: Calendar[]; failedAccountIds: string[] }> {
     const allCalendars: Calendar[] = [];
     const failedAccountIds: string[] = [];
     const primaryId = this.c.api.getCalendarsAccountId();
@@ -337,7 +335,7 @@ export class CalendarSteps {
       const account = this.c.accounts[accountId];
 
       try {
-        const calendarsPromise = this.#requestCalendars(accountId);
+        const calendarsPromise = this.#requestCalendars(accountId, options);
         davComponentsPromise ??= fetchCalendarCollectionComponents(
           getAccountSlotHeadersFor(this.c.username, this.c.serverUrl),
         ).catch(() => undefined);
@@ -349,7 +347,7 @@ export class CalendarSteps {
           // Shared accounts are probed on suspicion (see
           // getCalendarCapableAccountIds); one that grants no calendar access
           // has no calendars to lose.
-          if (!isPrimary && isCalendarAccessDenial(error?.type, error?.description)) continue;
+          if (!isPrimary && isAccountAccessDenial(error?.type)) continue;
           throw new Error(error?.description || error?.type || "Calendar/get failed");
         }
 
@@ -642,7 +640,7 @@ export class CalendarSteps {
    */
   #deniesCalendarAccess(accountId: string, error: unknown): boolean {
     if (accountId === this.c.api.getCalendarsAccountId()) return false;
-    if (!isCalendarAccessDenial(jmapErrorType(error), error instanceof Error ? error.message : undefined)) return false;
+    if (!deniesAccountAccess(error)) return false;
     this.calendarAccessDenied.add(accountId);
     debug.log('calendar', `No calendar access to account ${accountId} - skipping it from now on`);
     return true;
@@ -652,7 +650,7 @@ export class CalendarSteps {
   private syntheticCalendarIdSupport: Promise<boolean> | null = null;
   /**
    * Whether CalendarEvent/set accepts the synthetic ids that
-   * CalendarEvent/query?expandRecurrences=true hands out (Stalwart >= 0.16.20).
+   * CalendarEvent/query?expandRecurrences=true hands out (Stalwart does).
    *
    * Probed once per client with a side-effect-free update of a synthetic id
    * whose event cannot exist (see SYNTHETIC_ID_PROBE): a server that still
@@ -726,9 +724,9 @@ export class CalendarSteps {
   }
   /**
    * The `timeZone` argument for CalendarEvent/get and /query: the user's zone
-   * (getUserTimeZone), or UTC once the server refused it. Stalwart 1.0 fails
+   * (getUserTimeZone), or UTC once the server refused it. Stalwart fails
    * every calendar get and query that names a zone its time zone database
-   * lacks; 0.16 reads such a zone as UTC. The session's first calendar list
+   * lacks. The session's first calendar list
    * checks the zone on the way (requestCalendars); a read that starts before
    * that answer, or without one, sends the user's zone and is repeated with
    * UTC if refused (withCalendarTimeZone).
@@ -845,8 +843,8 @@ export class CalendarSteps {
     }
     // Let the server expand recurring series into one synthetic id per
     // occurrence when it also accepts those ids in CalendarEvent/set
-    // (Stalwart >= 0.16.20; the server needs both range bounds for it).
-    // Older servers keep the client-side expansion in
+    // (Stalwart does; the server needs both range bounds for it). Other
+    // servers keep the client-side expansion in
     // lib/recurrence-expansion.ts, which runs on whatever comes back.
     let expandRecurrences = Boolean(after && before)
       && await this.supportsSyntheticCalendarIds();
@@ -922,8 +920,8 @@ export class CalendarSteps {
    * The longest range an expanded CalendarEvent/query may span, in seconds:
    * `maxExpandedQueryDuration` from the account's calendars capability (the
    * primary calendar account's when the account has none), an iCalendar
-   * duration such as "P365D". Every 0.16 advertises 365 days without
-   * enforcing it; 1.0 refuses a longer range with `expandDurationTooLarge`.
+   * duration such as "P365D". Stalwart refuses a longer range with
+   * `expandDurationTooLarge`.
    */
   #getMaxExpandedQuerySeconds(accountId: string): number | null {
     for (const id of [accountId, this.c.api.getCalendarsAccountId()]) {
@@ -1606,7 +1604,7 @@ export class CalendarSteps {
     }
     const cleanTask = { ...prepareTaskDates(taskData), '@type': 'Task', uid: taskData.uid || generateUUID() };
     // A task moved to another login carries recurrenceRules, which Stalwart
-    // refuses (0.16) or drops (1.0) under that name.
+    // drops under that name.
     cleanRecurrenceRules(cleanTask as Record<string, unknown>);
 
     debug.group('CalendarTask/create', 'tasks');

@@ -261,6 +261,7 @@ function SelectionFormatBar({ editor, onLink }: { editor: Editor; onLink: () => 
     }
     const dom = editor.view.dom;
     let pressed = false;
+    let frame = 0;
     const update = () => {
       const { selection } = editor.state;
       setShown(!pressed && editor.isEditable && editor.isFocused && !selection.empty && !(selection instanceof NodeSelection));
@@ -271,7 +272,7 @@ function SelectionFormatBar({ editor, onLink }: { editor: Editor; onLink: () => 
       if (!pressed) return;
       pressed = false;
       // After ProseMirror has read the finished selection.
-      requestAnimationFrame(update);
+      frame = requestAnimationFrame(update);
     };
     const onBlur = () => setShown(false);
     const onMove = () => setTick((n) => n + 1);
@@ -290,6 +291,7 @@ function SelectionFormatBar({ editor, onLink }: { editor: Editor; onLink: () => 
       dom.ownerDocument.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("scroll", onMove, true);
       window.removeEventListener("resize", onMove);
+      cancelAnimationFrame(frame);
     };
   }, [editor, mouse]);
 
@@ -363,6 +365,10 @@ function SelectionFormatBar({ editor, onLink }: { editor: Editor; onLink: () => 
   );
 }
 
+// Outputs the parent has not handed back yet. A parent that never does (it
+// ignores onChange) must not make the list grow with every keystroke.
+const MAX_UNECHOED_OUTPUTS = 20;
+
 export function RichTextEditor({
   content,
   onChange,
@@ -424,6 +430,9 @@ export function RichTextEditor({
   const [altQueue, setAltQueue] = useState<AltRequest[]>([]);
   // Insert link, for the key handler set up with the editor.
   const addLinkRef = useRef<(() => void) | null>(null);
+  // What the editor reported through onChange, oldest first, until the parent
+  // hands it back as `content`.
+  const unechoedOutputsRef = useRef<string[]>([]);
 
   const editor = useEditor({
     extensions: [
@@ -519,6 +528,10 @@ export function RichTextEditor({
     coreExtensionOptions: {
       clipboardTextSerializer: { blockSeparator: "\n" },
     },
+    // Tiptap's own textDirection (one direction for the whole editor) has
+    // the name of ours, which sets it per block: two of a name made tiptap
+    // warn on every composer open.
+    enableCoreExtensions: { textDirection: false },
     content,
     editorProps: {
       attributes: editorA11yAttributes({ ariaLabel, ariaInvalid, ariaDescribedBy, defaultTextStyle, spellcheck, lang }),
@@ -594,7 +607,11 @@ export function RichTextEditor({
     onUpdate: ({ editor }) => {
       // serializeEditorContent (not getHTML) so the verbatim quoted-original
       // HTML held in the QuotedHtml atom node is emitted intact.
-      onChange(serializeEditorContent(editor));
+      const html: string = serializeEditorContent(editor);
+      const unechoed: string[] = unechoedOutputsRef.current;
+      unechoed.push(html);
+      if (unechoed.length > MAX_UNECHOED_OUTPUTS) unechoed.shift();
+      onChange(html);
     },
     immediatelyRender: false,
   });
@@ -604,8 +621,20 @@ export function RichTextEditor({
   // island isn't needlessly re-parsed (which would reset the island DOM).
   // What comes in keeps the paragraph spacing it was written with, so a draft
   // from another client is shown and sent the way it was meant (#1416).
+  // The editor's own output coming back is not a change from outside. React
+  // may run this effect only after the editor has moved on (in Safari typing
+  // arrives outside any event, so it renders at default priority and runs
+  // effects in a later task): putting that output back would undo the keys
+  // typed since and drop the caret into the next line.
   useEffect(() => {
     if (!editor) return;
+    const unechoed: string[] = unechoedOutputsRef.current;
+    const echoed: number = unechoed.indexOf(content);
+    if (echoed !== -1) {
+      unechoed.splice(0, echoed + 1);
+      return;
+    }
+    unechoed.length = 0;
     const loaded = keepLoadedParagraphSpacing(content);
     if (loaded !== serializeEditorContent(editor)) {
       const caret = editor.state.selection.from;

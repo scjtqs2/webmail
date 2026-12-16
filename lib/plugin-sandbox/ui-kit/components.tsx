@@ -29,6 +29,7 @@ import {
   registerFloatingDropdownListener,
 } from './floating-dropdown-bridge';
 import { kitString } from './kit-strings';
+import { KIT_NOTICE_ACTION_CLASS, KIT_NOTICE_ICON_CLASS, KIT_NOTICE_ROW_CLASS } from './notice-classes';
 
 type Children = { children?: React.ReactNode };
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'primary';
@@ -1171,26 +1172,29 @@ export function Chip({ icon, label, detail, onClick, onRemove, removeLabel, titl
 }
 
 const INFO_TONE: Record<Tone, string> = {
-  neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-info/15 text-info',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning',
-  danger: 'bg-destructive/15 text-destructive',
-  primary: 'bg-primary/10 text-primary',
+  neutral: 'text-muted-foreground',
+  info: 'text-info',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-destructive',
+  primary: 'text-primary',
 };
 
 /**
  * The reader's info bar (external content, calendar invitation, read
- * receipt): a round icon, a small caps label, the line, then buttons.
- * `compact` drops the circle for a one-line bar.
+ * receipt): the icon plain, in the bar's tone, as the reader's notices draw
+ * theirs (ReaderNotice); the text in the foreground colour. A small label,
+ * the line, then what the plugin passes as children, under them. `compact`:
+ * all of it on one line, the children after the line.
  */
 export function InfoBar({ tone = 'neutral', icon, eyebrow, title, children, compact = false }: {
   tone?: Tone; icon?: string; eyebrow?: React.ReactNode; title?: React.ReactNode; compact?: boolean;
 } & Children) {
+  const mark = icon && <span aria-hidden="true" className={cn(KIT_NOTICE_ICON_CLASS, INFO_TONE[tone])}><Icon name={icon} size="sm" /></span>;
   if (compact) {
     return (
       <div className="bk flex flex-wrap items-center gap-x-3 gap-y-1.5 px-6 py-1.5 border-b border-border bg-muted/30 text-sm">
-        {icon && <span className={cn('w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0', INFO_TONE[tone])}><Icon name={icon} size="sm" /></span>}
+        {mark}
         {eyebrow && <span className="text-[0.6875rem] font-semibold text-muted-foreground">{eyebrow}</span>}
         {title && <span className="min-w-0 flex-1 text-foreground [overflow-wrap:anywhere]">{title}</span>}
         {children}
@@ -1200,12 +1204,8 @@ export function InfoBar({ tone = 'neutral', icon, eyebrow, title, children, comp
   return (
     <div className="bk border-b border-border bg-muted/30">
       <div className="px-6 py-1.5">
-        <div className="flex items-start gap-3 py-1">
-          {icon && (
-            <div className={cn('w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm', INFO_TONE[tone])}>
-              <Icon name={icon} size="lg" />
-            </div>
-          )}
+        <div className={KIT_NOTICE_ROW_CLASS}>
+          {mark}
           <div className="flex-1 min-w-0 space-y-2">
             {(eyebrow || title) && (
               <div>
@@ -1221,7 +1221,7 @@ export function InfoBar({ tone = 'neutral', icon, eyebrow, title, children, comp
   );
 }
 
-/** The bordered buttons of the reader's info bars ("Load images", RSVP). */
+/** The buttons of the reader's info bars ("Load images", RSVP): as the reader's notice actions. */
 export function BarButton({ icon, children, onClick, active = false, busy = false, disabled }: { icon?: string; onClick?: () => void; active?: boolean; busy?: boolean; disabled?: boolean } & Children) {
   return (
     <button
@@ -1229,10 +1229,7 @@ export function BarButton({ icon, children, onClick, active = false, busy = fals
       onClick={onClick}
       disabled={disabled || busy}
       aria-pressed={active || undefined}
-      className={cn(
-        'bk inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md border transition-colors min-h-[36px] disabled:opacity-50 focus-visible:outline-hidden',
-        active ? 'bg-primary/10 text-primary border-primary/30 font-medium' : 'text-muted-foreground hover:text-foreground border-border hover:bg-muted',
-      )}
+      className={cn('bk', KIT_NOTICE_ACTION_CLASS, 'focus-visible:outline-hidden', active && 'bg-primary/10 text-primary font-medium')}
     >
       {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : icon ? <Icon name={icon} size="sm" /> : null}
       {children}

@@ -10,10 +10,12 @@ import { applyBatchMailboxCounterUpdate, arrivalCounts, countOut, knownMessages,
 import { canRemoveFromFolder, moveRowsToMailbox, moveSourceMailboxId, movedEmailState, otherAccountFolder, removalFolder, resolveMoveDestination } from "@/stores/email/moves";
 import { receiptPoint, restoreBatchesFor } from "@/stores/email/restore-points";
 import type { SourceActionContext} from "@/stores/email/routing";
+import { ruleKeys } from "@/stores/email/row-where";
 import { MoveFolderUnavailableError, inAccountFolder, isAggregateListView, listRowSource, moveFoldersFor, resolveActionClient, resolveActionMailboxes, resolveDestLocalAccountId, resolveEmailActionContext, resolveSourceActionContext, resolveViewAccountId, sourceActionFolders } from "@/stores/email/routing";
 import { dropFromSelection, nextSelectedAfterRemoval, singleEmailMatcher } from "@/stores/email/row-patches";
 import { batchFailureMessage, notFoundFailures, resolveSelectionRows } from "@/stores/email/source-batches";
 import type { BatchActionTarget, CrossAccountMoveReceipt, EmailRestoreBatch, EmailRestorePoint, EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
+import { errorMessage } from "@/lib/error-message";
 
 /** A move or copy of messages into another account (crossAccountMoveEmails). */
 interface AccountTransfer {
@@ -70,9 +72,36 @@ async function transferEmail(transfer: AccountTransfer, sourceClient: IJMAPClien
 }
 
 /**
- * Transfers the messages of one source login, all at once. JMAP has no
- * atomic cross-account move, so a crash mid-flight could leave a duplicate;
- * the delete on success keeps the source clean in the happy path.
+ * Messages transferred at a time. Each transfer is a few requests someone
+ * waits for, one after the other; sent for a whole selection at once, they
+ * queued for the server's few slots past their deadlines, and a selection of
+ * 1,000 at a limit of 4 lost its tail as not sent.
+ */
+const TRANSFERS_AT_A_TIME = 4;
+
+/** `work` for each item, `size` at a time, each settled in its item's place. */
+async function settleInPool<T, R>(items: T[], size: number, work: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      try {
+        results[index] = { status: 'fulfilled', value: await work(items[index]) };
+      } catch (reason) {
+        results[index] = { status: 'rejected', reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
+  return results;
+}
+
+/**
+ * Transfers the messages of one source login, a few at a time
+ * (TRANSFERS_AT_A_TIME). JMAP has no atomic cross-account move, so a crash
+ * mid-flight could leave a duplicate; the delete on success keeps the source
+ * clean in the happy path.
  */
 async function transferFromSource(transfer: AccountTransfer, sourceAccountId: string, emailIds: string[], outcome: TransferOutcome): Promise<void> {
   const { destAccountId, destClient, destJmapAccountId, sourceJmapAccountId, receipts } = transfer;
@@ -83,7 +112,7 @@ async function transferFromSource(transfer: AccountTransfer, sourceAccountId: st
     }
     return;
   }
-  const results = await Promise.allSettled(emailIds.map(async (emailId) => {
+  const results = await settleInPool(emailIds, TRANSFERS_AT_A_TIME, async (emailId) => {
     const destEmailId = await transferEmail(transfer, sourceClient, emailId);
     receipts?.push({
       sourceLogin: sourceAccountId,
@@ -94,7 +123,7 @@ async function transferFromSource(transfer: AccountTransfer, sourceAccountId: st
       destEmailId,
     });
     return emailId;
-  }));
+  });
   const sourceAccount = sourceJmapAccountId ?? sourceClient.getAccountId();
   results.forEach((result, i) => {
     const emailId = emailIds[i];
@@ -105,7 +134,7 @@ async function transferFromSource(transfer: AccountTransfer, sourceAccountId: st
       const err = result.reason;
       outcome.failures.push({
         emailId,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       });
     }
   });
@@ -821,12 +850,17 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       if (unknown > 0) throw new Error(`${unknown} message(s) could not be put back`);
     },
 
-    batchMoveToMailbox: async (client, toMailboxId, target, receipts): Promise<boolean> => {
+    batchMoveToMailbox: async (client, toMailboxId, target, receipts, named): Promise<boolean> => {
+      // The ticks as the conversation rule lets Move take them.
+      const keys = named ?? (target ? undefined : ruleKeys(client, 'move'));
       // The answer is about this login: after an account switch it touches nothing.
       const setHere = setForThisLogin(set);
-      const { selectedEmailKeys, emails } = get();
+      const { emails } = get();
+      // `keys`: the messages to move (a conversation row's) in place of the
+      // ticked rows, whose ticks it leaves alone.
+      const selectedEmailKeys = keys ?? get().selectedEmailKeys;
       // Keyed selection as in batchMarkAsRead; a targeted call names its own.
-      const selection = target ? null : resolveSelectionRows();
+      const selection = target ? null : resolveSelectionRows(keys);
       const selectedEmails = selection?.rows ?? [];
       const targetIds = target ? new Set(target.emailIds) : null;
       const emailIdsArray = targetIds ? Array.from(targetIds) : selectedEmails.map(e => e.id);
@@ -881,8 +915,8 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
           // refresh may have landed, or another folder opened, while the move was out.
           setHere({
             ...(isSameList() ? { emails: get().emails.filter(e => !moved(e)) } : {}),
-            // A targeted call only drops the moved messages from the selection.
-            selectedEmailKeys: target ? dropFromSelection(get(), moved) : new Set(),
+            // A targeted or named call only drops the moved messages from the selection.
+            selectedEmailKeys: target || keys ? dropFromSelection(get(), moved) : new Set(),
             isLoading: false
           });
         }

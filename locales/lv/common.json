@@ -161,6 +161,7 @@
       "token_exchange_failed": "Parole un kods tika pieņemti, taču pasta serveris atteicās sākt sesiju šai lietotnei. Lūdziet administratoram pārbaudīt OAuth klienta iestatījumus.",
       "login_refused": "Pasta serveris noraidīja šo pierakstīšanos, pirms pārbaudīja jūsu kodu. Lūdziet administratoram pārbaudīt OAuth klienta iestatījumus.",
       "primary_sign_in_required": "Vispirms pierakstieties savā galvenajā kontā. Šo serveri var pievienot tikai kā papildu kontu.",
+      "server_too_old": "Bulwark nepieciešams Stalwart 1.0.3 vai jaunāks. Atjauniniet Stalwart vai līdz tam izmantojiet Bulwark 1.22.",
       "totp_required": "Nepieciešams divu faktoru autentifikācijas kods. Lūdzu, ievadiet kodu zemāk."
     },
     "show_password": "Rādīt paroli",
@@ -533,8 +534,6 @@
       "mark_read": "Atzīmēt kā izlasītu",
       "mark_unread": "Atzīmēt kā nelasītu",
       "delete": "Dzēst",
-      "delete_confirm_title": "Dzēst šīs vēstules?",
-      "delete_confirm_message": "Vai tiešām vēlaties dzēst {count, plural, one {1 vēstuli} other {# vēstules}}?",
       "clear_selection": "Noņemt atlasi",
       "more": "Vairāk darbību atlasei"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Pārplānot",
     "cancel_and_edit": "Atcelt un rediģēt",
     "cancel_and_compose_again": "Atcelt un rakstīt no jauna",
-    "confirm_remove": {
-      "delete_title": "{count, plural, zero {Dzēst # vēstules?} one {Dzēst šo vēstuli?} other {Dzēst # vēstules?}}",
-      "delete_message": "{count, plural, zero {Tās tiks pārvietotas uz atkritni.} one {Tā tiks pārvietota uz atkritni.} other {Tās tiks pārvietotas uz atkritni.}}",
-      "archive_title": "{count, plural, zero {Arhivēt # vēstules?} one {Arhivēt šo vēstuli?} other {Arhivēt # vēstules?}}",
-      "archive_message": "{count, plural, zero {Tās tiks pārvietotas uz jūsu arhīvu.} one {Tā tiks pārvietota uz jūsu arhīvu.} other {Tās tiks pārvietotas uz jūsu arhīvu.}}",
-      "delete": "Dzēst",
-      "archive": "Arhivēt"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {nav vēstuļu} zero {# vēstules} one {# vēstule} other {# vēstules}}",
       "search_results": "{count, plural, =0 {Nav rezultātu} zero {# rezultāti} one {# rezultāts} other {# rezultāti}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopēt saites adresi",
     "read_receipt": {
       "prompt": "Sūtītājs pieprasa lasīšanas apstiprinājumu:",
+      "label": "Izlasīšanas apstiprinājums",
       "send": "Sūtīt apstiprinājumu",
       "ignore": "Ignorēt",
+      "requested_by": "Pieprasīja {address}",
       "sent": "Lasīšanas apstiprinājums nosūtīts.",
       "send_failed": "Neizdevās nosūtīt lasīšanas apstiprinājumu",
       "mdn_subject": "Izlasīts: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Rādīt sīkāku informāciju",
     "hide_details": "Slēpt sīkāku informāciju",
     "external_content_warning": "Attēli un ārējais saturs ir bloķēts",
+    "external_content_label": "Ārējais saturs",
     "load_external_content": "Ielādēt attēlus",
     "trust_sender": "Vienmēr uzticēties šim sūtītājam",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Slēpt spraudņa paneli",
     "plugin_panel": "Spraudņa panelis",
     "copy": "Kopēt",
+    "quick_reply_saved_to_drafts": "Nav nosūtīts. Saglabāts melnrakstos.",
+    "quick_reply_copy_in_drafts": "Kopija ir melnrakstos.",
     "contact_added": "Kontakts pievienots",
     "save_to_files": {
       "title": "Saglabāt failos",
@@ -1159,11 +1155,30 @@
     "show": "Rādīt"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Pārvietot uz Iesūtni",
+    "move_to_inbox": "Pārvietot uz Iesūtni"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, zero {Dzēst # vēstules?} one {Dzēst šo vēstuli?} other {Dzēst # vēstules?}}",
+    "delete_message": "{count, plural, zero {Tās tiks pārvietotas uz atkritni.} one {Tā tiks pārvietota uz atkritni.} other {Tās tiks pārvietotas uz atkritni.}}",
+    "delete_conversation_title": "Dzēst šo saraksti?",
+    "delete_conversation_message": "Tās vēstules tiks pārvietotas uz atkritni.",
+    "includes_sent": "{count, plural, zero {Tajā ir # jūsu nosūtītas vēstules.} one {Tajā ir # jūsu nosūtīta vēstule.} other {Tajā ir # jūsu nosūtītas vēstules.}}",
+    "archive_title": "{count, plural, zero {Arhivēt # vēstules?} one {Arhivēt šo vēstuli?} other {Arhivēt # vēstules?}}",
+    "archive_message": "{count, plural, zero {Tās tiks pārvietotas uz jūsu arhīvu.} one {Tā tiks pārvietota uz jūsu arhīvu.} other {Tās tiks pārvietotas uz jūsu arhīvu.}}",
+    "archive_conversation_title": "Arhivēt šo saraksti?",
+    "archive_conversation_message": "Tās vēstules tiks pārvietotas uz jūsu arhīvu.",
+    "delete": "Dzēst",
+    "archive": "Arhivēt",
+    "delete_confirm_title": "Dzēst šīs vēstules?",
+    "delete_confirm_message": "Vai tiešām vēlaties dzēst {count, plural, one {1 vēstuli} other {# vēstules}}?",
     "delete_forever_title": "Neatgriezeniski dzēst šo ziņojumu?",
     "delete_forever_batch_title": "{count, plural, one {Neatgriezeniski dzēst šo ziņojumu?} other {Neatgriezeniski dzēst šos # ziņojumus?}}",
     "delete_forever_message": "To vairs nevarēs atgūt.",
-    "delete_forever_batch_message": "{count, plural, one {To vairs nevarēs atgūt.} other {Tos vairs nevarēs atgūt.}}"
+    "delete_forever_batch_message": "{count, plural, one {To vairs nevarēs atgūt.} other {Tos vairs nevarēs atgūt.}}",
+    "delete_conversation_forever_title": "Neatgriezeniski dzēst šo saraksti?",
+    "delete_conversation_forever_message": "{count, plural, zero {Tās # vēstules vairs nevarēs atgūt.} one {Tās # vēstuli vairs nevarēs atgūt.} other {Tās # vēstules vairs nevarēs atgūt.}}",
+    "delete_mixed_message": "{forever, plural, zero {# vēstules tiks neatgriezeniski dzēstas} one {# vēstule tiks neatgriezeniski dzēsta} other {# vēstules tiks neatgriezeniski dzēstas}}, {trash, plural, zero {# tiks pārvietotas uz atkritni} one {# tiks pārvietota uz atkritni} other {# tiks pārvietotas uz atkritni}}.",
+    "leave_line": "{count, plural, zero {# vēstules atstāj {folder} un paliek savās citās mapēs.} one {Tā atstāj {folder} un paliek savā otrā mapē.} other {# vēstules atstāj {folder} un paliek savās citās mapēs.}}"
   },
   "external_mail": {
     "sender_label": "Ārējs",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "Saņēmēji",
     "cc_placeholder": "Kopijas saņēmēji",
     "bcc_placeholder": "Slepenās kopijas saņēmēji",
+    "domain_typo_hint": "Vai domājāt {address}?",
     "subject_placeholder": "Temats",
     "cc_label": "Kopija:",
     "bcc_label": "Slepenā kopija:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Avota kods nokopēts starpliktuvē",
     "error_sending": "Neizdevās nosūtīt vēstuli",
     "error_deleting": "Neizdevās izdzēst vēstuli",
+    "some_not_deleted": "{count, plural, zero {# vēstules nevarēja izdzēst} one {# vēstuli nevarēja izdzēst} other {# vēstules nevarēja izdzēst}}",
+    "deleted_mixed": "{forever, plural, zero {# vēstules neatgriezeniski dzēstas} one {# vēstule neatgriezeniski dzēsta} other {# vēstules neatgriezeniski dzēstas}}, {trash, plural, zero {# pārvietotas uz atkritni} one {# pārvietota uz atkritni} other {# pārvietotas uz atkritni}}",
+    "server_said": "Serveris atbildēja: {reason}",
+    "delete_refused": "Serveris atteicās tās dzēst, nenorādot iemeslu.",
+    "delete_trash_missing": "Vienam no kontiem nav atkritnes mapes.",
+    "spam_own_copies": "{count, plural, zero {Nav ziņots kā par surogātpastu: šīs vēstules sūtījāt jūs.} one {Nav ziņots kā par surogātpastu: šo vēstuli sūtījāt jūs.} other {Nav ziņots kā par surogātpastu: šīs vēstules sūtījāt jūs.}}",
+    "row_only_drafts": "{count, plural, zero {Nav mainīts: tie ir melnraksti. Atveriet Melnrakstus, lai tos mainītu.} one {Nav mainīts: tas ir melnraksts. Atveriet Melnrakstus, lai to mainītu.} other {Nav mainīts: tie ir melnraksti. Atveriet Melnrakstus, lai tos mainītu.}}",
+    "archive_own_copies": "{count, plural, zero {Nav arhivēts: šīs vēstules sūtījāt jūs, tās paliek Nosūtītajās.} one {Nav arhivēts: šo vēstuli sūtījāt jūs, tā paliek Nosūtītajās.} other {Nav arhivēts: šīs vēstules sūtījāt jūs, tās paliek Nosūtītajās.}}",
+    "left_folder": "{count, plural, zero {# noņemtas no {folder}. Tās paliek savās citās mapēs.} one {Noņemta no {folder}. Tā paliek savā otrā mapē.} other {# noņemtas no {folder}. Tās paliek savās citās mapēs.}}",
     "error_loading": "Neizdevās ielādēt vēstules",
     "new_email": "Jauna vēstule",
     "new_email_from": "No: {sender}",
@@ -2505,6 +2530,10 @@
         "label": "Ieteikt adresātus no koplietotajām pastkastēm",
         "description": "Sūtot no koplietotas pastkastes adreses, tiek piedāvāti arī cilvēki, kuriem šī pastkaste ir rakstījusi. Pierakstoties tiek nolasītas jaunākās vēstules katras koplietotās pastkastes mapē Nosūtītie."
       },
+      "collect_recipient_addresses": {
+        "label": "Vākt adreses, uz kurām rakstāt",
+        "description": "Cilvēki, kuriem sūtāt pastu un kuri nav nevienā no jūsu adrešu grāmatām, tiek saglabāti servera adrešu grāmatā “Collected Addresses” un piedāvāti, kad rakstāt. Ja to izslēdzat, nekas jauns netiek vākts; esošo varat dzēst sadaļā Kontakti."
+      },
       "hide_inline_image_attachments": {
         "label": "Slēpt iegultos attēlus no pielikumu saraksta",
         "description": "Ziņojuma pamattekstā iegultie attēli netiek rādīti kā atsevišķi pielikumi"
@@ -2802,7 +2831,6 @@
         "enabled": "Krātuves šifrēšana ir iespējota",
         "disabled_success": "Krātuves šifrēšana ir izslēgta",
         "error": "Neizdevās atjaunināt šifrēšanas iestatījumus",
-        "algorithm_label": "Šifrēšanas algoritms",
         "encrypt_on_append": "Šifrēt jaunās vēstules to augšupielādes laikā",
         "allow_spam_training": "Atļaut mēstuļu filtra apmācību pirms vēstuļu šifrēšanas",
         "enable_encryption": "Ieslēgt šifrēšanu",
@@ -4232,6 +4260,7 @@
     "delete": "Dzēst",
     "delete_conversation": "Dzēst saraksti",
     "delete_conversation_forever": "Dzēst saraksti neatgriezeniski",
+    "move_conversation": "Pārvietot saraksti uz…",
     "mark_as_spam": "Atzīmēt kā mēstuli",
     "not_spam": "Nav mēstule",
     "tag": "Tags",
@@ -4954,6 +4983,8 @@
       "name_placeholder": "piem., Komanda, Ģimene",
       "name_required": "Grupas nosaukums ir obligāts",
       "save_failed": "Neizdevās saglabāt grupu",
+      "created": "Grupa izveidota",
+      "updated": "Grupa atjaunināta",
       "members_label": "Dalībnieki",
       "search_members": "Meklēt kontaktus, ko pievienot...",
       "no_members": "Šajā grupā nav dalībnieku",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "Atbildēt {name} vārdā",
     "no_write": "Jūs redzat {name} ielūgumus, bet nevarat atbildēt viņa vārdā. Palūdziet rediģēšanas piekļuvi.",
-    "also_invited": "Arī jūs esat uzaicināts, un šis serveris nevar atšķirt jūsu atbildi no {name} atbildes. Uz šo jāatbild {name}.",
     "answered_by": "Atbildēja {who}",
     "organizer_owner": "{name} (sūtāt jūs)",
     "organizer_me": "Jūs"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Ir pieejama versija {version}. Bulwark ir instalēts visiem šī datora lietotājiem, tāpēc atjauninājumus instalē administrators.",
     "status_older": "Jums ir beta versija. Stabilā versija {version} ir vecāka, tāpēc Bulwark paliek šajā versijā, līdz stabilā to panāk.",
     "status_error": "Neizdevās meklēt atjauninājumus. Bulwark mēģinās vēlreiz vēlāk.",
+    "status_refused": "Atjauninājums netika instalēts, jo tā parakstu neizdevās pārbaudīt. Šī versija turpina darboties, un Bulwark mēģinās vēlreiz nākamajā pārbaudē. Ja tas atkārtojas, instalējiet jaunāko versiju no laidienu lapas.",
     "status_off": "Jūsu organizācija ir izslēgusi atjauninājumus lietotnē.",
     "check": "Meklēt tūlīt",
     "restart": "Restartēt, lai atjauninātu",
     "download": "Lejupielādēt",
+    "open_releases": "Atvērt laidienu lapu",
     "install_older": "Instalēt vecāku versiju…",
     "channel_label": "Atjauninājumu kanāls",
     "channel_description": "Beta versijas iznāk ātrāk, un tajās var būt vairāk problēmu.",

@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Bu sağlayıcıyla oturum açma doğru yapılandırılmamış. Yöneticinin sağlayıcının yayıncı (issuer) adresini ayarlaması gerekiyor.",
       "token_exchange_failed": "Parolanız ve kodunuz kabul edildi ancak posta sunucusu bu uygulama için oturum başlatmayı reddetti. Yöneticinizden OAuth istemci ayarlarını kontrol etmesini isteyin.",
       "login_refused": "Posta sunucusu kodunuzu denetlemeden bu oturum açmayı reddetti. Yöneticinizden OAuth istemci ayarlarını denetlemesini isteyin.",
-      "primary_sign_in_required": "Önce ana hesabınızda oturum açın. Bu sunucu yalnızca ek hesap olarak eklenebilir."
+      "primary_sign_in_required": "Önce ana hesabınızda oturum açın. Bu sunucu yalnızca ek hesap olarak eklenebilir.",
+      "server_too_old": "Bulwark, Stalwart 1.0.3 veya daha yenisini gerektirir. Stalwart'ı güncelleyin ya da o zamana kadar Bulwark 1.22'yi kullanın."
     },
     "show_password": "Şifreyi göster",
     "hide_password": "Şifreyi gizle",
@@ -533,8 +534,6 @@
       "mark_read": "Okundu olarak işaretle",
       "mark_unread": "Okunmadı olarak işaretle",
       "delete": "Sil",
-      "delete_confirm_title": "Bu e-postalar silinsin mi?",
-      "delete_confirm_message": "{count, plural, one {1 e-postayı} other {# e-postayı}} silmek istediğinizden emin misiniz?",
       "clear_selection": "Seçimi temizle",
       "more": "Seçim için diğer işlemler"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Yeniden zamanla",
     "cancel_and_edit": "İptal et ve düzenle",
     "cancel_and_compose_again": "İptal et ve yeniden yaz",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Bu e-posta silinsin mi?} other {# e-posta silinsin mi?}}",
-      "delete_message": "{count, plural, other {Çöp kutusuna taşınır.}}",
-      "archive_title": "{count, plural, one {Bu e-posta arşivlensin mi?} other {# e-posta arşivlensin mi?}}",
-      "archive_message": "{count, plural, other {Arşivinize taşınır.}}",
-      "delete": "Sil",
-      "archive": "Arşivle"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {ileti yok} other {# ileti}}",
       "search_results": "{count, plural, =0 {Sonuç yok} other {# sonuç}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Bağlantı adresini kopyala",
     "read_receipt": {
       "prompt": "Gönderen bir okundu bilgisi istiyor:",
+      "label": "Okundu bilgisi",
       "send": "Bilgi gönder",
       "ignore": "Yoksay",
+      "requested_by": "İsteyen: {address}",
       "sent": "Okundu bilgisi gönderildi.",
       "send_failed": "Okundu bilgisi gönderilemedi",
       "mdn_subject": "Okundu: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Ayrıntıları göster",
     "hide_details": "Ayrıntıları gizle",
     "external_content_warning": "Görseller ve harici içerik engellendi",
+    "external_content_label": "Dış içerik",
     "load_external_content": "Görselleri yükle",
     "trust_sender": "Bu gönderene her zaman güven",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Eklenti panelini gizle",
     "plugin_panel": "Eklenti paneli",
     "copy": "Kopyala",
+    "quick_reply_saved_to_drafts": "Gönderilmedi. Taslaklara kaydedildi.",
+    "quick_reply_copy_in_drafts": "Bir kopyası Taslaklar klasöründe.",
     "contact_added": "Kişi eklendi",
     "save_to_files": {
       "title": "Dosyalar'a kaydet",
@@ -1159,11 +1155,30 @@
     "show": "Göster"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Gelen Kutusu'na taşı",
+    "move_to_inbox": "Gelen Kutusu'na taşı"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Bu e-posta silinsin mi?} other {# e-posta silinsin mi?}}",
+    "delete_message": "{count, plural, other {Çöp kutusuna taşınır.}}",
+    "delete_conversation_title": "Bu sohbet silinsin mi?",
+    "delete_conversation_message": "İletileri çöp kutusuna taşınır.",
+    "includes_sent": "{count, plural, other {Buna gönderdiğiniz # ileti de dahil.}}",
+    "archive_title": "{count, plural, one {Bu e-posta arşivlensin mi?} other {# e-posta arşivlensin mi?}}",
+    "archive_message": "{count, plural, other {Arşivinize taşınır.}}",
+    "archive_conversation_title": "Bu sohbet arşivlensin mi?",
+    "archive_conversation_message": "İletileri arşivinize taşınır.",
+    "delete": "Sil",
+    "archive": "Arşivle",
+    "delete_confirm_title": "Bu e-postalar silinsin mi?",
+    "delete_confirm_message": "{count, plural, one {1 e-postayı} other {# e-postayı}} silmek istediğinizden emin misiniz?",
     "delete_forever_title": "Bu ileti kalıcı olarak silinsin mi?",
     "delete_forever_batch_title": "{count, plural, one {Bu ileti kalıcı olarak silinsin mi?} other {Bu # ileti kalıcı olarak silinsin mi?}}",
     "delete_forever_message": "Geri alamazsınız.",
-    "delete_forever_batch_message": "{count, plural, one {Geri alamazsınız.} other {Geri alamazsınız.}}"
+    "delete_forever_batch_message": "{count, plural, one {Geri alamazsınız.} other {Geri alamazsınız.}}",
+    "delete_conversation_forever_title": "Bu sohbet kalıcı olarak silinsin mi?",
+    "delete_conversation_forever_message": "{count, plural, other {# iletisini geri alamazsınız.}}",
+    "delete_mixed_message": "{forever, plural, other {# ileti kalıcı olarak silinecek}}, {trash, plural, other {# ileti çöp kutusuna taşınacak}}.",
+    "leave_line": "{count, plural, other {# ileti {folder} klasöründen çıkar ve diğer klasöründe kalır.}}"
   },
   "external_mail": {
     "sender_label": "Harici",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "Alıcı e-posta adresleri",
     "cc_placeholder": "Cc alıcıları",
     "bcc_placeholder": "Bcc alıcıları",
+    "domain_typo_hint": "Bunu mu demek istediniz: {address}?",
     "subject_placeholder": "Konu",
     "cc_label": "Cc:",
     "bcc_label": "Bcc:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Kaynak panoya kopyalandı",
     "error_sending": "E-posta gönderilemedi",
     "error_deleting": "E-posta silinemedi",
+    "some_not_deleted": "{count, plural, other {# ileti silinemedi}}",
+    "deleted_mixed": "{forever, plural, other {# ileti kalıcı olarak silindi}}, {trash, plural, other {# ileti çöp kutusuna taşındı}}",
+    "server_said": "Sunucunun yanıtı: {reason}",
+    "delete_refused": "Sunucu bir neden belirtmeden silmeyi reddetti.",
+    "delete_trash_missing": "Hesaplardan birinde Çöp Kutusu klasörü yok.",
+    "spam_own_copies": "{count, plural, other {İstenmeyen olarak bildirilmedi: bu iletileri siz gönderdiniz.}}",
+    "row_only_drafts": "{count, plural, other {Değiştirilmedi: bunlar taslak. Değiştirmek için Taslaklar'ı açın.}}",
+    "archive_own_copies": "{count, plural, other {Arşivlenmedi: bu iletileri siz gönderdiniz, Gönderilenler'de kalıyorlar.}}",
+    "left_folder": "{count, plural, other {# ileti {folder} klasöründen çıkarıldı. Diğer klasöründe kalıyor.}}",
     "error_loading": "E-postalar yüklenemedi",
     "new_email": "Yeni e-posta",
     "new_email_from": "{sender} tarafından",
@@ -2505,6 +2530,10 @@
         "label": "Paylaşılan posta kutularından alıcı öner",
         "description": "Paylaşılan bir posta kutusunun adresinden gönderdiğinizde, o posta kutusunun yazdığı kişiler de önerilir. Oturum açtığınızda her paylaşılan posta kutusunun Gönderilenler klasöründeki son iletiler okunur."
       },
+      "collect_recipient_addresses": {
+        "label": "Yazdığınız adresleri topla",
+        "description": "E-posta gönderdiğiniz ve adres defterlerinizin hiçbirinde olmayan kişiler sunucudaki \"Collected Addresses\" adres defterinde saklanır ve yazarken önerilir. Kapatıldığında yeni bir şey toplanmaz; mevcut olanları Kişiler bölümünden silebilirsiniz."
+      },
       "hide_inline_image_attachments": {
         "label": "Satır içi görüntüleri eklerden gizle",
         "description": "İleti gövdesine gömülü görseller ayrı ek olarak listelenmez"
@@ -2802,7 +2831,6 @@
         "enabled": "Bekleme süresi şifrelemesi etkinleştirildi",
         "disabled_success": "Bekleme süresi şifrelemesi devre dışı bırakıldı",
         "error": "Şifreleme ayarları güncellenemedi",
-        "algorithm_label": "Şifreleme algoritması",
         "encrypt_on_append": "Yeni e-postaları yüklenirken şifrele",
         "allow_spam_training": "E-postalar şifrelenmeden önce spam eğitimine izin ver",
         "enable_encryption": "Şifrelemeyi etkinleştir",
@@ -4232,6 +4260,7 @@
     "delete": "Sil",
     "delete_conversation": "Sohbeti sil",
     "delete_conversation_forever": "Sohbeti kalıcı olarak sil",
+    "move_conversation": "Sohbeti şuraya taşı…",
     "mark_as_spam": "Spam bildir",
     "not_spam": "Spam değil",
     "tag": "Etiket",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "ör. Takım, Aile",
       "name_required": "Grup adı gerekli",
       "save_failed": "Grup kaydedilemedi",
+      "created": "Grup oluşturuldu",
+      "updated": "Grup güncellendi",
       "members_label": "Üyeler",
       "search_members": "Eklemek için kişileri arayın...",
       "no_members": "Bu grupta üye yok",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "{name} adına yanıtla",
     "no_write": "{name} kişisinin davetlerini görebilirsiniz ama onun adına yanıtlayamazsınız. Düzenleme erişimi isteyin.",
-    "also_invited": "Siz de davetlisiniz ve bu sunucu yanıtınızı {name} kişisinin yanıtından ayıramıyor. Bunu {name} yanıtlamalı.",
     "answered_by": "Yanıtlayan: {who}",
     "organizer_owner": "{name} (sizin tarafınızdan gönderilir)",
     "organizer_me": "Siz"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "{version} sürümü kullanılabilir. Bulwark bu bilgisayardaki herkes için yüklü, bu yüzden güncellemeleri bir yönetici yükler.",
     "status_older": "Beta sürümünü kullanıyorsunuz. Kararlı {version} sürümü daha eski, bu yüzden Bulwark kararlı sürüm yetişene kadar bu sürümde kalır.",
     "status_error": "Güncellemeler aranamadı. Bulwark daha sonra yeniden deneyecek.",
+    "status_refused": "Bir güncelleme, imzası doğrulanamadığı için yüklenmedi. Bu sürüm çalışmaya devam ediyor ve Bulwark bir sonraki aramada yeniden deneyecek. Bu tekrarlanırsa en son sürümü sürümler sayfasından yükleyin.",
     "status_off": "Kuruluşunuz uygulama içi güncellemeleri kapattı.",
     "check": "Şimdi ara",
     "restart": "Güncellemek için yeniden başlat",
     "download": "İndir",
+    "open_releases": "Sürümler sayfasını aç",
     "install_older": "Eski sürümü yükle…",
     "channel_label": "Güncelleme kanalı",
     "channel_description": "Beta sürümleri daha erken gelir ve daha fazla sorun içerebilir.",

@@ -11,9 +11,14 @@ import { currentStoreEpoch } from "@/lib/store-epoch";
 import { useMessageListTabsStore } from "@/stores/message-list-tabs-store";
 import { applyBatchMailboxCounterUpdate, countOut, knownMessages } from "@/stores/email/counters";
 import { captureEmailListView } from "@/stores/email/list-requests";
-import { namespacedFolder, resolveActionMailboxes, sourceMailboxesKey } from "@/stores/email/routing";
+import { inAccountFolder, namespacedFolder, resolveActionMailboxes, resolveEmailActionContext, sourceMailboxesKey } from "@/stores/email/routing";
 import { batchFailureMessage, notFoundFailures, resolveSelectionRows, type BatchFailure } from "@/stores/email/source-batches";
 import { emailState, setEmailState } from "@/stores/email/store-handle";
+
+/** The store's error when the server refused part of a delete without saying why. */
+export const REFUSED_WITHOUT_REASON = 'The server refused some messages';
+/** The store's error when part of a delete was in an account without a Trash folder. */
+export const TRASH_MISSING = 'Some emails could not be moved: trash folder missing for one or more accounts';
 
 /** Delete to Trash in an account that has no Trash folder; nothing was deleted. */
 export class TrashMailboxNotFoundError extends Error {
@@ -45,10 +50,140 @@ export function findTrashMailbox(
   });
 }
 
+/** The folders a delete destroys in, of one account: by role, never by name. */
+export interface DestroyingFolders {
+  /** The ids (and server ids) of the account's folders with the Trash role. */
+  trash: readonly string[];
+  /** The ids (and server ids) of the account's folders with the Junk role. */
+  junk: readonly string[];
+}
+
+/**
+ * Whether Delete destroys a message rather than moving it to the Trash, from
+ * nothing but the message's own folders, its account's Trash and Junk (by
+ * role) and the two settings; never the folder on screen.
+ *
+ * The "Delete permanently" setting destroys every message. Otherwise a
+ * message is destroyed only when every folder it is in is that account's
+ * Trash, or its Junk with "Permanently delete spam" on. A message that is
+ * also in another folder (a copy made with "Copy to folder", or left by an
+ * IMAP client's COPY without expunge) is never destroyed, nor one with no
+ * folders. A folder named like a trash but without the role is no Trash: a
+ * name is not a role.
+ */
+export function destroysOnDelete(
+  folderIds: readonly string[],
+  account: DestroyingFolders,
+  settings: { deleteAction: string; permanentlyDeleteJunk: boolean },
+): boolean {
+  if (settings.deleteAction === 'permanent') return true;
+  if (folderIds.length === 0) return false;
+  const destroying = new Set([...account.trash, ...(settings.permanentlyDeleteJunk ? account.junk : [])]);
+  return folderIds.every((id) => destroying.has(id));
+}
+
+/** The message's account's Trash and Junk, by role, as destroysOnDelete takes them. */
+export function destroyingFoldersOf(email: Email, client: IJMAPClient): { folders: DestroyingFolders; mailboxes: Mailbox[]; accountId: string | undefined } | null {
+  let mailboxes: Mailbox[];
+  let accountId: string | undefined;
+  try {
+    ({ mailboxes, accountId } = resolveEmailActionContext(email, client));
+  } catch {
+    return null;
+  }
+  return { folders: destroyingFoldersIn(mailboxes, accountId), mailboxes, accountId };
+}
+
+/** The Trash and Junk, by role, of account `accountId` (the own one without it) among `mailboxes`. */
+export function destroyingFoldersIn(mailboxes: readonly Mailbox[], accountId: string | undefined): DestroyingFolders {
+  const own = mailboxes.filter((mb) => (accountId ? mb.accountId === accountId : !mb.isShared));
+  const ids = (role: string) => own.filter((mb) => mb.role === role).flatMap((mb) => [mb.id, ...(mb.originalId ? [mb.originalId] : [])]);
+  return { trash: ids('trash'), junk: ids('junk') };
+}
+
+/**
+ * destroysOnDelete for a message read outside the list: its folders,
+ * `folders` (its account's folders and no other's, as a source action
+ * resolves them), the settings as they are.
+ */
+export function deleteDestroysIn(email: Pick<Email, 'mailboxIds'>, folders: readonly Mailbox[]): boolean {
+  const ids = (role: string) => folders.filter((mb) => mb.role === role).flatMap((mb) => [mb.id, ...(mb.originalId ? [mb.originalId] : [])]);
+  return destroysOnDelete(folderIdsOf(email), { trash: ids('trash'), junk: ids('junk') }, useSettingsStore.getState());
+}
+
+/** The ids of the folders a message is in. */
+export function folderIdsOf(email: Pick<Email, 'mailboxIds'>): string[] {
+  return Object.keys(email.mailboxIds ?? {}).filter((id) => email.mailboxIds![id]);
+}
+
+/** destroysOnDelete for a message in the store: its account's folders, the settings as they are. */
+export function deleteDestroys(email: Email, client: IJMAPClient): boolean {
+  const settings = useSettingsStore.getState();
+  if (settings.deleteAction === 'permanent') return true;
+  const found = destroyingFoldersOf(email, client);
+  if (!found) return false;
+  return destroysOnDelete(folderIdsOf(email), found.folders, settings);
+}
+
+/** The view a delete runs in, as folderToLeave reads it. */
+export interface LeaveView {
+  /** The folder the list (or the browsed list behind a tab) shows. */
+  selectedMailbox: string | null | undefined;
+  /** In a view of every account's Trash or Junk: that role. */
+  unifiedRole: string | null | undefined;
+}
+
+/** The view on screen now (LeaveView). */
+export function currentLeaveView(): LeaveView {
+  const state = emailState();
+  return { selectedMailbox: state.selectedMailbox, unifiedRole: state.isUnifiedView ? state.unifiedRole : null };
+}
+
+/**
+ * The folder a delete takes the message out of, rather than destroying it or
+ * moving it to the Trash: the Trash on screen (or the Junk, with "Permanently
+ * delete spam" on) when the message is in it and in another folder too. The
+ * user deleted what they see there; the copy in the other folder isn't
+ * theirs to lose unasked, and moving it "to the Trash" would leave it in the
+ * Trash they are looking at. Undefined otherwise: destroyed or moved.
+ *
+ * The folder on screen is one of the message's own folders: in a view of
+ * every account's Trash or Junk, its own account's folder with that role;
+ * otherwise the folder the list shows, among `folders`, when the message is
+ * in it. When the folder shown isn't one of the message's (a tab opened from
+ * a search), the delete is one from its other folder: a Trash move, whatever
+ * the order of its folders. `folders`: where to look the folder up (the
+ * list's folders, or the message's account's).
+ */
+export function folderToLeave(email: Pick<Email, 'id' | 'mailboxIds'>, folders: readonly Mailbox[], view: LeaveView, destroys: () => boolean): Mailbox | undefined {
+  const settings = useSettingsStore.getState();
+  if (settings.deleteAction === 'permanent') return undefined;
+  const shown = view.unifiedRole
+    ? folders.find((m) => m.role === view.unifiedRole && inAccountFolder(email as Email, m))
+    : folders.find((m) => m.id === view.selectedMailbox && inAccountFolder(email as Email, m));
+  if (!shown) return undefined;
+  if (!(shown.role === 'trash' || (shown.role === 'junk' && settings.permanentlyDeleteJunk))) return undefined;
+  if (folderIdsOf(email).length < 2) return undefined;
+  return destroys() ? undefined : shown;
+}
+
+/**
+ * folderToLeave for a listed message in the view on screen, among its own
+ * account's folders: a folder id of another account (a group's, whose server
+ * ids repeat the own ones) is never the one it leaves.
+ */
+export function folderToLeaveOnDelete(email: Email, client: IJMAPClient, view: LeaveView = currentLeaveView()): Mailbox | undefined {
+  const own = destroyingFoldersOf(email, client);
+  if (!own) return undefined;
+  const folders = own.mailboxes.filter((mb) => (own.accountId ? mb.accountId === own.accountId : !mb.isShared));
+  return folderToLeave(email, folders, view, () => deleteDestroys(email, client));
+}
+
 // Deleting in this folder destroys the mail rather than moving it to the
 // trash: in Trash, in Junk when the user chose that, and everywhere when the
-// "Delete action" setting says "Delete permanently". batchDelete and the
-// single delete decide the same way.
+// "Delete action" setting says "Delete permanently". What one message's
+// delete does is deleteDestroys; this is for questions about a folder as a
+// whole (emptying it).
 export function bulkDeleteIsPermanent(mailbox: { role?: string | null } | undefined): boolean {
   const settings = useSettingsStore.getState();
   if (mailbox?.role === 'trash' || settings.deleteAction === 'permanent') return true;
@@ -204,7 +339,7 @@ async function refreshDeletedOwners(groups: DeleteGroup[], epoch: number, failur
 }
 
 /** Permanent deletion has its own confirmation contract; Trash keeps its move path. */
-export async function permanentlyDeleteSelection(passedClient: IJMAPClient): Promise<boolean> {
+export async function permanentlyDeleteSelection(passedClient: IJMAPClient, keys?: Set<string>): Promise<boolean> {
   const get = emailState;
   const set = setEmailState;
   const initial = get();
@@ -215,7 +350,7 @@ export async function permanentlyDeleteSelection(passedClient: IJMAPClient): Pro
     && get().viewToken === initial.viewToken && get().searchQuery === initial.searchQuery
     && get().searchFilters === initial.searchFilters && get().searchMailboxId === initial.searchMailboxId
     && useMessageListTabsStore.getState().activeTabId === tabId;
-  const { rows: selection, unknown } = resolveSelectionRows();
+  const { rows: selection, unknown } = resolveSelectionRows(keys);
   const rows = selection.map(email => ({ ...email, mailboxIds: { ...email.mailboxIds }, keywords: { ...email.keywords } }));
   const failures = notFoundFailures(unknown);
   const viewClient = initial.viewingAccountId

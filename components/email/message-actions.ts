@@ -1,11 +1,11 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
 import { spamApplicableIn } from "@/lib/spam-applicable";
 import { useSettingsStore } from "@/stores/settings-store";
 import { emailLinkSource } from "@/stores/email/routing";
-import { bulkDeleteIsPermanent } from "@/stores/email/deletes";
+import { useDeleteDestroys } from "@/hooks/use-delete-destroys";
 import { useArchiveActionEnabled } from "@/lib/archive-gate";
 import { buildMailPath } from "@/lib/deep-links";
 import { useCopyLink } from "@/hooks/use-copy-link";
@@ -70,6 +70,7 @@ export type MessageActionKey =
   | "archive"
   | "delete"
   | "delete_conversation"
+  | "move_conversation"
   | "read"
   | "remove_from_folder"
   | "star"
@@ -143,6 +144,8 @@ export interface MessageActionOptions {
   onDelete?: () => void;
   /** The reader: every message of the open conversation the list holds, as its row would (#1885). */
   onDeleteConversation?: () => void;
+  /** The reader: Move for every message of the open conversation the list holds, as its row would. */
+  onMoveConversation?: () => void;
   onMarkAsRead?: (read: boolean) => void;
   onToggleStar?: () => void;
   onTogglePinned?: () => void;
@@ -222,8 +225,11 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
   // Marking your own outgoing mail as spam makes no sense, nor reporting
   // what already sits in the bin.
   const spamApplicable = spamApplicableIn(o.currentMailboxRole);
-  // Deleting from Trash (or with deletes set to be permanent) can't be undone.
-  const deleteForever = bulkDeleteIsPermanent({ role: o.currentMailboxRole });
+  // Deleting what is in Trash (or with deletes set to be permanent) can't be
+  // undone. Decided by where the message is, as the delete itself is: a
+  // search in Trash lists other folders' mail.
+  const deleteSubject = useMemo(() => [o.email], [o.email]);
+  const deleteForever = useDeleteDestroys(deleteSubject, o.currentMailboxRole);
 
   const item = (
     key: MessageActionKey,
@@ -323,6 +329,10 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
         : o.moveUnavailableHint
           ? [{ kind: "submenu", key: "move", icon: FolderInput, label: t("move_to"), testId: "ctx-move-to", disabled: true, hint: o.moveUnavailableHint } as const]
           : []),
+      // Right under Move: the whole conversation, where the host offers it.
+      ...(o.onMoveConversation
+        ? [item("move_conversation", FolderInput, t("move_conversation"), o.onMoveConversation, { testId: "ctx-move-conversation" })]
+        : []),
       ...(o.canRemoveFromFolder && o.onRemoveFromFolder
         ? [item("remove_from_folder", FolderX, t("remove_from_folder"), o.onRemoveFromFolder, { testId: "ctx-remove-from-folder" })]
         : []),
@@ -487,7 +497,7 @@ export function useSelectionActionList(o: SelectionActionOptions): { top: Messag
   const phishing = usePhishingReport(o.emails, o.currentMailboxRole);
   const role = o.currentMailboxRole;
   const inJunk = role === "junk";
-  const deleteForever = bulkDeleteIsPermanent({ role });
+  const deleteForever = useDeleteDestroys(o.emails, role);
   const someUnread = o.emails.some((e) => !e.keywords?.$seen);
   const someRead = o.emails.some((e) => !!e.keywords?.$seen);
   const allStarred = o.emails.length > 0 && o.emails.every((e) => !!e.keywords?.$flagged);

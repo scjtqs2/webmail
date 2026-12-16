@@ -103,6 +103,8 @@ import { OwnResponseBanner, hasOwnResponse } from "./own-response-banner";
 import { useFirstRowLimit } from "@/hooks/use-first-row-limit";
 import { usePhishingMarked } from "@/hooks/use-phishing-report";
 import { useDevicePolicy } from "@/hooks/use-device-policy";
+import { deviceSubjectOf } from "@/lib/device-policy";
+import { DEVICE_ACCOUNT_ATTR } from "@/lib/device-frame";
 import { Watermark, useWatermarkText } from "@/components/device/watermark";
 import { NotesAfter, NotesSummaryLine, TeamNoteArea, TeamNotesProvider } from "@/components/team-mailboxes/team-conversation";
 import { TeamAssigneeLine } from "@/components/team-mailboxes/team-actions";
@@ -422,7 +424,8 @@ function EmailCard({
   return (
     // Unfolded, focusable by a click (tabIndex -1), so Ctrl+P knows which
     // message the user is in.
-    <div {...(isExpanded ? { [CONVERSATION_MESSAGE_ATTR]: email.id, tabIndex: -1 } : {})} className={cn(
+    // Its pictures follow its account's "No downloads" (DevicePolicyHost).
+    <div {...(isExpanded ? { [CONVERSATION_MESSAGE_ATTR]: email.id, tabIndex: -1 } : {})} {...{ [DEVICE_ACCOUNT_ATTR]: deviceSubjectOf(email) ?? '' }} className={cn(
       "overflow-hidden bg-background outline-none",
       isUnread && !isExpanded && "start-bar [--start-bar-width:2px] [--start-bar:var(--color-primary)]"
     )}>
@@ -877,17 +880,21 @@ export function ConversationEmailBody({
       })}
       {/* External content warning */}
       {hasBlockedContent && !bodyExternalAllowed && !pluginBody.blockExternal && emailContent.isHtml && (
-        <div className="px-4 py-2 bg-muted/50 flex items-center justify-between text-sm" data-testid="external-content-notice">
-          <span className="text-muted-foreground">
+        // The actions go under the text, and the second one under the
+        // first, where they don't fit beside it (a phone, long languages):
+        // squeezed into the row, their labels broke into narrow columns.
+        <div className="px-4 py-2 bg-muted/50 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm" data-testid="external-content-notice">
+          <span className="text-muted-foreground min-w-0 flex-1 basis-48">
             {remoteBlockedByOrg ? t("third_party.remote_content_blocked") : t("email_viewer.external_content_warning")}
           </span>
           {!remoteBlockedByOrg && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* Only under "ask", as in the reader: "block" means no load per message. */}
             {externalContentPolicy === 'ask' && (
             <Button
               variant="ghost"
               size="sm"
+              className="h-auto min-h-9 py-1.5 text-start"
               onClick={(e) => {
                 e.stopPropagation();
                 onAllowExternal();
@@ -900,6 +907,7 @@ export function ConversationEmailBody({
               <Button
                 variant="ghost"
                 size="sm"
+                className="h-auto min-h-9 py-1.5 text-start"
                 onClick={(e) => {
                   e.stopPropagation();
                   onTrustSender();

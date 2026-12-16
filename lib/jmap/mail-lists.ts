@@ -347,8 +347,6 @@ export class MailListSteps {
         // Sort client-side as safety net - some servers may not honour
         // the query sort for large mailboxes without additional filters.
         // Must mirror the query sort, or it would undo the configured order.
-        // On Stalwart 0.16 this also turns a sender or subject page from
-        // raw byte order (capitals first) into a case-insensitive one.
         emails.sort(compareEmails(order, { pinnedFirst }));
       }
       const total = queryResponse?.total || 0;
@@ -389,7 +387,13 @@ export class MailListSteps {
 
     return allEmails;
   }
-  async getEmail(emailId: string, accountId?: string): Promise<Email | null> {
+  /**
+   * The message with its body, or null when the account has no such message.
+   * By default a failed request (offline, a timeout, a server error, a method
+   * error) also answers null. With `throwOnError` it throws instead, so a
+   * reader can tell "not there" from "could not ask" (#2 of the end pass).
+   */
+  async getEmail(emailId: string, accountId?: string, options?: { throwOnError?: boolean }): Promise<Email | null> {
     try {
       const targetAccountId = accountId || this.c.accountId;
 
@@ -405,7 +409,9 @@ export class MailListSteps {
         fetchHTMLBodyValues: true,
         fetchAllBodyValues: true,
         maxBodyValueBytes: OPEN_EMAIL_MAX_BODY_BYTES,
-      }, { onError: 'empty', empty: null });
+      }, options?.throwOnError
+        ? { onError: 'throw', message: 'Email/get failed', serverReason: true }
+        : { onError: 'empty', empty: null });
       if (!getResult) return null;
 
       const email = (getResult.list || [])[0];
@@ -425,6 +431,7 @@ export class MailListSteps {
       return email;
     } catch (error) {
       console.error('Failed to get email:', error);
+      if (options?.throwOnError) throw error;
       return null;
     }
   }
@@ -788,11 +795,11 @@ export class MailListSteps {
   }
   /**
    * Whether a sender or subject sorted list of the account keeps the order
-   * the server returned. Stalwart 1.0 collates those itself (lowercased
+   * the server returned. Stalwart collates those itself (lowercased
    * byte-order keys, empty values last), which the client comparator would
-   * only disturb. 0.16 compares the raw bytes, capitals before lowercase, so
-   * its pages are re-sorted case-insensitively. Every 1.0 account lists
-   * principals:owner in its accountCapabilities; 0.16 never does.
+   * only disturb; every Stalwart account lists principals:owner in its
+   * accountCapabilities. Another server's pages are re-sorted
+   * case-insensitively.
    */
   keepsServerTextOrder(accountId?: string): boolean {
     return this.c.api.hasAccountCapability("urn:ietf:params:jmap:principals:owner", accountId);

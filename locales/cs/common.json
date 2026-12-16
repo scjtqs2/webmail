@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Přihlášení přes tohoto poskytovatele není správně nastaveno. Správce musí nastavit jeho adresu vydavatele (issuer).",
       "token_exchange_failed": "Heslo a kód byly přijaty, ale poštovní server odmítl pro tuto aplikaci zahájit relaci. Požádejte správce o kontrolu nastavení klienta OAuth.",
       "login_refused": "Poštovní server toto přihlášení odmítl dříve, než ověřil váš kód. Požádejte správce, aby zkontroloval nastavení klienta OAuth.",
-      "primary_sign_in_required": "Nejdřív se přihlaste ke svému hlavnímu účtu. Tento server lze přidat jen jako další účet."
+      "primary_sign_in_required": "Nejdřív se přihlaste ke svému hlavnímu účtu. Tento server lze přidat jen jako další účet.",
+      "server_too_old": "Bulwark potřebuje Stalwart 1.0.3 nebo novější. Aktualizujte Stalwart, nebo do té doby používejte Bulwark 1.22."
     },
     "show_password": "Zobrazit heslo",
     "hide_password": "Skrýt heslo",
@@ -533,8 +534,6 @@
       "mark_read": "Označit jako přečtené",
       "mark_unread": "Označit jako nepřečtené",
       "delete": "Odstranit",
-      "delete_confirm_title": "Odstranit tyto zprávy?",
-      "delete_confirm_message": "Opravdu chcete odstranit {count, plural, one {1 zprávu} few {# zprávy} other {# zpráv}}?",
       "clear_selection": "Zrušit výběr",
       "more": "Další akce pro výběr"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Přeplánovat",
     "cancel_and_edit": "Zrušit a upravit",
     "cancel_and_compose_again": "Zrušit a napsat znovu",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Odstranit tuto zprávu?} few {Odstranit # zprávy?} other {Odstranit # zpráv?}}",
-      "delete_message": "{count, plural, one {Přesune se do koše.} other {Přesunou se do koše.}}",
-      "archive_title": "{count, plural, one {Archivovat tuto zprávu?} few {Archivovat # zprávy?} other {Archivovat # zpráv?}}",
-      "archive_message": "{count, plural, one {Přesune se do archivu.} other {Přesunou se do archivu.}}",
-      "delete": "Odstranit",
-      "archive": "Archivovat"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {žádné zprávy} one {# zpráva} few {# zprávy} other {# zpráv}}",
       "search_results": "{count, plural, =0 {Žádné výsledky} one {# výsledek} few {# výsledky} other {# výsledků}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopírovat adresu odkazu",
     "read_receipt": {
       "prompt": "Odesílatel žádá o potvrzení o přečtení:",
+      "label": "Potvrzení o přečtení",
       "send": "Odeslat potvrzení",
       "ignore": "Ignorovat",
+      "requested_by": "Vyžádal(a) {address}",
       "sent": "Potvrzení o přečtení odesláno.",
       "send_failed": "Potvrzení o přečtení se nepodařilo odeslat",
       "mdn_subject": "Přečteno: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Zobrazit podrobnosti",
     "hide_details": "Skrýt podrobnosti",
     "external_content_warning": "Obrázky a externí obsah byly zablokovány",
+    "external_content_label": "Externí obsah",
     "load_external_content": "Načíst obrázky",
     "trust_sender": "Vždy důvěřovat tomuto odesílateli",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Skrýt panel pluginu",
     "plugin_panel": "Panel pluginu",
     "copy": "Kopírovat",
+    "quick_reply_saved_to_drafts": "Neodesláno. Uloženo do Konceptů.",
+    "quick_reply_copy_in_drafts": "Kopie je v Konceptech.",
     "contact_added": "Kontakt přidán",
     "save_to_files": {
       "title": "Uložit do Souborů",
@@ -1159,11 +1155,30 @@
     "show": "Zobrazit"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Přesunout do Doručených",
+    "move_to_inbox": "Přesunout do Doručených"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Odstranit tuto zprávu?} few {Odstranit # zprávy?} other {Odstranit # zpráv?}}",
+    "delete_message": "{count, plural, one {Přesune se do koše.} other {Přesunou se do koše.}}",
+    "delete_conversation_title": "Odstranit tuto konverzaci?",
+    "delete_conversation_message": "Její zprávy se přesunou do koše.",
+    "includes_sent": "{count, plural, one {Patří k nim zpráva, kterou jste odeslali.} few {Patří k nim # zprávy, které jste odeslali.} other {Patří k nim # zpráv, které jste odeslali.}}",
+    "archive_title": "{count, plural, one {Archivovat tuto zprávu?} few {Archivovat # zprávy?} other {Archivovat # zpráv?}}",
+    "archive_message": "{count, plural, one {Přesune se do archivu.} other {Přesunou se do archivu.}}",
+    "archive_conversation_title": "Archivovat tuto konverzaci?",
+    "archive_conversation_message": "Její zprávy se přesunou do archivu.",
+    "delete": "Odstranit",
+    "archive": "Archivovat",
+    "delete_confirm_title": "Odstranit tyto zprávy?",
+    "delete_confirm_message": "Opravdu chcete odstranit {count, plural, one {1 zprávu} few {# zprávy} other {# zpráv}}?",
     "delete_forever_title": "Smazat tuto zprávu natrvalo?",
     "delete_forever_batch_title": "{count, plural, one {Smazat tuto zprávu natrvalo?} other {Smazat tyto zprávy (#) natrvalo?}}",
     "delete_forever_message": "Nepůjde ji obnovit.",
-    "delete_forever_batch_message": "{count, plural, one {Nepůjde ji obnovit.} other {Nepůjde je obnovit.}}"
+    "delete_forever_batch_message": "{count, plural, one {Nepůjde ji obnovit.} other {Nepůjde je obnovit.}}",
+    "delete_conversation_forever_title": "Smazat tuto konverzaci natrvalo?",
+    "delete_conversation_forever_message": "{count, plural, one {Její zprávu nepůjde obnovit.} few {Její # zprávy nepůjde obnovit.} other {Jejích # zpráv nepůjde obnovit.}}",
+    "delete_mixed_message": "{forever, plural, one {# zpráva bude smazána natrvalo} few {# zprávy budou smazány natrvalo} other {# zpráv bude smazáno natrvalo}}, {trash, plural, one {# se přesune do koše} few {# se přesunou do koše} other {# se přesune do koše}}.",
+    "leave_line": "{count, plural, one {Opustí {folder} a zůstane ve své druhé složce.} few {# zprávy opustí {folder} a zůstanou ve svých dalších složkách.} other {# zpráv opustí {folder} a zůstane ve svých dalších složkách.}}"
   },
   "external_mail": {
     "sender_label": "Externí",
@@ -1249,6 +1264,7 @@
     "to_placeholder": "E-mailové adresy příjemců",
     "cc_placeholder": "Příjemci kopie",
     "bcc_placeholder": "Příjemci skryté kopie",
+    "domain_typo_hint": "Měli jste na mysli {address}?",
     "subject_placeholder": "Předmět",
     "cc_label": "Kopie:",
     "bcc_label": "Skrytá kopie:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Zdrojový kód zkopírován do schránky",
     "error_sending": "Odeslání zprávy selhalo",
     "error_deleting": "Odstranění zprávy selhalo",
+    "some_not_deleted": "{count, plural, one {# zprávu nebylo možné odstranit} few {# zprávy nebylo možné odstranit} other {# zpráv nebylo možné odstranit}}",
+    "deleted_mixed": "{forever, plural, one {# zpráva smazána natrvalo} few {# zprávy smazány natrvalo} other {# zpráv smazáno natrvalo}}, {trash, plural, one {# přesunuta do koše} few {# přesunuty do koše} other {# přesunuto do koše}}",
+    "server_said": "Server odpověděl: {reason}",
+    "delete_refused": "Server je odmítl odstranit a neuvedl důvod.",
+    "delete_trash_missing": "Jeden z účtů nemá složku Koš.",
+    "spam_own_copies": "{count, plural, one {Nenahlášeno jako spam: tuto zprávu jste odeslali vy.} few {Nenahlášeno jako spam: tyto zprávy jste odeslali vy.} other {Nenahlášeno jako spam: tyto zprávy jste odeslali vy.}}",
+    "row_only_drafts": "{count, plural, one {Beze změny: je to koncept. Upravte ho v Konceptech.} few {Beze změny: jsou to koncepty. Upravte je v Konceptech.} other {Beze změny: jsou to koncepty. Upravte je v Konceptech.}}",
+    "archive_own_copies": "{count, plural, one {Nearchivováno: tuto zprávu jste odeslali vy, zůstává v Odeslaných.} few {Nearchivováno: tyto zprávy jste odeslali vy, zůstávají v Odeslaných.} other {Nearchivováno: tyto zprávy jste odeslali vy, zůstávají v Odeslaných.}}",
+    "left_folder": "{count, plural, one {Odebráno z {folder}. Zůstává ve své druhé složce.} few {# odebrány z {folder}. Zůstávají ve svých dalších složkách.} other {# odebráno z {folder}. Zůstávají ve svých dalších složkách.}}",
     "error_loading": "Načtení zprávy selhalo",
     "new_email": "Nová zpráva",
     "new_email_from": "Od {sender}",
@@ -2505,6 +2530,10 @@
         "label": "Navrhovat příjemce ze sdílených schránek",
         "description": "Když odesíláte z adresy sdílené schránky, nabídnou se i lidé, kterým tato schránka psala. Po přihlášení se načtou nedávné zprávy ze složky Odeslané každé sdílené schránky."
       },
+      "collect_recipient_addresses": {
+        "label": "Shromažďovat adresy, kterým píšete",
+        "description": "Lidé, kterým posíláte poštu a kteří nejsou v žádném z vašich adresářů, se ukládají do adresáře „Collected Addresses“ na serveru a nabízejí se při psaní. Po vypnutí se nic nového neshromažďuje; to, co v něm je, můžete smazat v Kontaktech."
+      },
       "hide_inline_image_attachments": {
         "label": "Skrýt vložené obrázky ze seznamu příloh",
         "description": "Obrázky vložené přímo do textu zprávy se nezobrazí jako samostatné přílohy"
@@ -2802,7 +2831,6 @@
         "enabled": "Šifrování dat v klidu zapnuto",
         "disabled_success": "Šifrování dat v klidu vypnuto",
         "error": "Nepodařilo se aktualizovat nastavení šifrování",
-        "algorithm_label": "Šifrovací algoritmus",
         "encrypt_on_append": "Šifrovat nové e-maily při nahrání",
         "allow_spam_training": "Povolit trénování spamového filtru před zašifrováním e-mailů",
         "enable_encryption": "Zapnout šifrování",
@@ -4232,6 +4260,7 @@
     "delete": "Odstranit",
     "delete_conversation": "Odstranit konverzaci",
     "delete_conversation_forever": "Smazat konverzaci natrvalo",
+    "move_conversation": "Přesunout konverzaci do…",
     "mark_as_spam": "Nahlásit spam",
     "not_spam": "Není spam",
     "tag": "Štítek",
@@ -4962,6 +4991,8 @@
       "name_placeholder": "např. Tým, Rodina",
       "name_required": "Název skupiny je vyžadován",
       "save_failed": "Uložení skupiny selhalo",
+      "created": "Skupina byla vytvořena",
+      "updated": "Skupina byla aktualizována",
       "members_label": "Členové",
       "search_members": "Hledat kontakty k přidání...",
       "no_members": "Tato skupina nemá žádné členy",
@@ -6508,7 +6539,6 @@
   "calendar_delegate": {
     "answer_for": "Odpovědět za: {name}",
     "no_write": "Vidíte pozvánky uživatele {name}, ale nemůžete za něj odpovídat. Požádejte o přístup k úpravám.",
-    "also_invited": "Jste pozváni také a tento server nerozliší vaši odpověď od odpovědi uživatele {name}. Na tuto musí odpovědět {name}.",
     "answered_by": "Odpověděl(a): {who}",
     "organizer_owner": "{name} (odesláno vámi)",
     "organizer_me": "Vy"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Je dostupná verze {version}. Bulwark je nainstalován pro všechny na tomto počítači, takže aktualizace instaluje správce.",
     "status_older": "Máte verzi beta. Stabilní verze {version} je starší, takže Bulwark zůstane na této verzi, dokud ji stabilní nedožene.",
     "status_error": "Aktualizace se nepodařilo zkontrolovat. Bulwark to zkusí znovu později.",
+    "status_refused": "Aktualizace nebyla nainstalována, protože se nepodařilo ověřit její podpis. Tato verze běží dál a Bulwark to zkusí znovu při příští kontrole. Pokud se to opakuje, nainstalujte nejnovější verzi ze stránky vydání.",
     "status_off": "Vaše organizace vypnula aktualizace v aplikaci.",
     "check": "Zkontrolovat",
     "restart": "Restartovat a aktualizovat",
     "download": "Stáhnout",
+    "open_releases": "Otevřít stránku vydání",
     "install_older": "Nainstalovat starší verzi…",
     "channel_label": "Kanál aktualizací",
     "channel_description": "Verze beta přicházejí dříve a mohou mít více problémů.",

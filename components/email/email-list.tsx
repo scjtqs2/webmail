@@ -59,6 +59,8 @@ import { densityShowsAttachmentChips, type Density } from "@/lib/density";
 import { useUIStore } from "@/stores/ui-store";
 import { useMessageListTabsStore } from "@/stores/message-list-tabs-store";
 import { emailKeyFor, groupEmailsByThread, sortThreadGroups, threadKeyFor, getThreadTagIds } from "@/lib/thread-utils";
+import { listRowWhere } from "@/stores/email/row-where";
+import { rowMessages } from "@/lib/conversation-row";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useTranslations } from "next-intl";
@@ -134,17 +136,17 @@ interface EmailListProps {
   onMarkAsRead?: (email: Email, read: boolean, conversation?: Email[]) => void;
   /** `conversation`: every message of a conversation row; a starred row unstars them all (#1985). */
   onToggleStar?: (email: Email, conversation?: Email[]) => void;
-  onTogglePinned?: (email: Email) => void;
-  onDelete?: (email: Email) => void;
-  onArchive?: (email: Email) => void;
+  onTogglePinned?: (email: Email, conversation?: Email[]) => void;
+  onDelete?: (email: Email, conversation?: Email[]) => void;
+  onArchive?: (email: Email, conversation?: Email[]) => void;
   /**
    * `emailKey` (emailKeyFor of the row) tells namesakes in other accounts apart.
    * `conversation`: every message of a conversation row, which the change covers.
    */
   onSetTag?: (emailId: string, tagId: string | null, emailKey?: string, conversation?: Email[]) => void;
-  onMoveToMailbox?: (emailId: string, mailboxId: string, emailKey?: string) => void;
-  onMarkAsSpam?: (email: Email) => void;
-  onUndoSpam?: (email: Email) => void;
+  onMoveToMailbox?: (emailId: string, mailboxId: string, emailKey?: string, conversation?: Email[]) => void;
+  onMarkAsSpam?: (email: Email, conversation?: Email[]) => void;
+  onUndoSpam?: (email: Email, conversation?: Email[]) => void;
   onOpenAttachment?: (email: Email, attachment: Attachment) => void;
   loadAttachments?: LoadListAttachments;
   onEditDraft?: (email: Email) => void;
@@ -563,6 +565,8 @@ export function EmailList({
     ? allThreadGroups.find((group) => group.threadKey === menuConversationKey
       && group.emails.some((email) => emailKeyFor(email) === emailKeyFor(contextMenuEmail))) ?? null
     : null;
+  // The conversation rule for what the menu's own row actions take (lib/conversation-row.ts).
+  const rowWhere = () => listRowWhere(client);
   /**
    * Whose sender the menu's Rules entry uses: every selected message, or the
    * row's own message. A thread row whose newest message is the user's own
@@ -846,7 +850,7 @@ export function EmailList({
   const {
     handleBatchArchive, handleBatchDelete, handleBatchMarkAsRead, handleBatchMarkAsSpam, handleBatchMoveToMailbox, handleBatchSetStarred, handleBatchToggleTag, handleBatchUndoSpam, markSelectionRead, selectionTags,
   } = useSelectionBatchActions({
-    client, confirmDialog, disableThreading, emails, isProcessing, isUnifiedView, later, mailboxes, selectedEmailKeys, selectedMailbox, selectionFolders, selectionRows, setIsProcessing, unifiedRole,
+    client, confirmDialog, disableThreading, emails, isProcessing, later, selectedEmailKeys, selectionFolders, selectionRows, setIsProcessing,
   });
 
   // Move on the selection bar (mail-10): the folders the selection's own
@@ -1328,11 +1332,12 @@ export function EmailList({
     `${items.length}:${renderedRows[0]?.index ?? -1}-${renderedRows[renderedRows.length - 1]?.index ?? -1}:${expandedThreadIds.size}:${paged ? page : -1}`,
   );
 
-  // Room under the last row for a Pro pane's floating Compose button, which
-  // would otherwise sit on that row's actions. Everywhere else Compose heads
-  // the app rail or the phone's tab bar. A spacer and not padding on the
-  // list: padding is a minimum height the list can't go under.
-  const composeButtonRoom = !mountainViewList && isEmbeddedList ? <div aria-hidden="true" className="h-20" /> : null;
+  // Room under the last row for the floating Compose button of a Pro pane or
+  // a phone, which would otherwise sit on that row's actions. On a desktop
+  // Compose heads the app rail. A spacer and not padding on the list: padding
+  // is a minimum height the list can't go under.
+  const composeButtonRoom = isMobile || (!mountainViewList && isEmbeddedList)
+    ? <div aria-hidden="true" className="h-20" /> : null;
 
   return (
     <RowTranslatorsProvider>
@@ -1772,15 +1777,15 @@ export function EmailList({
           onMarkAsRead={(read) => onMarkAsRead?.(contextMenuEmail!, read, contextMenuConversation?.emails)}
           starred={contextMenuConversation ? contextMenuConversation.hasStarred : undefined}
           onToggleStar={() => onToggleStar?.(contextMenuEmail!, contextMenuConversation?.emails)}
-          onTogglePinned={onTogglePinned ? () => onTogglePinned(contextMenuEmail!) : undefined}
-          onDelete={() => onDelete?.(contextMenuEmail!)}
-          onArchive={() => onArchive?.(contextMenuEmail!)}
+          onTogglePinned={onTogglePinned ? () => onTogglePinned(contextMenuEmail!, contextMenuConversation?.emails) : undefined}
+          onDelete={() => onDelete?.(contextMenuEmail!, contextMenuConversation?.emails)}
+          onArchive={() => onArchive?.(contextMenuEmail!, contextMenuConversation?.emails)}
           tagIds={contextMenuConversation ? getThreadTagIds(contextMenuConversation.emails) : undefined}
           onSetTag={(color) => onSetTag?.(contextMenuEmail!.id, color, emailKeyFor(contextMenuEmail!), contextMenuConversation?.emails)}
-          onMoveToMailbox={(mailboxId) => onMoveToMailbox?.(contextMenuEmail!.id, mailboxId, emailKeyFor(contextMenuEmail!))}
-          onRemoveFromFolder={() => void removeFromFolder([contextMenuEmail!])}
-          onMarkAsSpam={() => onMarkAsSpam?.(contextMenuEmail!)}
-          onUndoSpam={() => onUndoSpam?.(contextMenuEmail!)}
+          onMoveToMailbox={(mailboxId) => onMoveToMailbox?.(contextMenuEmail!.id, mailboxId, emailKeyFor(contextMenuEmail!), contextMenuConversation?.emails)}
+          onRemoveFromFolder={() => void removeFromFolder(contextMenuConversation ? rowMessages(contextMenuConversation.emails, 'removeFromFolder', rowWhere()) : [contextMenuEmail!])}
+          onMarkAsSpam={() => onMarkAsSpam?.(contextMenuEmail!, contextMenuConversation?.emails)}
+          onUndoSpam={() => onUndoSpam?.(contextMenuEmail!, contextMenuConversation?.emails)}
           onEditDraft={() => onEditDraft?.(contextMenuEmail!)}
           onEditAsNew={onEditAsNew ? () => onEditAsNew(contextMenuEmail!) : undefined}
           onCancelScheduledForEdit={onCancelScheduledForEdit ? () => onCancelScheduledForEdit(contextMenuEmail!) : undefined}
@@ -1791,7 +1796,7 @@ export function EmailList({
           onCopyToAccount={async (accountId, mailboxId) => {
             const emails = selectedEmailKeys.has(emailKeyFor(contextMenuEmail!)) && selectedEmailKeys.size > 1
               ? resolveSelectedEmails(useEmailStore.getState())
-              : [contextMenuEmail!];
+              : contextMenuConversation ? rowMessages(contextMenuConversation.emails, 'copy', rowWhere()) : [contextMenuEmail!];
             await copyToAccount(emails, accountId, mailboxId);
           }}
           onOpenInWindow={openInWindow && contextMenuEmail ? () => openInWindow(contextMenuEmail) : undefined}

@@ -3,10 +3,20 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeSigner, signLicense } from './helpers';
+import { makeHybridSigner, makeSigner, signLicense, signLicenseV2 } from './helpers';
 import type { LicenseStateFile } from '../types';
 
 const mode = vi.hoisted(() => ({ noThirdParty: false }));
+// The BWL1 cut-off as a release would set it; null like the shipped constant unless a test sets it.
+const cutoff = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('../key', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../key')>();
+  return {
+    ...real,
+    verifyLicense: (input: string, keys: Parameters<typeof real.verifyLicense>[1] = {}) => real.verifyLicense(input, { bwl1AcceptedUntil: cutoff.value, ...keys }),
+    bwl1Cutoff: () => cutoff.value,
+  };
+});
 vi.mock('@/lib/admin/third-party-mode', () => ({ isNoThirdPartyTrafficOn: async () => mode.noThirdParty }));
 vi.mock('@/lib/telemetry/payload', () => ({
   instanceFacts: async () => ({
@@ -28,6 +38,7 @@ function stateFile(): LicenseStateFile {
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'bw-license-'));
   mode.noThirdParty = false;
+  cutoff.value = null;
   calls = [];
   answer = () => ({ json: {} });
   vi.stubEnv('LICENSE_DATA_DIR', dir);
@@ -72,6 +83,59 @@ describe('installLicense', () => {
   });
 });
 
+describe('BWL2 licences', () => {
+  it('tells the admin what to do with a BWL2 licence this version has no key for', async () => {
+    const { installLicense } = await import('../manage');
+    const result = await installLicense(await signLicenseV2(await makeHybridSigner('2027-1')));
+    expect(result).toEqual({
+      ok: false,
+      reason: 'needs-update',
+      error: 'This licence needs a newer version of Bulwark. Update Bulwark, or download the licence for older versions from the licence portal and upload that one.',
+    });
+  });
+
+  it('takes the BWL2 text of the installed BWL1 licence from a sync and sends both key ids', async () => {
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    const v1 = signLicense(signer);
+    const v2 = await signLicenseV2(hybrid);
+    answer = () => ({ json: { license: v2 } });
+    const { installLicense, syncOnce } = await import('../manage');
+    await installLicense(v1);
+    expect(await syncOnce()).toEqual({ ok: true, renewed: true });
+    // Only the built-in key ids go to the licence server, never the test keys from the environment.
+    expect(calls[0].body.license_keys).toEqual(['2026-1']);
+    expect(stateFile().license).toBe(v2);
+  });
+
+  it('never swaps an installed BWL2 licence for a BWL1 one, even a newer one', async () => {
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    const v2 = await signLicenseV2(hybrid);
+    answer = () => ({ json: { license: signLicense(signer, { issuedAt: '2027-12-01T00:00:00.000Z', validUntil: '2028-12-15T00:00:00.000Z' }) } });
+    const { installLicense, syncOnce } = await import('../manage');
+    await installLicense(v2);
+    const { OLDER_FORMAT_ERRORS } = await import('../manage');
+    // Kept, but not silently: the sync counts as failed and says what to do.
+    expect(await syncOnce()).toEqual({ ok: false, error: OLDER_FORMAT_ERRORS.unknown });
+    expect(stateFile()).toMatchObject({ license: v2, lastSyncOk: false, lastSyncError: OLDER_FORMAT_ERRORS.unknown });
+    expect(OLDER_FORMAT_ERRORS.unknown).toContain('download the licence file for older versions from the licence portal');
+    // The server says why, and the text follows: wait for the server, or update Bulwark.
+    const offered = answer;
+    answer = (url, body) => ({ ...(offered(url, body) as { json: Record<string, unknown> }), json: { ...((offered(url, body) as { json: Record<string, unknown> }).json), bwl1_reason: 'degraded' } });
+    expect(await syncOnce()).toEqual({ ok: false, error: OLDER_FORMAT_ERRORS.degraded });
+    expect(OLDER_FORMAT_ERRORS.degraded).toContain('once the licence server is fixed');
+    answer = (url, body) => ({ json: { ...((offered(url, body) as { json: Record<string, unknown> }).json), bwl1_reason: 'key-retired' } });
+    expect(await syncOnce()).toEqual({ ok: false, error: OLDER_FORMAT_ERRORS['key-retired'] });
+    expect(OLDER_FORMAT_ERRORS['key-retired']).toContain('Update Bulwark');
+    // A renewed BWL2 licence is taken, and the sync is fine again.
+    const renewed = await signLicenseV2(hybrid, { issuedAt: '2027-12-01T00:00:00.000Z', validUntil: '2028-12-15T00:00:00.000Z' });
+    answer = () => ({ json: { license: renewed } });
+    expect(await syncOnce()).toEqual({ ok: true, renewed: true });
+    expect(stateFile()).toMatchObject({ license: renewed, lastSyncOk: true, lastSyncError: null });
+  });
+});
+
 describe('activateWithCode', () => {
   it('swaps the code for a licence and installs it', async () => {
     const text = signLicense(signer);
@@ -80,7 +144,10 @@ describe('activateWithCode', () => {
     expect(await activateWithCode('BW-ABCD-EFGH-JKLM')).toMatchObject({ ok: true });
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('https://license.test/v1/activate');
-    expect(calls[0].body).toEqual({ code: 'BW-ABCD-EFGH-JKLM', installation_id: stateFile().installationId });
+    // license_keys: the key ids this instance verifies with, so the server hands out a format it reads.
+    expect(calls[0].body).toEqual({
+      code: 'BW-ABCD-EFGH-JKLM', installation_id: stateFile().installationId, license_keys: ['2026-1'], bwl1_accepted_until: null,
+    });
     expect(stateFile().license).toBe(text);
   });
 
@@ -109,6 +176,19 @@ describe('activateWithCode', () => {
 });
 
 describe('syncOnce', () => {
+  it('sends this version\'s cut-off with the sync and the activation', async () => {
+    cutoff.value = '2030-06-30';
+    const text = signLicense(signer, { validUntil: '2030-06-30T00:00:00.000Z' });
+    answer = (url) => ({ json: url.endsWith('/v1/activate') ? { license: text } : {} });
+    const { activateWithCode, syncOnce } = await import('../manage');
+    expect((await activateWithCode('BW-ABCD-EFGH-JKLM')).ok).toBe(true);
+    await syncOnce();
+    expect(calls.map((c) => [c.url, c.body.bwl1_accepted_until, c.body.license_keys])).toEqual([
+      ['https://license.test/v1/activate', '2030-06-30', ['2026-1']],
+      ['https://license.test/v1/sync', '2030-06-30', ['2026-1']],
+    ]);
+  });
+
   it('reports exact usage under the licence and stores the notices', async () => {
     const text = signLicense(signer);
     answer = () => ({
@@ -128,6 +208,7 @@ describe('syncOnce', () => {
     expect(calls[0].url).toBe('https://license.test/v1/sync');
     expect(calls[0].body.license).toBe(text);
     expect(calls[0].body.installation_id).toBe(stateFile().installationId);
+    expect(calls[0].body.license_keys).toEqual(['2026-1']);
     expect(calls[0].body.report).toMatchObject({
       schema: 1, version: '1.23.0', stalwart_version: '1.0.2', users: { total_90d: 263, active_7d: 180 },
     });
@@ -150,19 +231,73 @@ describe('syncOnce', () => {
     expect(stateFile().license).toBe(renewed);
   });
 
-  it('keeps the installed licence when the server sends another id, an older one or a forged one', async () => {
+  it('keeps the installed licence when the server sends another id, an older one or a forged one, and says so', async () => {
     const text = signLicense(signer);
-    const { installLicense, syncOnce } = await import('../manage');
+    const { installLicense, syncOnce, refusedRenewalError } = await import('../manage');
     await installLicense(text);
-    for (const other of [
-      signLicense(signer, { id: 'lic_Zzzzzzzz99999999' }),
-      signLicense(signer, { issuedAt: '2026-01-01T00:00:00.000Z', validFrom: '2026-01-01T00:00:00.000Z', validUntil: '2026-06-01T00:00:00.000Z' }),
-      signLicense(makeSigner('dev'), { seats: 99999 }),
-    ]) {
+    for (const [other, reason] of [
+      [signLicense(signer, { id: 'lic_Zzzzzzzz99999999' }), 'other'],
+      [signLicense(signer, { issuedAt: '2026-01-01T00:00:00.000Z', validFrom: '2026-01-01T00:00:00.000Z', validUntil: '2026-06-01T00:00:00.000Z' }), 'other'],
+      [signLicense(makeSigner('dev'), { seats: 99999 }), 'signature'],
+    ] as const) {
       answer = () => ({ json: { license: other } });
-      expect(await syncOnce()).toEqual({ ok: true, renewed: false });
-      expect(stateFile().license).toBe(text);
+      const error = refusedRenewalError(reason);
+      expect(await syncOnce()).toEqual({ ok: false, error });
+      expect(stateFile()).toMatchObject({ license: text, lastSyncOk: false, lastSyncError: error });
     }
+    expect(refusedRenewalError('signature')).toContain('its signature does not match');
+  });
+
+  it('records a renewal refused by the BWL1 cut-off as a failed sync', async () => {
+    cutoff.value = '2027-06-30';
+    const text = signLicense(signer, { validUntil: '2027-06-30T12:00:00.000Z' });
+    const { installLicense, syncOnce, refusedRenewalError } = await import('../manage');
+    expect((await installLicense(text)).ok).toBe(true);
+    answer = () => ({ json: { license: signLicense(signer, { issuedAt: '2027-06-01T00:00:00.000Z', validUntil: '2028-06-30T00:00:00.000Z' }) } });
+    expect(await syncOnce()).toEqual({ ok: false, error: refusedRenewalError('bwl1-retired') });
+    expect(stateFile()).toMatchObject({ license: text, lastSyncOk: false });
+    // An upload past the cut-off says where to get the current file, and what to do when the portal can't help.
+    expect(await installLicense(signLicense(signer, { validUntil: '2028-06-30T00:00:00.000Z' }))).toEqual({
+      ok: false,
+      reason: 'bwl1-retired',
+      error: 'This licence file is in a format this version of Bulwark no longer accepts. Sync with the licence server, or download the current licence file from the licence portal and upload it. '
+        + 'If the portal offers only the file for older versions, update Bulwark first.',
+    });
+  });
+
+  it('records a failed sync when the server answers an installed BWL1 past the cut-off with the same BWL1', async () => {
+    const v1 = signLicense(signer);
+    const { installLicense, syncOnce, RETIRED_NOT_REPLACED } = await import('../manage');
+    expect((await installLicense(v1)).ok).toBe(true);
+    cutoff.value = '2027-06-30';
+    answer = () => ({ json: { license: v1 } });
+    expect(await syncOnce()).toEqual({ ok: false, error: RETIRED_NOT_REPLACED.other });
+    expect(stateFile()).toMatchObject({ license: v1, lastSyncOk: false, lastSyncError: RETIRED_NOT_REPLACED.other });
+    expect(RETIRED_NOT_REPLACED.other).toContain('update Bulwark first');
+    // While the licence server's key is broken, the text says to wait for it.
+    answer = () => ({ json: { license: v1, bwl1_reason: 'degraded' } });
+    expect(await syncOnce()).toEqual({ ok: false, error: RETIRED_NOT_REPLACED.degraded });
+    // Without the cut-off the same answer is a plain successful sync.
+    cutoff.value = null;
+    answer = () => ({ json: { license: v1 } });
+    expect(await syncOnce()).toEqual({ ok: true, renewed: false });
+  });
+
+  it('syncs an installed BWL1 licence past the cut-off and takes the BWL2 licence the server answers with', async () => {
+    const hybrid = await makeHybridSigner('dev-pq');
+    vi.stubEnv('BULWARK_LICENSE_PUBLIC_KEYS', `dev:${signer.key.publicKey},dev-pq:mldsa65-ed25519:${hybrid.key.publicKey}`);
+    const v1 = signLicense(signer);
+    const { installLicense, syncOnce } = await import('../manage');
+    expect((await installLicense(v1)).ok).toBe(true);
+    // A release with the cut-off: the installed BWL1 runs past it.
+    cutoff.value = '2027-06-30';
+    const { verifyLicense } = await import('../key');
+    expect(await verifyLicense(v1)).toEqual({ ok: false, reason: 'bwl1-retired' });
+    const v2 = await signLicenseV2(hybrid);
+    answer = () => ({ json: { license: v2 } });
+    expect(await syncOnce()).toEqual({ ok: true, renewed: true });
+    expect(calls[0].body.license).toBe(v1);
+    expect(stateFile()).toMatchObject({ license: v2, lastSyncOk: true });
   });
 
   it('records a failure and keeps the licence', async () => {

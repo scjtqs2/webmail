@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "透過此身分提供者登入的設定不正確。管理員需要設定其簽發者（issuer）位址。",
       "token_exchange_failed": "密碼與驗證碼已通過，但郵件伺服器拒絕為此應用程式建立工作階段。請聯絡管理員檢查其 OAuth 用戶端設定。",
       "login_refused": "郵件伺服器在檢查你的驗證碼之前拒絕了這次登入。請要求管理員檢查 OAuth 用戶端設定。",
-      "primary_sign_in_required": "請先登入你的主要帳號。此伺服器只能作為額外帳號新增。"
+      "primary_sign_in_required": "請先登入你的主要帳號。此伺服器只能作為額外帳號新增。",
+      "server_too_old": "Bulwark 需要 Stalwart 1.0.3 或更新版本。請更新 Stalwart，或在那之前使用 Bulwark 1.22。"
     },
     "show_password": "顯示密碼",
     "hide_password": "隱藏密碼",
@@ -533,8 +534,6 @@
       "mark_read": "標示為已讀",
       "mark_unread": "標示為未讀",
       "delete": "刪除",
-      "delete_confirm_title": "要刪除這些郵件嗎？",
-      "delete_confirm_message": "您確定要刪除{count, plural, one {1 封郵件} other {# 封郵件}}嗎？",
       "clear_selection": "清除選取",
       "more": "所選項目的更多動作"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "重新排程",
     "cancel_and_edit": "取消並編輯",
     "cancel_and_compose_again": "取消並重新撰寫",
-    "confirm_remove": {
-      "delete_title": "{count, plural, other {要刪除 # 封郵件嗎？}}",
-      "delete_message": "{count, plural, other {郵件將移到垃圾桶。}}",
-      "archive_title": "{count, plural, other {要封存 # 封郵件嗎？}}",
-      "archive_message": "{count, plural, other {郵件將移到封存。}}",
-      "delete": "刪除",
-      "archive": "封存"
-    },
     "status": {
       "folder_loaded": "{folder}：{count, plural, =0 {沒有郵件} other {# 封郵件}}",
       "search_results": "{count, plural, =0 {沒有結果} other {# 個結果}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "複製連結網址",
     "read_receipt": {
       "prompt": "寄件者要求在您開啟這封郵件時收到通知。",
+      "label": "已讀回條",
       "send": "傳送回執",
       "ignore": "忽略",
+      "requested_by": "要求者：{address}",
       "sent": "已讀回執已傳送。",
       "send_failed": "無法傳送已讀回執",
       "mdn_subject": "已讀：{subject}",
@@ -725,6 +718,7 @@
     "show_details": "顯示詳細資料",
     "hide_details": "隱藏詳細資料",
     "external_content_warning": "圖片與外部內容已遭封鎖",
+    "external_content_label": "外部內容",
     "load_external_content": "載入圖片",
     "trust_sender": "一律信任此寄件者",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "隱藏外掛程式面板",
     "plugin_panel": "外掛程式面板",
     "copy": "複製",
+    "quick_reply_saved_to_drafts": "未傳送，已儲存至草稿。",
+    "quick_reply_copy_in_drafts": "草稿中有一份副本。",
     "contact_added": "已新增聯絡人",
     "save_to_files": {
       "title": "儲存到檔案",
@@ -1159,11 +1155,30 @@
     "show": "查看"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "移到收件匣",
+    "move_to_inbox": "移到收件匣"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, other {要刪除 # 封郵件嗎？}}",
+    "delete_message": "{count, plural, other {郵件將移到垃圾桶。}}",
+    "delete_conversation_title": "刪除此對話串？",
+    "delete_conversation_message": "對話串中的郵件將移到垃圾桶。",
+    "includes_sent": "{count, plural, other {其中包括你寄出的 # 封郵件。}}",
+    "archive_title": "{count, plural, other {要封存 # 封郵件嗎？}}",
+    "archive_message": "{count, plural, other {郵件將移到封存。}}",
+    "archive_conversation_title": "封存此對話串？",
+    "archive_conversation_message": "對話串中的郵件將移到封存。",
+    "delete": "刪除",
+    "archive": "封存",
+    "delete_confirm_title": "要刪除這些郵件嗎？",
+    "delete_confirm_message": "您確定要刪除{count, plural, one {1 封郵件} other {# 封郵件}}嗎？",
     "delete_forever_title": "要永久刪除這封郵件嗎？",
     "delete_forever_batch_title": "{count, plural, one {要永久刪除這封郵件嗎？} other {要永久刪除這 # 封郵件嗎？}}",
     "delete_forever_message": "刪除後無法復原。",
-    "delete_forever_batch_message": "{count, plural, one {刪除後無法復原。} other {刪除後無法復原。}}"
+    "delete_forever_batch_message": "{count, plural, one {刪除後無法復原。} other {刪除後無法復原。}}",
+    "delete_conversation_forever_title": "永久刪除此對話串？",
+    "delete_conversation_forever_message": "{count, plural, other {對話串中的 # 封郵件刪除後無法復原。}}",
+    "delete_mixed_message": "{forever, plural, other {# 封郵件將被永久刪除}}，{trash, plural, other {# 封將移到垃圾桶}}。",
+    "leave_line": "{count, plural, other {# 封郵件將離開{folder}，仍保留在其他資料夾中。}}"
   },
   "external_mail": {
     "sender_label": "外部",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "收件者電子郵件地址",
     "cc_placeholder": "副本收件者",
     "bcc_placeholder": "密件副本收件者",
+    "domain_typo_hint": "您是不是要輸入 {address}？",
     "subject_placeholder": "主題",
     "cc_label": "副本：",
     "bcc_label": "密件副本：",
@@ -1585,6 +1601,15 @@
     "source_copied": "原始碼已複製到剪貼簿",
     "error_sending": "傳送郵件失敗",
     "error_deleting": "刪除郵件失敗",
+    "some_not_deleted": "{count, plural, other {有 # 封郵件無法刪除}}",
+    "deleted_mixed": "{forever, plural, other {已永久刪除 # 封}}，{trash, plural, other {已將 # 封移到垃圾桶}}",
+    "server_said": "伺服器回覆：{reason}",
+    "delete_refused": "伺服器拒絕刪除，未說明原因。",
+    "delete_trash_missing": "其中一個帳戶沒有垃圾桶資料夾。",
+    "spam_own_copies": "{count, plural, other {未回報為垃圾郵件：這些是你寄出的郵件。}}",
+    "row_only_drafts": "{count, plural, other {未變更：這些是草稿。請開啟草稿匣進行變更。}}",
+    "archive_own_copies": "{count, plural, other {未封存：這些是你寄出的郵件，仍保留在寄件備份中。}}",
+    "left_folder": "{count, plural, other {已從{folder}移出 # 封。仍保留在其他資料夾中。}}",
     "error_loading": "無法載入郵件",
     "new_email": "新郵件",
     "new_email_from": "來自 {sender}",
@@ -2508,6 +2533,10 @@
         "label": "建議共用信箱的收件者",
         "description": "從共用信箱的地址寄信時，也會建議該信箱曾寫信給的人。登入時會讀取每個共用信箱「寄件備份」資料夾中的最近郵件。"
       },
+      "collect_recipient_addresses": {
+        "label": "收集你寄信過的地址",
+        "description": "你寄信給的、不在任何通訊錄中的人，會儲存在伺服器上的通訊錄「Collected Addresses」中，並在你撰寫郵件時作為建議顯示。關閉後不再收集新地址；已有的地址可以在聯絡人中刪除。"
+      },
       "hide_inline_image_attachments": {
         "label": "在附件清單中隱藏內嵌圖片",
         "description": "嵌入到郵件內文中的圖片不會作為單獨的附件顯示"
@@ -2809,7 +2838,6 @@
         "enabled": "已啟用靜態資料加密",
         "disabled_success": "已停用靜態資料加密",
         "error": "無法更新加密設定",
-        "algorithm_label": "加密演算法",
         "encrypt_on_append": "上傳時加密新郵件",
         "allow_spam_training": "在加密郵件前允許垃圾郵件訓練",
         "enable_encryption": "啟用加密",
@@ -4232,6 +4260,7 @@
     "delete": "刪除",
     "delete_conversation": "刪除對話串",
     "delete_conversation_forever": "永久刪除對話串",
+    "move_conversation": "移動對話串到…",
     "mark_as_spam": "回報垃圾郵件",
     "not_spam": "非垃圾郵件",
     "tag": "標籤",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "例如，團隊、家庭",
       "name_required": "群組名稱為必填欄位",
       "save_failed": "儲存群組失敗",
+      "created": "已建立群組",
+      "updated": "群組已更新",
       "members_label": "成員",
       "search_members": "搜尋要新增的聯絡人…",
       "no_members": "該群組中沒有成員",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "代表 {name} 回覆",
     "no_write": "你能看到 {name} 的邀請，但不能代為回覆。請向對方申請編輯權限。",
-    "also_invited": "你也被邀請了，此伺服器無法區分你和 {name} 的回覆。這一項需要 {name} 自己回覆。",
     "answered_by": "由 {who} 回覆",
     "organizer_owner": "{name}（由你代為傳送）",
     "organizer_me": "你"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "版本 {version} 可用。Bulwark 是為這台電腦的所有使用者安裝的，因此由管理員安裝更新。",
     "status_older": "你使用的是測試版。穩定版 {version} 較舊，因此 Bulwark 會維持目前版本，直到穩定版趕上。",
     "status_error": "無法檢查更新。Bulwark 稍後會再試。",
+    "status_refused": "無法驗證更新的簽章，因此未安裝該更新。目前的版本會繼續執行，Bulwark 會在下次檢查時再試。如果一再發生，請從發行頁面安裝最新版本。",
     "status_off": "你的組織已關閉應用程式內更新。",
     "check": "立即檢查",
     "restart": "重新啟動以更新",
     "download": "下載",
+    "open_releases": "開啟發行頁面",
     "install_older": "安裝舊版本…",
     "channel_label": "更新管道",
     "channel_description": "測試版較早推出，問題可能較多。",

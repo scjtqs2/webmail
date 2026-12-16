@@ -27,13 +27,14 @@ import type {
   SlotInit,
   RegionalSnapshot,
 } from './protocol';
-import { BUNDLE_KEY_META, HOST_ORIGIN_META } from './protocol';
+import { BUNDLE_KEY_META, HOST_ORIGIN_META, TEST_HOST_MESSAGE } from './protocol';
 import { themeSnapshotToCSS, type ThemeSnapshot } from './host-theme';
 import { backgroundReactDom, backgroundUiKit } from './ui-kit/background-kit';
 import { initFloatingDropdownBridge, dispatchFloatingDropdownEvent } from './ui-kit/floating-dropdown-bridge';
 import { interpolate, lookup, textDirection, type LocaleTables } from './plugin-i18n';
 import { isFillableSlot, isInlineSlot, MAX_INLINE_SLOT_WIDTH } from './slot-layout';
 import { frameEscapeListener } from './frame-escape';
+import { blockMediaSaving, NO_SAVE_MEDIA_IMPORTANT_CSS } from '../device-frame';
 import type {
   AppInfoView, AppSettingsView, HostFeaturesView, SettingsSearchResult, CalendarEventInput, CalendarEventView, CalendarView, ComposeInput, DraftInput, EmailForwardInput, EmailForwardResult, EmailReadView,
   EmailSummary, IdentityPatch, IdentityView, MailboxView, NotificationInput, SlotName, TaskInput,
@@ -43,6 +44,7 @@ import { AddressBook, ContactCard } from '../jmap/types';
 import { withAssistantRuntime } from './assistant/runtime';
 import { DEFAULT_API_TIMEOUT_MS, NETWORK_API_TIMEOUT_MS } from './api-timeouts';
 import { apiErrorFromHost, apiTimeoutError } from './api-errors';
+import { thrownText } from '@/lib/error-message';
 import { EncryptionAtRestConfig, PublicKeyInput } from '@/stores/account-security-store';
 
 // ─── Module-scope state ──────────────────────────────────────
@@ -1769,10 +1771,32 @@ let slotPropsUpdater: ((next: Record<string, unknown>) => void) | null = null;
 /** The last props-update that arrived before bootSlot was ready for it. */
 let propsBeforeBoot: Record<string, unknown> | null = null;
 
+// "No downloads" in a slot frame: the host's word (SlotInit.noDownloads,
+// 'device-policy'). App code in the frame, installed before the plugin's
+// bundle runs, on the window in the capture phase. It stops the person
+// using the frame from saving or dragging out a picture the plugin shows.
+// It is no boundary against the plugin's own code, which runs in the same
+// realm and which the admin trusts by installing it: that code can replace
+// preventDefault, remove the style or fire a 'device-policy' message of its
+// own, and a frame it builds inside this one has none of it.
+let noDownloads = false;
+let noSaveStyle: HTMLStyleElement | null = null;
+
+function applyNoDownloads(on: boolean): void {
+  if (!noSaveStyle) {
+    blockMediaSaving(window, () => noDownloads);
+    noSaveStyle = document.createElement('style');
+    document.head.appendChild(noSaveStyle);
+  }
+  noDownloads = on;
+  noSaveStyle.textContent = on ? NO_SAVE_MEDIA_IMPORTANT_CSS : '';
+}
+
 async function handleInit(payload: InitPayload): Promise<void> {
   if (bootDone) return;
   bootDone = true;
   mode = payload.mode;
+  if (payload.mode === 'slot') applyNoDownloads(payload.noDownloads === true);
   // Make the active locale available to plugin code (api.i18n) right away -
   // not only after the first 'locale-change' push.
   applyLocale(payload.locale, payload.regional);
@@ -1793,7 +1817,7 @@ async function handleInit(payload: InitPayload): Promise<void> {
       await bootSlot(payload);
     }
   } catch (err) {
-    sendToHost({ type: 'init-error', error: (err as Error).message ?? String(err) });
+    sendToHost({ type: 'init-error', error: thrownText(err) });
   }
 }
 
@@ -1804,6 +1828,14 @@ function handleHostMessage(ev: MessageEvent): void {
   // Both were bound by `resolveHost` before this listener was installed; a
   // message never establishes them (GHSA-96cx-gx36-3g79).
   if (!parentWindow || !parentOrigin) return;
+  // A real postMessage is trusted; a MessageEvent the plugin's code makes
+  // and dispatches at this window is not, and is dropped here. This stops
+  // only that: plugin code that redefines the event's source and origin
+  // getters and posts to its own window still passes, as its own code can
+  // undo anything this frame does to itself (see "No downloads" above).
+  // Tests mark their hand-made messages instead (TEST_HOST_MESSAGE), read
+  // only in a test run.
+  if (!ev.isTrusted && !(process.env.NODE_ENV === 'test' && (ev as unknown as Record<symbol, unknown>)[TEST_HOST_MESSAGE] === true)) return;
   if (ev.source !== parentWindow) return;
   if (ev.origin !== parentOrigin) return;
 
@@ -1843,10 +1875,10 @@ function handleHostMessage(ev: MessageEvent): void {
         const result = handler(...(msg.args ?? []));
         Promise.resolve(result).then(
           (v) => sendToHost({ type: 'hook-result', id: msg.id, ok: true, result: v }),
-          (e) => sendToHost({ type: 'hook-result', id: msg.id, ok: false, error: (e as Error).message ?? String(e) }),
+          (e) => sendToHost({ type: 'hook-result', id: msg.id, ok: false, error: thrownText(e) }),
         );
       } catch (err) {
-        sendToHost({ type: 'hook-result', id: msg.id, ok: false, error: (err as Error).message });
+        sendToHost({ type: 'hook-result', id: msg.id, ok: false, error: thrownText(err) });
       }
       break;
     }
@@ -1884,6 +1916,10 @@ function handleHostMessage(ev: MessageEvent): void {
 
     case 'host-change':
       applyHostFeatures(msg.features);
+      break;
+
+    case 'device-policy':
+      if (mode === 'slot') applyNoDownloads(msg.noDownloads === true);
       break;
 
     case 'props-update':

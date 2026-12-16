@@ -3,6 +3,7 @@ import type { StateChange } from "@/lib/jmap/core/protocol";
 import type { HeldSendCounts } from "@/lib/held-send";
 import type { IJMAPClient, RawSubmissionOptions } from "@/lib/jmap/client-interface";
 import type { MessagePriority } from "@/lib/message-priority";
+import type { ReplyAnswer } from "@/lib/outgoing/composer-send-options";
 import type { HeldKeywords, SortLevel } from "@/lib/message-list-order";
 import type { SearchFilters } from "@/lib/jmap/search-utils";
 import type { ProvidedSearchResult } from "@/lib/plugin-search-results";
@@ -363,18 +364,22 @@ export interface EmailStore {
    * `ownerAccountId`: the JMAP account a link names for the message (#1351).
    * `select: false`: hand the message back without opening it.
    */
-  fetchEmailContent: (client: IJMAPClient, emailId: string, ownerAccountId?: string, options?: { select?: boolean }) => Promise<Email | null>;
+  /** `rethrow`: a failed request (offline, timeout, server error) throws after `error` is set, instead of answering null; null then means the server has no such message. */
+  fetchEmailContent: (client: IJMAPClient, emailId: string, ownerAccountId?: string, options?: { select?: boolean; rethrow?: boolean }) => Promise<Email | null>;
   fetchQuota: (client: IJMAPClient) => Promise<void>;
   /**
    * `options.outbox`: a send from the composer or quick reply, which offline
    * mode may keep in its outbox while the server can't be reached (#523).
    */
-  sendEmail: (client: IJMAPClient, to: string[], subject: string, body: string, cc?: string[], bcc?: string[], identityId?: string, fromEmail?: string, draftId?: string, fromName?: string, htmlBody?: string, attachments?: Array<{ blobId: string; name: string; type: string; size: number; disposition?: 'attachment' | 'inline'; cid?: string }>, inReplyTo?: string[], references?: string[], delayedUntil?: string, envelopeMailFrom?: string, options?: { requestReadReceipt?: boolean; requestDsn?: boolean; requireTls?: boolean; priority?: MessagePriority; headers?: Record<string, string>; labelHeaders?: Record<string, string>; localAccountId?: string; draftAccountId?: string; outbox?: boolean; keywords?: string[] }) => Promise<SendEmailResult>;
+  sendEmail: (client: IJMAPClient, to: string[], subject: string, body: string, cc?: string[], bcc?: string[], identityId?: string, fromEmail?: string, draftId?: string, fromName?: string, htmlBody?: string, attachments?: Array<{ blobId: string; name: string; type: string; size: number; disposition?: 'attachment' | 'inline'; cid?: string }>, inReplyTo?: string[], references?: string[], delayedUntil?: string, envelopeMailFrom?: string, options?: { requestReadReceipt?: boolean; requestDsn?: boolean; requireTls?: boolean; priority?: MessagePriority; headers?: Record<string, string>; labelHeaders?: Record<string, string>; localAccountId?: string; draftAccountId?: string; outbox?: boolean; keywords?: string[]; answers?: ReplyAnswer }) => Promise<SendEmailResult>;
   sendRawEmail: (client: IJMAPClient, rawMimeBlob: Blob, identityId: string, delayedUntil?: string, envelopeRecipients?: string[], options?: { outbox?: boolean; submission?: RawSubmissionOptions }) => Promise<SendEmailResult>;
   /**
    * `emailKey` (emailKeyFor of the row) picks the right row when the id
    * repeats across accounts. `source`: a message read outside the list
    * (EmailActionSource); the action then needs no listed row.
+   * `forceDelete`: the folder it is deleted from destroys (Trash), and the
+   * user was asked so; the store still destroys only a message that is in
+   * nothing else, and never one the question said would go to the Trash.
    */
   deleteEmail: (client: IJMAPClient, emailId: string, forceDelete?: boolean, emailKey?: string, source?: EmailActionSource) => Promise<boolean>;
   /** As deleteEmail. */
@@ -500,30 +505,38 @@ export interface EmailStore {
   setEmailKeywordsLocal: (emailId: string, keywords: Record<string, boolean>, emailKey?: string, source?: EmailActionSource, previousEmail?: Email) => void;
 
   // Batch operations
-  /** Acts on the selection, or on `target`'s messages when given. */
-  batchMarkAsRead: (client: IJMAPClient, read: boolean, target?: BatchActionTarget) => Promise<boolean>;
+  /** Acts on the selection, or on `target`'s messages when given, or on the ticked messages `keys` names. */
+  batchMarkAsRead: (client: IJMAPClient, read: boolean, target?: BatchActionTarget, keys?: Set<string>) => Promise<boolean>;
   /**
    * Put a tag on, or take it off, every selected message. Their other tags
    * and keywords stay as they are, and so does the selection, so several
    * tags can be applied in a row. Rejects when a write fails. (#1077)
    */
-  /** `target`: these messages (target.emails) instead of the selection. */
-  batchSetTag: (client: IJMAPClient, tagId: string, add: boolean, target?: BatchActionTarget) => Promise<boolean>;
+  /** `target`: these messages (target.emails) instead of the selection; `keys`: those of the selection it names. */
+  batchSetTag: (client: IJMAPClient, tagId: string, add: boolean, target?: BatchActionTarget, keys?: Set<string>) => Promise<boolean>;
   /**
    * Star every selected message, or take the star off every one. Written per account,
    * as toggleStar writes one; the star hooks hear each account's messages. Rejects when
-   * a write fails.
+   * a write fails. `keys`: those of the selection it names.
    */
-  batchSetStarred: (client: IJMAPClient, starred: boolean) => Promise<boolean>;
-  batchDelete:(client: IJMAPClient, permanent?: boolean) => Promise<boolean>;
+  batchSetStarred: (client: IJMAPClient, starred: boolean, keys?: Set<string>) => Promise<boolean>;
+  /**
+   * Deletes the ticked rows, or the messages `keys` names; each is destroyed
+   * or moved to the Trash by where it is (deleteDestroys). `mayDestroy`: the
+   * keys the user's question said would be destroyed; one that went to
+   * Trash while the question was open is never destroyed unasked.
+   */
+  batchDelete:(client: IJMAPClient, keys?: Set<string>, mayDestroy?: ReadonlySet<string>) => Promise<boolean>;
   /**
    * Acts on the selection, or on `target`'s messages when given; with a
    * target, `mailboxId` is the destination's JMAP id in that account.
    */
   /** `receipts` collects what went to another account, for Undo. */
-  batchMoveToMailbox: (client: IJMAPClient, mailboxId: string, target?: BatchActionTarget, receipts?: CrossAccountMoveReceipt[]) => Promise<boolean>;
+  /** Moves the ticked rows, or the messages `keys` names (leaving the ticks of others alone). */
+  batchMoveToMailbox: (client: IJMAPClient, mailboxId: string, target?: BatchActionTarget, receipts?: CrossAccountMoveReceipt[], keys?: Set<string>) => Promise<boolean>;
   /** `target`: these messages (target.emails) of one account instead of the selection. */
-  batchArchive: (client: IJMAPClient, target?: BatchActionTarget) => Promise<boolean>;
+  /** Archives the ticked rows, or the messages `keys` names (leaving the ticks of others alone). */
+  batchArchive: (client: IJMAPClient, target?: BatchActionTarget, keys?: Set<string>) => Promise<boolean>;
 
   // Spam operations
   // For unified-view emails the undo must hit the same account: `accountId` is the

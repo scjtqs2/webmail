@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Autentificarea prin acest furnizor nu este configurată corect. Administratorul trebuie să seteze adresa emitentului (issuer) acestuia.",
       "token_exchange_failed": "Parola și codul au fost acceptate, dar serverul de e-mail a refuzat să pornească o sesiune pentru această aplicație. Cereți administratorului să verifice setările clientului OAuth.",
       "login_refused": "Serverul de e-mail a refuzat această autentificare înainte de a verifica codul. Cereți administratorului să verifice setările clientului OAuth.",
-      "primary_sign_in_required": "Conectează-te mai întâi la contul principal. Acest server poate fi adăugat doar ca cont suplimentar."
+      "primary_sign_in_required": "Conectează-te mai întâi la contul principal. Acest server poate fi adăugat doar ca cont suplimentar.",
+      "server_too_old": "Bulwark are nevoie de Stalwart 1.0.3 sau mai nou. Actualizați Stalwart sau folosiți Bulwark 1.22 până atunci."
     },
     "show_password": "Afișează parola",
     "hide_password": "Ascunde parola",
@@ -533,8 +534,6 @@
       "mark_read": "Marcați ca citit",
       "mark_unread": "Marcați ca necitit",
       "delete": "Șterge",
-      "delete_confirm_title": "Ștergi aceste e-mailuri?",
-      "delete_confirm_message": "Sunteți sigur că doriți să ștergeți {count, plural, one {1 e-mail} few {# e-mailuri} other {# de e-mailuri}}?",
       "clear_selection": "Șterge selecția",
       "more": "Mai multe acțiuni pentru selecție"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Reprogramare",
     "cancel_and_edit": "Anulează și editează",
     "cancel_and_compose_again": "Anulează și redactează din nou",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Ștergi acest e-mail?} few {Ștergi # e-mailuri?} other {Ștergi # de e-mailuri?}}",
-      "delete_message": "{count, plural, one {Va fi mutat în coșul de gunoi.} other {Vor fi mutate în coșul de gunoi.}}",
-      "archive_title": "{count, plural, one {Arhivezi acest e-mail?} few {Arhivezi # e-mailuri?} other {Arhivezi # de e-mailuri?}}",
-      "archive_message": "{count, plural, one {Va fi mutat în arhiva ta.} other {Vor fi mutate în arhiva ta.}}",
-      "delete": "Șterge",
-      "archive": "Arhivează"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {niciun mesaj} one {# mesaj} few {# mesaje} other {# de mesaje}}",
       "search_results": "{count, plural, =0 {Niciun rezultat} one {# rezultat} few {# rezultate} other {# de rezultate}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Copiază adresa linkului",
     "read_receipt": {
       "prompt": "Expeditorul a solicitat o confirmare de citire:",
+      "label": "Confirmare de citire",
       "send": "Trimite confirmare de primire",
       "ignore": "Ignoră",
+      "requested_by": "Solicitată de {address}",
       "sent": "Confirmare de citire trimisă.",
       "send_failed": "Nu s-a putut trimite confirmarea de citire",
       "mdn_subject": "Citiți: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Afișați detalii",
     "hide_details": "Ascunde detaliile",
     "external_content_warning": "Imaginile și conținutul extern au fost blocate",
+    "external_content_label": "Conținut extern",
     "load_external_content": "Încărcați imagini",
     "trust_sender": "Aveți întotdeauna încredere în acest expeditor",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Ascunde panoul pluginului",
     "plugin_panel": "Panoul pluginului",
     "copy": "Copiază",
+    "quick_reply_saved_to_drafts": "Netrimis. Salvat în Ciorne.",
+    "quick_reply_copy_in_drafts": "O copie se află în Ciorne.",
     "contact_added": "Contact adăugat",
     "save_to_files": {
       "title": "Salvează în Fișiere",
@@ -1159,11 +1155,30 @@
     "show": "Afișează"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Mută în Primite",
+    "move_to_inbox": "Mută în Primite"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Ștergi acest e-mail?} few {Ștergi # e-mailuri?} other {Ștergi # de e-mailuri?}}",
+    "delete_message": "{count, plural, one {Va fi mutat în coșul de gunoi.} other {Vor fi mutate în coșul de gunoi.}}",
+    "delete_conversation_title": "Ștergi această conversație?",
+    "delete_conversation_message": "Mesajele ei vor fi mutate în coșul de gunoi.",
+    "includes_sent": "{count, plural, one {Include un mesaj trimis de tine.} few {Include # mesaje trimise de tine.} other {Include # de mesaje trimise de tine.}}",
+    "archive_title": "{count, plural, one {Arhivezi acest e-mail?} few {Arhivezi # e-mailuri?} other {Arhivezi # de e-mailuri?}}",
+    "archive_message": "{count, plural, one {Va fi mutat în arhiva ta.} other {Vor fi mutate în arhiva ta.}}",
+    "archive_conversation_title": "Arhivezi această conversație?",
+    "archive_conversation_message": "Mesajele ei vor fi mutate în arhiva ta.",
+    "delete": "Șterge",
+    "archive": "Arhivează",
+    "delete_confirm_title": "Ștergi aceste e-mailuri?",
+    "delete_confirm_message": "Sunteți sigur că doriți să ștergeți {count, plural, one {1 e-mail} few {# e-mailuri} other {# de e-mailuri}}?",
     "delete_forever_title": "Ștergi definitiv acest mesaj?",
     "delete_forever_batch_title": "{count, plural, one {Ștergi definitiv acest mesaj?} other {Ștergi definitiv aceste # mesaje?}}",
     "delete_forever_message": "Nu îl mai poți recupera.",
-    "delete_forever_batch_message": "{count, plural, one {Nu îl mai poți recupera.} other {Nu le mai poți recupera.}}"
+    "delete_forever_batch_message": "{count, plural, one {Nu îl mai poți recupera.} other {Nu le mai poți recupera.}}",
+    "delete_conversation_forever_title": "Ștergi definitiv această conversație?",
+    "delete_conversation_forever_message": "{count, plural, one {Nu îi mai poți recupera mesajul.} few {Nu îi mai poți recupera cele # mesaje.} other {Nu îi mai poți recupera cele # de mesaje.}}",
+    "delete_mixed_message": "{forever, plural, one {# mesaj va fi șters definitiv} few {# mesaje vor fi șterse definitiv} other {# de mesaje vor fi șterse definitiv}}, {trash, plural, one {# va fi mutat în coșul de gunoi} other {# vor fi mutate în coșul de gunoi}}.",
+    "leave_line": "{count, plural, one {Iese din {folder} și rămâne în celălalt dosar.} few {# mesaje ies din {folder} și rămân în celelalte dosare.} other {# de mesaje ies din {folder} și rămân în celelalte dosare.}}"
   },
   "external_mail": {
     "sender_label": "Extern",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "Adresele de e-mail ale destinatarilor",
     "cc_placeholder": "Destinatari în Cc",
     "bcc_placeholder": "Destinatari Bcc",
+    "domain_typo_hint": "Ați vrut să scrieți {address}?",
     "subject_placeholder": "Subiect",
     "cc_label": "Cc:",
     "bcc_label": "Bcc:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Sursă copiată în clipboard",
     "error_sending": "Nu s-a putut trimite e-mailul",
     "error_deleting": "Nu s-a putut șterge e-mailul",
+    "some_not_deleted": "{count, plural, one {# mesaj nu a putut fi șters} few {# mesaje nu au putut fi șterse} other {# de mesaje nu au putut fi șterse}}",
+    "deleted_mixed": "{forever, plural, one {# mesaj șters definitiv} few {# mesaje șterse definitiv} other {# de mesaje șterse definitiv}}, {trash, plural, one {# mutat în coșul de gunoi} other {# mutate în coșul de gunoi}}",
+    "server_said": "Serverul a răspuns: {reason}",
+    "delete_refused": "Serverul a refuzat ștergerea fără să dea un motiv.",
+    "delete_trash_missing": "Unul dintre conturi nu are dosar Coș de gunoi.",
+    "spam_own_copies": "{count, plural, one {Nu a fost raportat ca spam: tu ai trimis acest mesaj.} few {Nu au fost raportate ca spam: tu ai trimis aceste mesaje.} other {Nu au fost raportate ca spam: tu ai trimis aceste mesaje.}}",
+    "row_only_drafts": "{count, plural, one {Nemodificat: este o ciornă. Deschide Ciorne ca s-o modifici.} few {Nemodificate: sunt ciorne. Deschide Ciorne ca să le modifici.} other {Nemodificate: sunt ciorne. Deschide Ciorne ca să le modifici.}}",
+    "archive_own_copies": "{count, plural, one {Nu a fost arhivat: tu ai trimis acest mesaj, rămâne în Trimise.} few {Nu au fost arhivate: tu ai trimis aceste mesaje, rămân în Trimise.} other {Nu au fost arhivate: tu ai trimis aceste mesaje, rămân în Trimise.}}",
+    "left_folder": "{count, plural, one {Scos din {folder}. Rămâne în celălalt dosar.} few {# scoase din {folder}. Rămân în celelalte dosare.} other {# scoase din {folder}. Rămân în celelalte dosare.}}",
     "error_loading": "Nu s-au putut încărca e-mailurile",
     "new_email": "E-mail nou",
     "new_email_from": "De pe {sender}",
@@ -2508,6 +2533,10 @@
         "label": "Propune destinatari din căsuțele partajate",
         "description": "Când trimiți de pe adresa unei căsuțe partajate, sunt propuse și persoanele cărora le-a scris acea căsuță. La conectare se citesc mesajele recente din dosarul Trimise al fiecărei căsuțe partajate."
       },
+      "collect_recipient_addresses": {
+        "label": "Colectează adresele cărora le scrieți",
+        "description": "Persoanele cărora le trimiteți e-mail și care nu se află în niciuna dintre agendele dvs. sunt păstrate în agenda „Collected Addresses” de pe server și sugerate când scrieți. Dezactivat, nu se mai colectează nimic nou; ce există deja puteți șterge din Contacte."
+      },
       "hide_inline_image_attachments": {
         "label": "Ascundeți imaginile încorporate din atașamente",
         "description": "Imaginile încorporate în corpul mesajului nu sunt listate ca atașamente separate"
@@ -2809,7 +2838,6 @@
         "enabled": "Criptarea datelor stocate este activată",
         "disabled_success": "Criptarea datelor stocate este dezactivată",
         "error": "Nu s-au putut actualiza setările de criptare",
-        "algorithm_label": "Algoritm de criptare",
         "encrypt_on_append": "Criptați e-mailurile noi la încărcare",
         "allow_spam_training": "Permiteți antrenarea filtrului de spam înainte de criptarea e-mailurilor",
         "enable_encryption": "Activați criptarea",
@@ -4232,6 +4260,7 @@
     "delete": "Șterge",
     "delete_conversation": "Șterge conversația",
     "delete_conversation_forever": "Șterge conversația definitiv",
+    "move_conversation": "Mută conversația în…",
     "mark_as_spam": "Raportează spamul",
     "not_spam": "Nu este spam",
     "tag": "Etichetă",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "de exemplu, Echipa, Familia",
       "name_required": "Numele grupului este obligatoriu",
       "save_failed": "Nu s-a putut salva grupul",
+      "created": "Grup creat",
+      "updated": "Grup actualizat",
       "members_label": "Membri",
       "search_members": "Căutați contacte pentru a le adăuga...",
       "no_members": "Nu există membri în acest grup",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "Răspunde în numele {name}",
     "no_write": "Vedeți invitațiile lui {name}, dar nu puteți răspunde în numele său. Cereți acces de editare.",
-    "also_invited": "Sunteți și dvs. invitat, iar acest server nu poate deosebi răspunsul dvs. de cel al lui {name}. {name} trebuie să răspundă la aceasta.",
     "answered_by": "Răspuns de {who}",
     "organizer_owner": "{name} (trimis de tine)",
     "organizer_me": "Tu"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Versiunea {version} este disponibilă. Bulwark este instalat pentru toată lumea pe acest computer, așa că actualizările le instalează un administrator.",
     "status_older": "Aveți o versiune beta. Versiunea stabilă {version} este mai veche, așa că Bulwark rămâne pe această versiune până când cea stabilă o ajunge din urmă.",
     "status_error": "Nu s-au putut căuta actualizări. Bulwark încearcă din nou mai târziu.",
+    "status_refused": "O actualizare nu a fost instalată, deoarece semnătura ei nu a putut fi verificată. Această versiune continuă să funcționeze, iar Bulwark încearcă din nou la următoarea căutare. Dacă se tot întâmplă, instalați cea mai recentă versiune de pe pagina de versiuni.",
     "status_off": "Organizația dvs. a dezactivat actualizările din aplicație.",
     "check": "Caută acum",
     "restart": "Repornește pentru actualizare",
     "download": "Descarcă",
+    "open_releases": "Deschide pagina de versiuni",
     "install_older": "Instalează versiunea mai veche…",
     "channel_label": "Canal de actualizare",
     "channel_description": "Versiunile beta apar mai devreme și pot avea mai multe probleme.",

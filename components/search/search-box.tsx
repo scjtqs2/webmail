@@ -27,6 +27,12 @@ interface SearchBoxProps {
   placeholder?: string;
   /** A control at the end of the field, after the clear button (the filter toggle). */
   trailing?: React.ReactNode;
+  /**
+   * Escape closes the innermost open thing first: the suggestions, then
+   * what this returns true for having closed (the filter panel), and only
+   * then leaves the search.
+   */
+  onEscape?: () => boolean;
 }
 
 /**
@@ -36,7 +42,7 @@ interface SearchBoxProps {
  * reuses the composer's contact autocomplete lookup so directory principals,
  * address-book contacts and recent recipients all surface here too.
  */
-export function SearchBox({ value, onChange, onSubmit, onClear, onSelectContact, disabled = false, title, autoFocus, placeholder, trailing }: SearchBoxProps) {
+export function SearchBox({ value, onChange, onSubmit, onClear, onSelectContact, disabled = false, title, autoFocus, placeholder, trailing, onEscape }: SearchBoxProps) {
   const t = useTranslations("sidebar");
   const listId = `search-suggestions-${useId().replace(/:/g, "")}`;
 
@@ -99,6 +105,18 @@ export function SearchBox({ value, onChange, onSubmit, onClear, onSelectContact,
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!showDropdown) {
+      // Escape leaves the search, as the clear button does. The field's own
+      // Escape emptied only the text and left the results on screen.
+      if (e.key === "Escape" && onEscape?.()) {
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "Escape" && (draft || value)) {
+        e.preventDefault();
+        setDraft("");
+        if (value) onClear();
+        return;
+      }
       if (e.key === "ArrowDown" && suggestions.length > 0 && !disabled) {
         e.preventDefault();
         setOpen(true);
@@ -159,6 +177,10 @@ export function SearchBox({ value, onChange, onSubmit, onClear, onSelectContact,
             // Anything that reads the query from outside (the filter panel's
             // search) sees what was typed once focus moves to it.
             commitDraft();
+            // A search still in force shows its text: an emptied box the
+            // page kept the search for (only Enter, Escape or ✕ leave it)
+            // gets the text back, instead of a placeholder over its results.
+            if (!draft.trim() && value) setDraft(value);
             close();
           }}
           onKeyDown={handleKeyDown}

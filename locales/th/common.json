@@ -326,7 +326,8 @@
       "oauth_issuer_mismatch": "การลงชื่อเข้าใช้ผ่านผู้ให้บริการนี้ยังตั้งค่าไม่ถูกต้อง ผู้ดูแลระบบต้องตั้งค่าที่อยู่ผู้ออก (issuer) ของผู้ให้บริการนี้",
       "token_exchange_failed": "รหัสผ่านและรหัสยืนยันถูกต้อง แต่เซิร์ฟเวอร์ปฏิเสธการเริ่มเซสชันสำหรับแอปนี้ กรุณาแจ้งผู้ดูแลระบบให้ตรวจสอบการตั้งค่า OAuth client",
       "login_refused": "เซิร์ฟเวอร์อีเมลปฏิเสธการลงชื่อเข้าใช้นี้ก่อนตรวจสอบรหัสของคุณ โปรดขอให้ผู้ดูแลระบบตรวจสอบการตั้งค่าไคลเอนต์ OAuth",
-      "primary_sign_in_required": "ลงชื่อเข้าใช้บัญชีหลักของคุณก่อน เซิร์ฟเวอร์นี้เพิ่มได้เฉพาะเป็นบัญชีเพิ่มเติมเท่านั้น"
+      "primary_sign_in_required": "ลงชื่อเข้าใช้บัญชีหลักของคุณก่อน เซิร์ฟเวอร์นี้เพิ่มได้เฉพาะเป็นบัญชีเพิ่มเติมเท่านั้น",
+      "server_too_old": "Bulwark ต้องใช้ Stalwart 1.0.3 ขึ้นไป อัปเดต Stalwart หรือใช้ Bulwark 1.22 ไปจนกว่าจะอัปเดต"
     },
     "show_password": "แสดงรหัสผ่าน",
     "hide_password": "ซ่อนรหัสผ่าน",
@@ -859,6 +860,15 @@
     "source_copied": "คัดลอกข้อความต้นฉบับลงคลิปบอร์ดแล้ว",
     "error_sending": "ส่งอีเมลไม่สำเร็จ",
     "error_deleting": "ลบอีเมลไม่สำเร็จ",
+    "some_not_deleted": "{count, plural, other {ลบอีเมล # ฉบับไม่ได้}}",
+    "deleted_mixed": "{forever, plural, other {ลบถาวร # ฉบับ}} {trash, plural, other {ย้ายไปที่ถังขยะ # ฉบับ}}",
+    "server_said": "เซิร์ฟเวอร์ตอบว่า: {reason}",
+    "delete_refused": "เซิร์ฟเวอร์ปฏิเสธการลบโดยไม่บอกเหตุผล",
+    "delete_trash_missing": "มีบัญชีหนึ่งที่ไม่มีโฟลเดอร์ถังขยะ",
+    "spam_own_copies": "{count, plural, other {ไม่ได้รายงานเป็นสแปม: คุณเป็นผู้ส่งอีเมลเหล่านี้เอง}}",
+    "row_only_drafts": "{count, plural, other {ไม่ได้เปลี่ยนแปลง: นี่คือฉบับร่าง เปิดโฟลเดอร์ฉบับร่างเพื่อแก้ไข}}",
+    "archive_own_copies": "{count, plural, other {ไม่ได้เก็บถาวร: คุณเป็นผู้ส่งอีเมลเหล่านี้เอง จึงยังอยู่ในโฟลเดอร์ส่งแล้ว}}",
+    "left_folder": "{count, plural, other {นำ # ฉบับออกจาก {folder} แล้ว ยังอยู่ในโฟลเดอร์อื่นของตัวเอง}}",
     "error_loading": "โหลดอีเมลไม่สำเร็จ",
     "new_email": "มีอีเมลใหม่",
     "new_email_from": "จาก {sender}",
@@ -1039,8 +1049,6 @@
       "mark_read": "ทำเครื่องหมายว่าอ่านแล้ว",
       "mark_unread": "ทำเครื่องหมายว่ายังไม่อ่าน",
       "delete": "ลบ",
-      "delete_confirm_title": "ลบอีเมลเหล่านี้หรือไม่",
-      "delete_confirm_message": "คุณแน่ใจหรือไม่ว่าต้องการลบอีเมล {count, plural, other {# ฉบับ}} ที่เลือกไว้?",
       "clear_selection": "ล้างการเลือก",
       "more": "การดำเนินการเพิ่มเติมสำหรับรายการที่เลือก"
     },
@@ -1079,14 +1087,6 @@
     "reschedule_send": "เปลี่ยนเวลาส่งใหม่",
     "cancel_and_edit": "ยกเลิกและแก้ไข",
     "cancel_and_compose_again": "ยกเลิกและเขียนใหม่",
-    "confirm_remove": {
-      "delete_title": "{count, plural, other {ลบอีเมล # ฉบับหรือไม่}}",
-      "delete_message": "{count, plural, other {อีเมลจะถูกย้ายไปที่ถังขยะ}}",
-      "archive_title": "{count, plural, other {เก็บอีเมล # ฉบับถาวรหรือไม่}}",
-      "archive_message": "{count, plural, other {อีเมลจะถูกย้ายไปที่ที่เก็บถาวร}}",
-      "delete": "ลบ",
-      "archive": "เก็บถาวร"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {ไม่มีข้อความ} other {# ข้อความ}}",
       "search_results": "{count, plural, =0 {ไม่พบผลลัพธ์} other {# ผลลัพธ์}}"
@@ -1172,6 +1172,7 @@
     "delete": "ลบ",
     "delete_conversation": "ลบการสนทนา",
     "delete_conversation_forever": "ลบการสนทนาถาวร",
+    "move_conversation": "ย้ายการสนทนาไปที่…",
     "mark_as_spam": "รายงานเป็นจดหมายขยะ",
     "not_spam": "ไม่ใช่จดหมายขยะ",
     "tag": "ป้ายกำกับ",
@@ -1672,6 +1673,7 @@
     "to_placeholder": "ที่อยู่อีเมลผู้รับ",
     "cc_placeholder": "ที่อยู่อีเมลสำเนา (Cc)",
     "bcc_placeholder": "ที่อยู่อีเมลสำเนาลับ (Bcc)",
+    "domain_typo_hint": "คุณหมายถึง {address} ใช่ไหม",
     "subject_placeholder": "หัวข้อเรื่อง",
     "cc_label": "สำเนา (Cc):",
     "bcc_label": "สำเนาลับ (Bcc):",
@@ -1976,8 +1978,10 @@
     "copy_link_address": "คัดลอกที่อยู่ลิงก์",
     "read_receipt": {
       "prompt": "ผู้ส่งขอรับใบตอบรับการอ่านเมื่อคุณเปิดข้อความนี้",
+      "label": "ใบตอบรับการอ่าน",
       "send": "ส่งใบตอบรับ",
       "ignore": "ละเว้น",
+      "requested_by": "ขอโดย {address}",
       "sent": "ส่งใบตอบรับการอ่านแล้ว",
       "send_failed": "ไม่สามารถส่งใบตอบรับการอ่านได้",
       "mdn_subject": "อ่านแล้ว: {subject}",
@@ -2051,6 +2055,7 @@
     "show_details": "แสดงรายละเอียด",
     "hide_details": "ซ่อนรายละเอียด",
     "external_content_warning": "รูปภาพและเนื้อหาภายนอกถูกบล็อกเพื่อปกป้องความเป็นส่วนตัวของคุณ",
+    "external_content_label": "เนื้อหาภายนอก",
     "load_external_content": "แสดงรูปภาพ",
     "trust_sender": "เชื่อถือผู้ส่งรายนี้เสมอ",
     "sender_check": {
@@ -2406,6 +2411,8 @@
     },
     "mv_position": "{index} จาก {total}",
     "copy": "คัดลอก",
+    "quick_reply_saved_to_drafts": "ยังไม่ได้ส่ง บันทึกไว้ในฉบับร่างแล้ว",
+    "quick_reply_copy_in_drafts": "มีสำเนาอยู่ในฉบับร่าง",
     "contact_added": "เพิ่มผู้ติดต่อแล้ว",
     "save_to_files": {
       "title": "บันทึกลงไฟล์",
@@ -2485,11 +2492,30 @@
     "show": "แสดง"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "ย้ายไปที่กล่องข้อความ",
+    "move_to_inbox": "ย้ายไปที่กล่องข้อความ"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, other {ลบอีเมล # ฉบับหรือไม่}}",
+    "delete_message": "{count, plural, other {อีเมลจะถูกย้ายไปที่ถังขยะ}}",
+    "delete_conversation_title": "ลบการสนทนานี้ไหม",
+    "delete_conversation_message": "อีเมลในการสนทนาจะถูกย้ายไปที่ถังขยะ",
+    "includes_sent": "{count, plural, other {รวมถึงอีเมลที่คุณส่ง # ฉบับ}}",
+    "archive_title": "{count, plural, other {เก็บอีเมล # ฉบับถาวรหรือไม่}}",
+    "archive_message": "{count, plural, other {อีเมลจะถูกย้ายไปที่ที่เก็บถาวร}}",
+    "archive_conversation_title": "เก็บถาวรการสนทนานี้ไหม",
+    "archive_conversation_message": "อีเมลในการสนทนาจะถูกย้ายไปที่ที่เก็บถาวร",
+    "delete": "ลบ",
+    "archive": "เก็บถาวร",
+    "delete_confirm_title": "ลบอีเมลเหล่านี้หรือไม่",
+    "delete_confirm_message": "คุณแน่ใจหรือไม่ว่าต้องการลบอีเมล {count, plural, other {# ฉบับ}} ที่เลือกไว้?",
     "delete_forever_title": "ลบข้อความนี้อย่างถาวรหรือไม่",
     "delete_forever_batch_title": "{count, plural, one {ลบข้อความนี้อย่างถาวรหรือไม่} other {ลบข้อความ # ฉบับนี้อย่างถาวรหรือไม่}}",
     "delete_forever_message": "คุณจะกู้คืนไม่ได้",
-    "delete_forever_batch_message": "{count, plural, one {คุณจะกู้คืนไม่ได้} other {คุณจะกู้คืนไม่ได้}}"
+    "delete_forever_batch_message": "{count, plural, one {คุณจะกู้คืนไม่ได้} other {คุณจะกู้คืนไม่ได้}}",
+    "delete_conversation_forever_title": "ลบการสนทนานี้ถาวรไหม",
+    "delete_conversation_forever_message": "{count, plural, other {คุณจะกู้คืนอีเมล # ฉบับในการสนทนานี้ไม่ได้}}",
+    "delete_mixed_message": "{forever, plural, other {อีเมล # ฉบับจะถูกลบถาวร}} {trash, plural, other {และ # ฉบับจะถูกย้ายไปที่ถังขยะ}}",
+    "leave_line": "{count, plural, other {อีเมล # ฉบับจะออกจาก {folder} และยังอยู่ในโฟลเดอร์อื่นของตัวเอง}}"
   },
   "external_mail": {
     "sender_label": "ภายนอก",
@@ -3238,7 +3264,6 @@
   "calendar_delegate": {
     "answer_for": "ตอบแทน {name}",
     "no_write": "คุณเห็นคำเชิญของ {name} แต่ตอบแทนไม่ได้ โปรดขอสิทธิ์แก้ไข",
-    "also_invited": "คุณได้รับเชิญด้วย และเซิร์ฟเวอร์นี้แยกคำตอบของคุณกับของ {name} ไม่ได้ {name} ต้องตอบเอง",
     "answered_by": "ตอบโดย {who}",
     "organizer_owner": "{name} (คุณส่งแทน)",
     "organizer_me": "คุณ"
@@ -4386,6 +4411,8 @@
       "name_placeholder": "เช่น ทีมงาน, ครอบครัว",
       "name_required": "จำเป็นต้องระบุชื่อกลุ่ม",
       "save_failed": "บันทึกกลุ่มไม่สำเร็จ",
+      "created": "สร้างกลุ่มแล้ว",
+      "updated": "อัปเดตกลุ่มแล้ว",
       "members_label": "สมาชิก",
       "search_members": "ค้นหาผู้ติดต่อเพื่อเพิ่มในกลุ่ม...",
       "no_members": "ยังไม่มีสมาชิกในกลุ่มนี้",
@@ -5978,6 +6005,10 @@
         "label": "แนะนำผู้รับจากกล่องจดหมายที่แชร์",
         "description": "เมื่อคุณส่งจากที่อยู่ของกล่องจดหมายที่แชร์ จะแนะนำบุคคลที่กล่องจดหมายนั้นเคยส่งถึงด้วย เมื่อลงชื่อเข้าใช้ ระบบจะอ่านข้อความล่าสุดในโฟลเดอร์ส่งแล้วของกล่องจดหมายที่แชร์แต่ละกล่อง"
       },
+      "collect_recipient_addresses": {
+        "label": "เก็บที่อยู่ที่คุณเขียนถึง",
+        "description": "ผู้ที่คุณส่งอีเมลถึงและไม่อยู่ในสมุดที่อยู่ใดของคุณจะถูกเก็บไว้ในสมุดที่อยู่ \"Collected Addresses\" บนเซิร์ฟเวอร์ และแนะนำเมื่อคุณเขียนอีเมล หากปิดไว้จะไม่เก็บที่อยู่ใหม่ ส่วนที่มีอยู่แล้วลบได้ในรายชื่อติดต่อ"
+      },
       "hide_inline_image_attachments": {
         "label": "ซ่อนรูปภาพในเนื้อหาจากรายการไฟล์แนบ",
         "description": "รูปภาพที่ฝังอยู่ในเนื้อหาข้อความจะไม่แสดงเป็นไฟล์แนบแยกต่างหาก"
@@ -6424,7 +6455,6 @@
         "enabled": "เปิดใช้งานการเข้ารหัสขณะจัดเก็บแล้ว",
         "disabled_success": "ปิดใช้งานการเข้ารหัสขณะจัดเก็บแล้ว",
         "error": "อัปเดตการตั้งค่าการเข้ารหัสไม่สำเร็จ",
-        "algorithm_label": "อัลกอริทึมการเข้ารหัส",
         "encrypt_on_append": "เข้ารหัสอีเมลใหม่เมื่ออัปโหลด",
         "allow_spam_training": "อนุญาตให้ฝึกอบรมระบบสแปมก่อนเข้ารหัสอีเมล",
         "enable_encryption": "เปิดใช้งานการเข้ารหัส",
@@ -8306,10 +8336,12 @@
     "status_available_per_machine": "มีเวอร์ชัน {version} ให้ใช้งาน Bulwark ติดตั้งไว้สำหรับทุกคนบนคอมพิวเตอร์เครื่องนี้ ผู้ดูแลระบบจึงเป็นผู้ติดตั้งการอัปเดต",
     "status_older": "คุณใช้เวอร์ชันเบต้าอยู่ เวอร์ชันเสถียร {version} เก่ากว่า Bulwark จึงอยู่ที่เวอร์ชันนี้จนกว่าเวอร์ชันเสถียรจะตามทัน",
     "status_error": "ตรวจหาการอัปเดตไม่สำเร็จ Bulwark จะลองอีกครั้งในภายหลัง",
+    "status_refused": "ไม่ได้ติดตั้งการอัปเดต เพราะยืนยันลายเซ็นของการอัปเดตไม่ได้ เวอร์ชันนี้ยังทำงานต่อไป และ Bulwark จะลองอีกครั้งในการตรวจหาครั้งถัดไป หากเกิดขึ้นซ้ำ ให้ติดตั้งเวอร์ชันล่าสุดจากหน้ารุ่นที่เผยแพร่",
     "status_off": "องค์กรของคุณปิดการอัปเดตในแอปแล้ว",
     "check": "ตรวจหาเลย",
     "restart": "รีสตาร์ตเพื่ออัปเดต",
     "download": "ดาวน์โหลด",
+    "open_releases": "เปิดหน้ารุ่นที่เผยแพร่",
     "install_older": "ติดตั้งเวอร์ชันเก่ากว่า…",
     "channel_label": "ช่องทางการอัปเดต",
     "channel_description": "เวอร์ชันเบต้ามาเร็วกว่าและอาจมีปัญหามากกว่า",

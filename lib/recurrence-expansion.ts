@@ -6,8 +6,8 @@
  * implicit byX property addition, and bySetPosition support.
  *
  * Used for servers that do not accept the synthetic ids produced by
- * CalendarEvent/query?expandRecurrences=true in CalendarEvent/set (Stalwart
- * before 0.16.20, see lib/recurrence-instances.ts): raw events (with real,
+ * CalendarEvent/query?expandRecurrences=true in CalendarEvent/set (see
+ * lib/recurrence-instances.ts): raw events (with real,
  * mutable ids) are fetched and recurring series are expanded into individual
  * occurrences in the browser. Occurrences a server already expanded (no
  * recurrence rule of their own) pass through unchanged.
@@ -220,9 +220,9 @@ function instantNear(value: string | null | undefined, wallMs: number): Date | n
  * An event's utcStart and utcEnd, where they can be its own: each within a
  * time zone's offset of the wall-clock start and end, the end not before the
  * start. `end` is null when only the start passes. For a series' master
- * 0.16.23 has answered both with "32548-12-04T15:30:07Z" once every
+ * Stalwart has answered both with "32548-12-04T15:30:07Z" once every
  * occurrence was overridden or excluded, and with the next plain
- * occurrence's times once the first one was.
+ * occurrence's times once the first one was (seen on 0.16.23).
  */
 function plausibleInstants(
   event: Pick<CalendarEvent, 'start' | 'duration' | 'utcStart' | 'utcEnd'>,

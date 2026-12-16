@@ -1,7 +1,7 @@
 /**
  * Files (the JMAP FileNode draft) in the Bulwark layer: listings across
- * shared accounts, folders and copies, the draft's create form for older
- * servers, and the name rules and depth limit the server sets.
+ * shared accounts, folders and copies, and the name rules and depth limit
+ * the server sets.
  */
 import { invoke, sendBatch, call } from "./core/batch";
 import type { FileNode, FileNodeRights } from "./types";
@@ -10,13 +10,14 @@ import { batched } from "./core/request-limits";
 import { fileNodeKind, fromDraftFileNode, toDraftFileNodeCreate } from "./filenode-kind";
 import { fileNodeDepth } from "./filenode-depth";
 import { jmapError } from "./core/errors";
+import { deniesAccountAccess } from "./partial-accounts";
 import type { ClientHost } from "./client-host";
 import { scopedId, splitScopedId } from "./scoped-ids";
 import { FILENODE_CAPABILITY, PRINCIPALS_OWNER_CAPABILITY, usingCapabilities } from "./core/protocol";
 import { acceptedFileName, fileNameRulesFrom, type FileNameRules } from "@/lib/file-name-rules";
 import { folderDepthError, partialCopyError } from "@/lib/file-errors";
-import { mediaTypeEssence, OCTET_STREAM } from "@/lib/media-type";
-import { FILE_NODE_MAX_IDS, FILE_NODE_QUERY_PAGE, fromWireFileNode, isDiscoverableOnly, numberedFileName, toLegacyRights, withDecodedName } from "./filenode-wire";
+import { mediaTypeEssence } from "@/lib/media-type";
+import { FILE_NODE_MAX_IDS, FILE_NODE_QUERY_PAGE, fromWireFileNode, isDiscoverableOnly, withDecodedName } from "./filenode-wire";
 
 export class FileSteps {
   constructor(private readonly c: ClientHost) {}
@@ -30,10 +31,8 @@ export class FileSteps {
     return this.c.api.hasCapability(PRINCIPALS_OWNER_CAPABILITY) ? usingCapabilities(PRINCIPALS_OWNER_CAPABILITY) : usingCapabilities();
   }
   private static FILE_NODE_PROPERTIES = [
-    "id", "parentId", "name", "type", "blobId", "size", "created", "modified",
-    // Tells 1.0's symlinks from folders (see fileNodeKind).
-    "nodeType",
-    // `nodeType` and `type` as Stalwart 1.0.0 names them (see fromDraftFileNode).
+    "id", "parentId", "name", "blobId", "size", "created", "modified",
+    // The kind and the media type (see fromDraftFileNode).
     "@type", "mediaType",
     // Stalwart omits shareWith/myRights from FileNode/get unless requested
     // explicitly, so the share dialog and indicators can't see existing
@@ -68,8 +67,8 @@ export class FileSteps {
     return ((result.list || []) as FileNode[]).map(fromWireFileNode);
   }
   async listFileNodes(parentId: string | null): Promise<FileNode[]> {
-    // FileNode/query omits folder nodes on older Stalwart (see listAllFileNodes),
-    // so we enumerate the whole account and filter children client-side.
+    // The whole account is listed (see listAllFileNodes) and the children
+    // filtered client-side.
     const all = await this.listAllFileNodes();
     return all.filter(n => (n.parentId ?? null) === parentId);
   }
@@ -77,11 +76,8 @@ export class FileSteps {
    * Fetch every FileNode in the account, files AND folders, to build the folder
    * hierarchy client-side from parentId links.
    *
-   * IMPORTANT: this starts from `FileNode/get` with `ids: null` (return-all),
-   * NOT `FileNode/query`. Before Stalwart 0.16.6, FileNode/query only returns
-   * leaf files - it omits container (folder) nodes entirely - so a query-based
-   * listing made every folder invisible (the whole account looked like a
-   * single root file).
+   * It starts from `FileNode/get` with `ids: null` (return-all), which
+   * answers a small account in one call.
    */
   async listAllFileNodes(): Promise<FileNode[]> {
     const nodes = await this.#fetchAllFileNodes(this.c.api.getFilesAccountId());
@@ -90,12 +86,11 @@ export class FileSteps {
   /**
    * Every raw FileNode of one account, past the server's /get ceiling.
    *
-   * `FileNode/get { ids: null }` stops at maxObjectsInGet (500 by default) and
-   * Stalwart gives no sign that the list was cut, so larger accounts silently
-   * lost files (#1069). A full first page therefore counts as truncated: the
-   * remaining ids come from paging FileNode/query and are fetched in /get-sized
-   * batches. Stalwart before 0.16.6 leaves folders out of FileNode/query, so
-   * parents that are still unknown afterwards are fetched by id.
+   * Stalwart refuses `FileNode/get { ids: null }` past maxObjectsInGet
+   * (`requestTooLarge`, #1385), and a full first page counts as cut short
+   * too (#1069): the remaining ids come from paging FileNode/query and are
+   * fetched in /get-sized batches. Parents that are still unknown afterwards
+   * (folders above a node shared on its own) are fetched by id.
    */
   async #fetchAllFileNodes(accountId: string): Promise<FileNode[]> {
     const using = this.fileUsing();
@@ -106,12 +101,14 @@ export class FileSteps {
     );
 
     const getResult = response.methodResponses?.find(r => r[0] === "FileNode/get" || (r[0] === "error" && r[2] === "fng0"));
-    // Stalwart 1.0 refuses the return-all /get instead of cutting it short
-    // (#1385); then every node comes from the query below.
+    // Too many for the return-all /get: every node comes from the query below.
     const tooMany = getResult?.[0] === "error" && getResult[1]?.type === "requestTooLarge";
     if (!getResult || (getResult[0] === "error" && !tooMany)) {
-      console.error('[Files] FileNode/get error:', getResult?.[1]);
-      throw new Error((getResult?.[0] === "error" && getResult[1].description) || "FileNode list failed");
+      const refusal = getResult?.[0] === "error" ? getResult[1] : null;
+      const error = jmapError(refusal?.description || "FileNode list failed", refusal);
+      // A shared account that holds no files for the user is the caller's to read as empty.
+      if (!deniesAccountAccess(error)) console.error('[Files] FileNode/get error:', getResult?.[1]);
+      throw error;
     }
     const firstPage = getResult[0] === "error" ? [] : ((getResult[1].list || []) as FileNode[]).map(fromDraftFileNode);
     const maxObjects = this.c.api.getMaxObjectsInGet();
@@ -183,15 +180,24 @@ export class FileSteps {
    * node are marked `discoverableOnly`. Mirrors getAllCalendars().
    */
   async listAllFileNodesAcrossAccounts(): Promise<FileNode[]> {
+    return (await this.listAllFileNodesWithCoverage()).nodes;
+  }
+  /**
+   * listAllFileNodesAcrossAccounts, with the accounts that answered: one that
+   * answered with nothing holds nothing, one that failed says nothing.
+   */
+  async listAllFileNodesWithCoverage(): Promise<{ nodes: FileNode[]; answeredAccountIds: string[] }> {
     const primaryId = this.c.api.getFilesAccountId();
     const accountIds = this.getFilesCapableAccountIds();
     const all: FileNode[] = [];
+    const answered: string[] = [];
 
     for (const accountId of accountIds) {
       const isPrimary = accountId === primaryId;
       const account = this.c.accounts[accountId];
       try {
         const nodes = await this.#fetchAllFileNodes(accountId);
+        answered.push(accountId);
         for (const node of nodes) {
           const wire = fromWireFileNode(node);
           all.push({
@@ -207,11 +213,16 @@ export class FileSteps {
           });
         }
       } catch (error) {
+        // A shared account whose shares hold no files: nothing there.
+        if (!isPrimary && deniesAccountAccess(error)) {
+          answered.push(accountId);
+          continue;
+        }
         console.error(`[Files] Failed to fetch FileNodes for account ${accountId}:`, error);
       }
     }
 
-    return all;
+    return { nodes: all, answeredAccountIds: answered };
   }
   /**
    * Add, update, or remove a principal's rights on a FileNode (file or folder).
@@ -228,9 +239,7 @@ export class FileSteps {
     const node = targetAccountId
       ? { accountId: targetAccountId, id: fileNodeId }
       : this.#resolveFileNodeId(fileNodeId);
-    const accountId = node.accountId;
-    const wireRights = rights && this.isLegacyFileNodeServer(accountId) ? toLegacyRights(rights) : rights;
-    await this.c.setShareWith("FileNode/set", accountId, node.id as string, principalId, wireRights, this.fileUsing(), "Failed to update file share");
+    await this.c.setShareWith("FileNode/set", node.accountId, node.id as string, principalId, rights, this.fileUsing(), "Failed to update file share");
   }
   /**
    * The account and bare id behind a FileNode id. Nodes of shared drives are
@@ -260,42 +269,17 @@ export class FileSteps {
     const own = this.c.api.getFilesAccountId();
     return this.#fileNodeCapability(accountId || own) ?? this.#fileNodeCapability(own);
   }
-  /**
-   * Stalwart before 0.16.6 implements an older File Storage draft (old
-   * rights names, 30-character MIME types, no naming rules). The draft update
-   * added `forbiddenNameChars` to the capability, which tells them apart.
-   */
-  isLegacyFileNodeServer(accountId: string): boolean {
-    const cap = this.#fileNodeCapability(accountId);
-    return !!cap && !("forbiddenNameChars" in cap);
-  }
-  /**
-   * Stalwart 1.0 implements File Storage draft 18, which wants `@type` and
-   * `mediaType` in a create (see toDraftFileNodeCreate). Of the drafts
-   * Stalwart has shipped, only that one lists `supportedNodeTypes`.
-   */
-  #usesDraftFileNodeCreate(accountId: string): boolean {
-    const limits = this.#fileNodeLimits(accountId);
-    return !!limits && "supportedNodeTypes" in limits;
-  }
   /** Naming rules for new FileNodes in `accountId`, if the server publishes any. */
   getFileNameRules(accountId?: string): FileNameRules | null {
     return fileNameRulesFrom(this.#fileNodeLimits(accountId));
   }
   /**
-   * How deep a node may sit (`maxFileNodeDepth`: 64 on Stalwart 1.0), or
-   * null for no limit (0.16 advertises null).
+   * How deep a node may sit (`maxFileNodeDepth`: 64 on Stalwart), or null
+   * for no limit.
    */
   getMaxFileNodeDepth(accountId?: string): number | null {
     const depth = this.#fileNodeLimits(accountId)?.maxFileNodeDepth;
     return typeof depth === 'number' && depth > 0 ? depth : null;
-  }
-  /** The `type` to create a file node in `accountId` with. */
-  #fileNodeType(accountId: string, type: string | null | undefined): string {
-    // Stalwart 1.0 only takes a bare, valid media type; servers before
-    // 0.16.6 refuse more than 30 characters (most OOXML types).
-    const essence = mediaTypeEssence(type);
-    return this.isLegacyFileNodeServer(accountId) && essence.length > 30 ? OCTET_STREAM : essence;
   }
   /** Namespace a node created in `accountId` the way the listings do. */
   #namespaceFileNode(node: FileNode, accountId: string): FileNode {
@@ -319,8 +303,8 @@ export class FileSteps {
     return parent.id;
   }
   /**
-   * FileNode/set `create` of one node. `onExists: "rename"` (Stalwart 0.16.6+,
-   * ignored before) turns a name clash into "name (2)" instead of a failure.
+   * FileNode/set `create` of one node. `onExists: "rename"` turns a name
+   * clash into "name (2)" instead of a failure.
    */
   async #createFileNodeIn(
     accountId: string,
@@ -329,27 +313,20 @@ export class FileSteps {
   ): Promise<FileNode> {
     // Names from the local file system (uploads) may hold characters the
     // server refuses; store an accepted variant instead of failing the batch.
-    const baseName = acceptedFileName(String(props.name ?? ''), this.getFileNameRules(accountId));
-    for (let attempt = 1; ; attempt++) {
-      const name = attempt === 1 ? baseName : numberedFileName(baseName, attempt);
-      const wire = this.#usesDraftFileNodeCreate(accountId)
-        ? toDraftFileNodeCreate({ ...props, name })
-        : { ...props, name };
-      const result = await invoke(this.c.transport,
-        call("FileNode/set", { accountId, onExists: "rename", create: { n0: wire } }, "fns0"),
-        { onError: 'throw', message: "FileNode/set create failed", serverReason: 'description', jmap: true }, this.fileUsing(),
-      );
-      const created = result.created?.n0;
-      if (created) {
-        // The create response carries only server-set properties; keep the
-        // ones sent so callers can rely on name/parentId/type.
-        return withDecodedName(fromDraftFileNode({ ...wire, ...created } as FileNode));
-      }
-      const err = result.notCreated?.n0;
-      // Servers before 0.16.6 ignore onExists and refuse the clash instead.
-      if (attempt < 20 && /already exists/i.test(err?.description ?? '')) continue;
-      throw jmapError(err?.description || `Failed to create ${what}`, err);
+    const name = acceptedFileName(String(props.name ?? ''), this.getFileNameRules(accountId));
+    const wire = toDraftFileNodeCreate({ ...props, name });
+    const result = await invoke(this.c.transport,
+      call("FileNode/set", { accountId, onExists: "rename", create: { n0: wire } }, "fns0"),
+      { onError: 'throw', message: "FileNode/set create failed", serverReason: 'description', jmap: true }, this.fileUsing(),
+    );
+    const created = result.created?.n0;
+    if (created) {
+      // The create response carries only server-set properties; keep the
+      // ones sent so callers can rely on name/parentId/type.
+      return withDecodedName(fromDraftFileNode({ ...wire, ...created } as FileNode));
     }
+    const err = result.notCreated?.n0;
+    throw jmapError(err?.description || `Failed to create ${what}`, err);
   }
   async createFileDirectory(name: string, parentId: string | null): Promise<FileNode> {
     const parent = this.#resolveFileNodeId(parentId);
@@ -390,7 +367,7 @@ export class FileSteps {
   async createFileNode(name: string, blobId: string, type: string, _size: number, parentId: string | null): Promise<FileNode> {
     const parent = this.#resolveFileNodeId(parentId);
 
-    const fileProps: Record<string, unknown> = { name, type: this.#fileNodeType(parent.accountId, type), blobId };
+    const fileProps: Record<string, unknown> = { name, type: mediaTypeEssence(type), blobId };
     if (parent.id !== null) {
       fileProps.parentId = parent.id;
     }
@@ -422,9 +399,9 @@ export class FileSteps {
     const result = await invoke(this.c.transport,
       call("FileNode/set", {
         accountId: node.accountId,
-        // `modified: null` has the server stamp the change: Stalwart 1.0
-        // leaves a client-set `modified` alone on a content change (see
-        // updateFileNodeBlob in lib/wopi/files.ts); 0.16 bumps it anyway.
+        // `modified: null` has the server stamp the change: Stalwart leaves
+        // a client-set `modified` alone on a content change (see
+        // updateFileNodeBlob in lib/wopi/files.ts).
         update: { [node.id as string]: { blobId, modified: null } },
       }, "fns0"),
       { onError: 'throw', message: "FileNode/set update failed", serverReason: 'description', jmap: true }, this.fileUsing(),
@@ -553,8 +530,7 @@ export class FileSteps {
     const tree = await listing(source.accountId);
     const original = tree.find(n => n.id === source.id);
     if (!original) throw new Error('File node not found');
-    // Symlinks (Stalwart 1.0) are left out: there is no content to copy, and
-    // the blobId rule used to recreate them as empty folders.
+    // Symlinks are left out: there is no content to copy.
     if (fileNodeKind(original) === 'symlink') throw new Error('Symbolic links cannot be copied');
     const isFolderNode = (n: FileNode) => fileNodeKind(n) === 'directory';
 
@@ -602,7 +578,7 @@ export class FileSteps {
       const props: Record<string, unknown> = { name };
       if (parent !== null) props.parentId = parent;
       if (!isFolderNode(node)) {
-        props.type = this.#fileNodeType(target.accountId, node.type);
+        props.type = mediaTypeEssence(node.type);
         props.blobId = node.blobId;
       }
       const created = await this.#createFileNodeIn(target.accountId, props, 'copy');
@@ -636,10 +612,9 @@ export class FileSteps {
   /**
    * Destroy nodes of one account level by level, the deepest first, without
    * onDestroyRemoveChildren, so a folder that holds anything else is refused
-   * (`nodeHasChildren`) and stays. Stalwart 0.16 checks a destroy against the
-   * tree as it was before the call and refuses a folder whose children go in
-   * the same call (`willDestroy`), hence one call per level. Returns how many
-   * of the nodes are still there.
+   * (`nodeHasChildren`) and stays. One call per level, so no call destroys a
+   * folder together with its children (`willDestroy`). Returns how many of
+   * the nodes are still there.
    */
   async #destroyFileNodesBottomUp(accountId: string, levels: string[][]): Promise<number> {
     let kept = 0;

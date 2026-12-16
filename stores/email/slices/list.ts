@@ -746,7 +746,10 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         }
         if (!actionClient) throw new Error('No connected client for email source');
 
-        const email = await actionClient.getEmail(emailId, accountId);
+        // With rethrow the caller tells a failed request from a missing message.
+        const email = options?.rethrow
+          ? await actionClient.getEmail(emailId, accountId, { throwOnError: true })
+          : await actionClient.getEmail(emailId, accountId);
 
         if (email) {
           // Email/get does not return client-only source metadata. Keep the source
@@ -769,6 +772,7 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         setHere({
           error: error instanceof Error ? error.message : "Failed to fetch email content"
         });
+        if (options?.rethrow) throw error;
         return null;
       }
     },

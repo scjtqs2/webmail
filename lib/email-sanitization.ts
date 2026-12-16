@@ -3,6 +3,7 @@ import { applyNewTabToAnchor } from './email-links';
 import { restrictDataUriResourcesOnNode } from './email-data-uri-guard';
 import { blockAppOriginResourcesOnNode, blockExternalResourcesOnNode, collapseBlockedImageContainers, proxyExternalResourcesOnNode } from './email-external-resources';
 import { restrictPolicyCssOnNode } from './email-policy-css';
+import { DEVICE_ACCOUNT_ATTR } from './device-frame';
 import { dropStyleDeclarations, type DeclarationScan } from './style-declarations';
 import { browserUrlInput } from './browser-url';
 
@@ -36,7 +37,10 @@ export const EMAIL_SANITIZE_CONFIG = {
   FORBID_ATTR: [
     'onerror', 'onload', 'onclick', 'onmouseover',
     'onfocus', 'onblur', 'onchange', 'onsubmit',
-    'onkeydown', 'onkeyup', 'onmousedown', 'onmouseup'
+    'onkeydown', 'onkeyup', 'onmousedown', 'onmouseup',
+    // The app's own drag sources are what may drag a picture out under "No
+    // downloads" (blockMediaSaving): received content must not make one.
+    'draggable',
   ],
 };
 
@@ -115,8 +119,11 @@ export function sanitizeEmailHtml(html: string): string {
 const COMPOSER_ISLAND_SANITIZE_CONFIG = {
   ...EMAIL_SANITIZE_CONFIG,
   // The composer's own markers (data-cid on inline images, the signature's
-  // data-signature-block brackets) must survive; data-* is inert.
+  // data-signature-block brackets) must survive; data-* is inert, except
+  // the app's own account marker, which decides whose "No downloads" a
+  // picture follows (DevicePolicyHost): a draft can't carry one.
   ALLOW_DATA_ATTR: true,
+  FORBID_ATTR: [...EMAIL_SANITIZE_CONFIG.FORBID_ATTR, DEVICE_ACCOUNT_ATTR],
 };
 
 /**

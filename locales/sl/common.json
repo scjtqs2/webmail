@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Prijava pri tem ponudniku ni pravilno nastavljena. Skrbnik mora nastaviti naslov izdajatelja.",
       "token_exchange_failed": "Geslo in koda sta bila sprejeta, vendar poštni strežnik ni hotel začeti seje za to aplikacijo. Prosite skrbnika, naj preveri nastavitve odjemalca OAuth.",
       "login_refused": "Poštni strežnik je zavrnil to prijavo, še preden je preveril kodo. Prosite skrbnika, naj preveri nastavitve odjemalca OAuth.",
-      "primary_sign_in_required": "Najprej se prijavite v glavni račun. Ta strežnik je mogoče dodati samo kot dodatni račun."
+      "primary_sign_in_required": "Najprej se prijavite v glavni račun. Ta strežnik je mogoče dodati samo kot dodatni račun.",
+      "server_too_old": "Bulwark potrebuje Stalwart 1.0.3 ali novejši. Posodobite Stalwart ali do takrat uporabljajte Bulwark 1.22."
     },
     "show_password": "Pokaži geslo",
     "hide_password": "Skrij geslo",
@@ -533,8 +534,6 @@
       "mark_read": "Označi kot prebrano",
       "mark_unread": "Označi kot neprebrano",
       "delete": "Izbriši",
-      "delete_confirm_title": "Izbrišem ta sporočila?",
-      "delete_confirm_message": "Ali res želite izbrisati {count, plural, one {1 sporočilo} two {# sporočili} few {# sporočila} other {# sporočil}}?",
       "clear_selection": "Počisti izbor",
       "more": "Več dejanj za izbor"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Spremeni čas",
     "cancel_and_edit": "Prekliči in uredi",
     "cancel_and_compose_again": "Prekliči in napiši znova",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Izbrišem to sporočilo?} two {Izbrišem # sporočili?} few {Izbrišem # sporočila?} other {Izbrišem # sporočil?}}",
-      "delete_message": "{count, plural, one {Premaknjeno bo v koš.} two {Premaknjeni bosta v koš.} few {Premaknjena bodo v koš.} other {Premaknjena bodo v koš.}}",
-      "archive_title": "{count, plural, one {Arhiviram to sporočilo?} two {Arhiviram # sporočili?} few {Arhiviram # sporočila?} other {Arhiviram # sporočil?}}",
-      "archive_message": "{count, plural, one {Premaknjeno bo v arhiv.} two {Premaknjeni bosta v arhiv.} few {Premaknjena bodo v arhiv.} other {Premaknjena bodo v arhiv.}}",
-      "delete": "Izbriši",
-      "archive": "Arhiviraj"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {ni sporočil} one {# sporočilo} two {# sporočili} few {# sporočila} other {# sporočil}}",
       "search_results": "{count, plural, =0 {Ni rezultatov} one {# rezultat} two {# rezultata} few {# rezultati} other {# rezultatov}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopiraj naslov povezave",
     "read_receipt": {
       "prompt": "Pošiljatelj želi prejeti obvestilo, ko odprete to sporočilo.",
+      "label": "Potrdilo o branju",
       "send": "Pošlji potrdilo",
       "ignore": "Prezri",
+      "requested_by": "Zahteval(a): {address}",
       "sent": "Potrdilo o branju je poslano.",
       "send_failed": "Potrdila o branju ni bilo mogoče poslati",
       "mdn_subject": "Prebrano: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Pokaži podrobnosti",
     "hide_details": "Skrij podrobnosti",
     "external_content_warning": "Slike in zunanja vsebina so blokirane",
+    "external_content_label": "Zunanja vsebina",
     "load_external_content": "Naloži slike",
     "trust_sender": "Vedno zaupaj temu pošiljatelju",
     "sender_check": {
@@ -1080,6 +1074,8 @@
     },
     "mv_position": "{index} od {total}",
     "copy": "Kopiraj",
+    "quick_reply_saved_to_drafts": "Ni poslano. Shranjeno med osnutke.",
+    "quick_reply_copy_in_drafts": "Kopija je med osnutki.",
     "contact_added": "Stik je dodan",
     "save_to_files": {
       "title": "Shrani v Datoteke",
@@ -1159,11 +1155,30 @@
     "show": "Pokaži"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Premakni v Prejeto",
+    "move_to_inbox": "Premakni v Prejeto"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Izbrišem to sporočilo?} two {Izbrišem # sporočili?} few {Izbrišem # sporočila?} other {Izbrišem # sporočil?}}",
+    "delete_message": "{count, plural, one {Premaknjeno bo v koš.} two {Premaknjeni bosta v koš.} few {Premaknjena bodo v koš.} other {Premaknjena bodo v koš.}}",
+    "delete_conversation_title": "Izbrišem ta pogovor?",
+    "delete_conversation_message": "Njegova sporočila bodo premaknjena v koš.",
+    "includes_sent": "{count, plural, one {Med njimi je sporočilo, ki ste ga poslali.} two {Med njimi sta # sporočili, ki ste ju poslali.} few {Med njimi so # sporočila, ki ste jih poslali.} other {Med njimi je # sporočil, ki ste jih poslali.}}",
+    "archive_title": "{count, plural, one {Arhiviram to sporočilo?} two {Arhiviram # sporočili?} few {Arhiviram # sporočila?} other {Arhiviram # sporočil?}}",
+    "archive_message": "{count, plural, one {Premaknjeno bo v arhiv.} two {Premaknjeni bosta v arhiv.} few {Premaknjena bodo v arhiv.} other {Premaknjena bodo v arhiv.}}",
+    "archive_conversation_title": "Arhiviram ta pogovor?",
+    "archive_conversation_message": "Njegova sporočila bodo premaknjena v arhiv.",
+    "delete": "Izbriši",
+    "archive": "Arhiviraj",
+    "delete_confirm_title": "Izbrišem ta sporočila?",
+    "delete_confirm_message": "Ali res želite izbrisati {count, plural, one {1 sporočilo} two {# sporočili} few {# sporočila} other {# sporočil}}?",
     "delete_forever_title": "Izbrišem to sporočilo za vedno?",
     "delete_forever_batch_title": "{count, plural, one {Izbrišem to sporočilo za vedno?} two {Izbrišem ti # sporočili za vedno?} few {Izbrišem ta # sporočila za vedno?} other {Izbrišem teh # sporočil za vedno?}}",
     "delete_forever_message": "Ne boste ga mogli dobiti nazaj.",
-    "delete_forever_batch_message": "{count, plural, one {Ne boste ga mogli dobiti nazaj.} two {Ne boste ju mogli dobiti nazaj.} few {Ne boste jih mogli dobiti nazaj.} other {Ne boste jih mogli dobiti nazaj.}}"
+    "delete_forever_batch_message": "{count, plural, one {Ne boste ga mogli dobiti nazaj.} two {Ne boste ju mogli dobiti nazaj.} few {Ne boste jih mogli dobiti nazaj.} other {Ne boste jih mogli dobiti nazaj.}}",
+    "delete_conversation_forever_title": "Izbrišem ta pogovor za vedno?",
+    "delete_conversation_forever_message": "{count, plural, one {Njegovega sporočila ne boste mogli dobiti nazaj.} two {Njegovih # sporočil ne boste mogli dobiti nazaj.} few {Njegovih # sporočil ne boste mogli dobiti nazaj.} other {Njegovih # sporočil ne boste mogli dobiti nazaj.}}",
+    "delete_mixed_message": "{forever, plural, one {# sporočilo bo za vedno izbrisano} two {# sporočili bosta za vedno izbrisani} few {# sporočila bodo za vedno izbrisana} other {# sporočil bo za vedno izbrisanih}}, {trash, plural, one {# bo premaknjeno v koš} two {# bosta premaknjeni v koš} few {# bodo premaknjena v koš} other {# bo premaknjenih v koš}}.",
+    "leave_line": "{count, plural, one {Zapusti {folder} in ostane v drugi mapi.} two {# sporočili zapustita {folder} in ostaneta v drugih mapah.} few {# sporočila zapustijo {folder} in ostanejo v drugih mapah.} other {# sporočil zapusti {folder} in ostane v drugih mapah.}}"
   },
   "external_mail": {
     "sender_label": "Zunanje",
@@ -1253,6 +1268,7 @@
     "to_placeholder": "E-poštni naslovi prejemnikov",
     "cc_placeholder": "Prejemniki v kopiji",
     "bcc_placeholder": "Prejemniki v skriti kopiji",
+    "domain_typo_hint": "Ste mislili {address}?",
     "subject_placeholder": "Zadeva",
     "cc_label": "Kp:",
     "bcc_label": "Skp:",
@@ -1599,6 +1615,15 @@
     "source_copied": "Izvorna koda je kopirana v odložišče",
     "error_sending": "Pošiljanje sporočila ni uspelo",
     "error_deleting": "Brisanje sporočila ni uspelo",
+    "some_not_deleted": "{count, plural, one {# sporočila ni bilo mogoče izbrisati} two {# sporočil ni bilo mogoče izbrisati} few {# sporočil ni bilo mogoče izbrisati} other {# sporočil ni bilo mogoče izbrisati}}",
+    "deleted_mixed": "{forever, plural, one {# sporočilo za vedno izbrisano} two {# sporočili za vedno izbrisani} few {# sporočila za vedno izbrisana} other {# sporočil za vedno izbrisanih}}, {trash, plural, one {# premaknjeno v koš} two {# premaknjeni v koš} few {# premaknjena v koš} other {# premaknjenih v koš}}",
+    "server_said": "Strežnik je odgovoril: {reason}",
+    "delete_refused": "Strežnik jih ni hotel izbrisati in ni navedel razloga.",
+    "delete_trash_missing": "Eden od računov nima mape Koš.",
+    "spam_own_copies": "{count, plural, one {Ni prijavljeno kot vsiljena pošta: to sporočilo ste poslali vi.} two {Ni prijavljeno kot vsiljena pošta: ti sporočili ste poslali vi.} few {Ni prijavljeno kot vsiljena pošta: ta sporočila ste poslali vi.} other {Ni prijavljeno kot vsiljena pošta: ta sporočila ste poslali vi.}}",
+    "row_only_drafts": "{count, plural, one {Ni spremenjeno: to je osnutek. Odprite Osnutke, da ga spremenite.} two {Ni spremenjeno: to sta osnutka. Odprite Osnutke, da ju spremenite.} few {Ni spremenjeno: to so osnutki. Odprite Osnutke, da jih spremenite.} other {Ni spremenjeno: to so osnutki. Odprite Osnutke, da jih spremenite.}}",
+    "archive_own_copies": "{count, plural, one {Ni arhivirano: to sporočilo ste poslali vi, ostane v Poslanih.} two {Ni arhivirano: ti sporočili ste poslali vi, ostaneta v Poslanih.} few {Ni arhivirano: ta sporočila ste poslali vi, ostanejo v Poslanih.} other {Ni arhivirano: ta sporočila ste poslali vi, ostanejo v Poslanih.}}",
+    "left_folder": "{count, plural, one {Odstranjeno iz {folder}. Ostane v drugi mapi.} two {# odstranjeni iz {folder}. Ostaneta v drugih mapah.} few {# odstranjena iz {folder}. Ostanejo v drugih mapah.} other {# odstranjenih iz {folder}. Ostanejo v drugih mapah.}}",
     "error_loading": "Nalaganje sporočil ni uspelo",
     "new_email": "Novo sporočilo",
     "new_email_from": "Od {sender}",
@@ -2522,6 +2547,10 @@
         "label": "Predlagaj prejemnike iz deljenih poštnih predalov",
         "description": "Ko pošiljate z naslova deljenega poštnega predala, predlagaj tudi osebe, ki jim je ta predal pisal. Ob prijavi prebere nedavna sporočila v mapi Poslano vsakega deljenega predala."
       },
+      "collect_recipient_addresses": {
+        "label": "Zbiraj naslove, na katere pišete",
+        "description": "Osebe, ki jim pošiljate pošto in niso v nobenem od vaših imenikov, se shranijo v imenik »Collected Addresses« na strežniku in se predlagajo med pisanjem. Ko je izklopljeno, se nič novega ne zbira; obstoječe lahko izbrišete v Stikih."
+      },
       "hide_inline_image_attachments": {
         "label": "Skrij vstavljene slike med priponkami",
         "description": "Slike, vdelane v besedilo sporočila, niso navedene kot ločene priponke"
@@ -2823,7 +2852,6 @@
         "enabled": "Šifriranje shranjenih podatkov je vklopljeno",
         "disabled_success": "Šifriranje shranjenih podatkov je izklopljeno",
         "error": "Nastavitev šifriranja ni bilo mogoče spremeniti",
-        "algorithm_label": "Algoritem šifriranja",
         "encrypt_on_append": "Šifriraj nova sporočila ob nalaganju",
         "allow_spam_training": "Dovoli učenje filtra neželene pošte pred šifriranjem",
         "enable_encryption": "Vklopi šifriranje",
@@ -4246,6 +4274,7 @@
     "delete": "Izbriši",
     "delete_conversation": "Izbriši pogovor",
     "delete_conversation_forever": "Izbriši pogovor za vedno",
+    "move_conversation": "Premakni pogovor v…",
     "mark_as_spam": "Prijavi kot neželeno",
     "not_spam": "Ni neželeno",
     "tag": "Označi",
@@ -4978,6 +5007,8 @@
       "name_placeholder": "npr. Ekipa, Družina",
       "name_required": "Ime skupine je obvezno",
       "save_failed": "Skupine ni bilo mogoče shraniti",
+      "created": "Skupina je ustvarjena",
+      "updated": "Skupina je posodobljena",
       "members_label": "Člani",
       "search_members": "Iščite stike za dodajanje...",
       "no_members": "V tej skupini ni članov",
@@ -5864,7 +5895,6 @@
   "calendar_delegate": {
     "answer_for": "Odgovori v imenu osebe {name}",
     "no_write": "Vabila osebe {name} vidite, ne morete pa odgovoriti zanje. Prosite za pravico urejanja.",
-    "also_invited": "Tudi vi ste povabljeni, ta strežnik pa ne more ločiti vašega odgovora od odgovora osebe {name}. Na to vabilo mora odgovoriti {name}.",
     "answered_by": "Odgovoril(a): {who}",
     "organizer_owner": "{name} (poslali vi)",
     "organizer_me": "Vi"
@@ -8312,10 +8342,12 @@
     "status_available_per_machine": "Na voljo je različica {version}. Bulwark je nameščen za vse uporabnike tega računalnika, zato posodobitve namesti skrbnik.",
     "status_older": "Imate različico beta. Stabilna različica {version} je starejša, zato Bulwark ostane na tej različici, dokler ga stabilna ne dohiti.",
     "status_error": "Posodobitev ni bilo mogoče preveriti. Bulwark bo poskusil znova pozneje.",
+    "status_refused": "Posodobitev ni bila nameščena, ker njenega podpisa ni bilo mogoče preveriti. Ta različica deluje naprej, Bulwark pa bo poskusil znova ob naslednjem preverjanju. Če se to ponavlja, namestite najnovejšo različico s strani izdaj.",
     "status_off": "Vaša organizacija je izklopila posodobitve v aplikaciji.",
     "check": "Preveri zdaj",
     "restart": "Znova zaženi za posodobitev",
     "download": "Prenesi",
+    "open_releases": "Odpri stran izdaj",
     "install_older": "Namesti starejšo različico…",
     "channel_label": "Kanal posodobitev",
     "channel_description": "Različice beta pridejo prej in imajo lahko več težav.",

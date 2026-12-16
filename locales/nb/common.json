@@ -161,7 +161,8 @@
       "oauth_issuer_mismatch": "Innlogging med denne leverandøren er ikke satt opp riktig. Administratoren må angi leverandørens issuer-adresse.",
       "token_exchange_failed": "Passordet og koden ble godtatt, men e-postserveren nektet å starte en økt for denne appen. Be administratoren din om å sjekke OAuth-klientinnstillingene.",
       "login_refused": "E-postserveren avviste denne påloggingen før den sjekket koden din. Be administratoren din om å sjekke OAuth-klientinnstillingene.",
-      "primary_sign_in_required": "Logg først inn på hovedkontoen din. Denne serveren kan bare legges til som en ekstra konto."
+      "primary_sign_in_required": "Logg først inn på hovedkontoen din. Denne serveren kan bare legges til som en ekstra konto.",
+      "server_too_old": "Bulwark trenger Stalwart 1.0.3 eller nyere. Oppdater Stalwart, eller bruk Bulwark 1.22 inntil da."
     },
     "show_password": "Vis passord",
     "hide_password": "Skjul passord",
@@ -533,8 +534,6 @@
       "mark_read": "Merk som lest",
       "mark_unread": "Merk som ulest",
       "delete": "Slett",
-      "delete_confirm_title": "Slette disse e-postene?",
-      "delete_confirm_message": "Er du sikker på at du vil slette {count, plural, one {1 e-post} other {# e-poster}}?",
       "clear_selection": "Fjern valg",
       "more": "Flere handlinger for utvalget"
     },
@@ -573,14 +572,6 @@
     "reschedule_send": "Planlegg på nytt",
     "cancel_and_edit": "Avbryt og rediger",
     "cancel_and_compose_again": "Avbryt og skriv meldingen på nytt",
-    "confirm_remove": {
-      "delete_title": "{count, plural, one {Slette denne e-posten?} other {Slette # e-poster?}}",
-      "delete_message": "{count, plural, one {Den flyttes til papirkurven.} other {De flyttes til papirkurven.}}",
-      "archive_title": "{count, plural, one {Arkivere denne e-posten?} other {Arkivere # e-poster?}}",
-      "archive_message": "{count, plural, one {Den flyttes til arkivet ditt.} other {De flyttes til arkivet ditt.}}",
-      "delete": "Slett",
-      "archive": "Arkiver"
-    },
     "status": {
       "folder_loaded": "{folder}: {count, plural, =0 {ingen meldinger} one {# melding} other {# meldinger}}",
       "search_results": "{count, plural, =0 {Ingen treff} one {# treff} other {# treff}}"
@@ -650,8 +641,10 @@
     "copy_link_address": "Kopier lenkeadresse",
     "read_receipt": {
       "prompt": "Avsenderen ba om å bli varslet når du åpner denne meldingen.",
+      "label": "Lesebekreftelse",
       "send": "Send lesebekreftelse",
       "ignore": "Ignorer",
+      "requested_by": "Forespurt av {address}",
       "sent": "Lesebekreftelsen er sendt.",
       "send_failed": "Lesebekreftelsen kunne ikke sendes",
       "mdn_subject": "Lest: {subject}",
@@ -725,6 +718,7 @@
     "show_details": "Vis detaljer",
     "hide_details": "Skjul detaljer",
     "external_content_warning": "Bilder og eksternt innhold er blokkert",
+    "external_content_label": "Eksternt innhold",
     "load_external_content": "Last inn bilder",
     "trust_sender": "Stol alltid på denne avsenderen",
     "sender_check": {
@@ -1083,6 +1077,8 @@
     "plugin_panel_hide": "Skjul tilleggspanel",
     "plugin_panel": "Tilleggspanel",
     "copy": "Kopier",
+    "quick_reply_saved_to_drafts": "Ikke sendt. Lagret i Utkast.",
+    "quick_reply_copy_in_drafts": "En kopi ligger i Utkast.",
     "contact_added": "Kontakt lagt til",
     "save_to_files": {
       "title": "Lagre i Filer",
@@ -1159,11 +1155,30 @@
     "show": "Vis"
   },
   "mail_p3_actions": {
-    "move_to_inbox": "Flytt til innboksen",
+    "move_to_inbox": "Flytt til innboksen"
+  },
+  "remove_questions": {
+    "delete_title": "{count, plural, one {Slette denne e-posten?} other {Slette # e-poster?}}",
+    "delete_message": "{count, plural, one {Den flyttes til papirkurven.} other {De flyttes til papirkurven.}}",
+    "delete_conversation_title": "Slette denne samtalen?",
+    "delete_conversation_message": "Meldingene i den flyttes til papirkurven.",
+    "includes_sent": "{count, plural, one {Det gjelder også en melding du har sendt.} other {Det gjelder også # meldinger du har sendt.}}",
+    "archive_title": "{count, plural, one {Arkivere denne e-posten?} other {Arkivere # e-poster?}}",
+    "archive_message": "{count, plural, one {Den flyttes til arkivet ditt.} other {De flyttes til arkivet ditt.}}",
+    "archive_conversation_title": "Arkivere denne samtalen?",
+    "archive_conversation_message": "Meldingene i den flyttes til arkivet ditt.",
+    "delete": "Slett",
+    "archive": "Arkiver",
+    "delete_confirm_title": "Slette disse e-postene?",
+    "delete_confirm_message": "Er du sikker på at du vil slette {count, plural, one {1 e-post} other {# e-poster}}?",
     "delete_forever_title": "Slette denne meldingen for godt?",
     "delete_forever_batch_title": "{count, plural, one {Slette denne meldingen for godt?} other {Slette disse # meldingene for godt?}}",
     "delete_forever_message": "Du får den ikke tilbake.",
-    "delete_forever_batch_message": "{count, plural, one {Du får den ikke tilbake.} other {Du får dem ikke tilbake.}}"
+    "delete_forever_batch_message": "{count, plural, one {Du får den ikke tilbake.} other {Du får dem ikke tilbake.}}",
+    "delete_conversation_forever_title": "Slette denne samtalen for godt?",
+    "delete_conversation_forever_message": "{count, plural, one {Du får ikke meldingen i den tilbake.} other {Du får ikke de # meldingene i den tilbake.}}",
+    "delete_mixed_message": "{forever, plural, one {# melding slettes for godt} other {# meldinger slettes for godt}}, {trash, plural, other {# flyttes til papirkurven}}.",
+    "leave_line": "{count, plural, one {Den forlater {folder} og blir i den andre mappen sin.} other {# meldinger forlater {folder} og blir i de andre mappene sine.}}"
   },
   "external_mail": {
     "sender_label": "Ekstern",
@@ -1252,6 +1267,7 @@
     "to_placeholder": "E-postadresser til mottakere",
     "cc_placeholder": "Kopimottakere",
     "bcc_placeholder": "Blindkopimottakere",
+    "domain_typo_hint": "Mente du {address}?",
     "subject_placeholder": "Emne",
     "cc_label": "Kopi:",
     "bcc_label": "Blindkopi:",
@@ -1585,6 +1601,15 @@
     "source_copied": "Meldingskilden er kopiert til utklippstavlen",
     "error_sending": "Kunne ikke sende e-post",
     "error_deleting": "Kunne ikke slette e-post",
+    "some_not_deleted": "{count, plural, one {# melding kunne ikke slettes} other {# meldinger kunne ikke slettes}}",
+    "deleted_mixed": "{forever, plural, one {# melding slettet for godt} other {# meldinger slettet for godt}}, {trash, plural, other {# flyttet til papirkurven}}",
+    "server_said": "Serveren svarte: {reason}",
+    "delete_refused": "Serveren nektet å slette dem uten å oppgi grunn.",
+    "delete_trash_missing": "En av kontoene har ingen papirkurv.",
+    "spam_own_copies": "{count, plural, one {Ikke rapportert som søppelpost: du sendte denne meldingen selv.} other {Ikke rapportert som søppelpost: du sendte disse meldingene selv.}}",
+    "row_only_drafts": "{count, plural, one {Ikke endret: dette er et utkast. Åpne Utkast for å endre det.} other {Ikke endret: dette er utkast. Åpne Utkast for å endre dem.}}",
+    "archive_own_copies": "{count, plural, one {Ikke arkivert: du sendte denne meldingen selv, så den blir i Sendt.} other {Ikke arkivert: du sendte disse meldingene selv, så de blir i Sendt.}}",
+    "left_folder": "{count, plural, one {Fjernet fra {folder}. Den blir i den andre mappen sin.} other {# fjernet fra {folder}. De blir i de andre mappene sine.}}",
     "error_loading": "Kunne ikke laste inn e-poster",
     "new_email": "Ny e-post",
     "new_email_from": "Fra {sender}",
@@ -2508,6 +2533,10 @@
         "label": "Foreslå mottakere fra delte postbokser",
         "description": "Når du sender fra adressen til en delt postboks, foreslås også personene postboksen har skrevet til. Når du logger på, leses de nyeste meldingene i Sendt-mappen i hver delte postboks."
       },
+      "collect_recipient_addresses": {
+        "label": "Samle adresser du skriver til",
+        "description": "Personer du sender e-post til, og som ikke står i noen av adressebøkene dine, lagres i adresseboken «Collected Addresses» på serveren og foreslås når du skriver. Slår du det av, samles ikke noe nytt; det som ligger der, kan du slette under Kontakter."
+      },
       "hide_inline_image_attachments": {
         "label": "Skjul innebygde bilder i vedleggslisten",
         "description": "Bilder som er innebygd i meldingsteksten, er ikke oppført som separate vedlegg"
@@ -2809,7 +2838,6 @@
         "enabled": "Kryptering av lagrede data er aktivert",
         "disabled_success": "Kryptering av lagrede data er deaktivert",
         "error": "Kunne ikke oppdatere krypteringsinnstillingene",
-        "algorithm_label": "Krypteringsalgoritme",
         "encrypt_on_append": "Krypter nye e-poster ved opplasting",
         "allow_spam_training": "Tillat opplæring av søppelpostfilteret før e-post krypteres",
         "enable_encryption": "Aktiver kryptering",
@@ -4232,6 +4260,7 @@
     "delete": "Slett",
     "delete_conversation": "Slett samtale",
     "delete_conversation_forever": "Slett samtale for godt",
+    "move_conversation": "Flytt samtale til…",
     "mark_as_spam": "Rapporter som søppelpost",
     "not_spam": "Ikke søppelpost",
     "tag": "Etikett",
@@ -4964,6 +4993,8 @@
       "name_placeholder": "f.eks. team, familie",
       "name_required": "Gruppenavn må fylles ut",
       "save_failed": "Kunne ikke lagre gruppen",
+      "created": "Gruppen er opprettet",
+      "updated": "Gruppen er oppdatert",
       "members_label": "Medlemmer",
       "search_members": "Søk etter kontakter som skal legges til...",
       "no_members": "Ingen medlemmer i denne gruppen",
@@ -5850,7 +5881,6 @@
   "calendar_delegate": {
     "answer_for": "Svar for {name}",
     "no_write": "Du ser invitasjonene til {name}, men kan ikke svare for dem. Be om redigeringstilgang.",
-    "also_invited": "Du er også invitert, og denne serveren kan ikke skille svaret ditt fra svaret til {name}. {name} må svare på denne selv.",
     "answered_by": "Besvart av {who}",
     "organizer_owner": "{name} (sendt av deg)",
     "organizer_me": "Deg"
@@ -8298,10 +8328,12 @@
     "status_available_per_machine": "Versjon {version} er tilgjengelig. Bulwark er installert for alle på denne datamaskinen, så en administrator installerer oppdateringer.",
     "status_older": "Du har en beta. Stabil versjon {version} er eldre, så Bulwark blir på denne versjonen til stabil har tatt den igjen.",
     "status_error": "Kunne ikke se etter oppdateringer. Bulwark prøver igjen senere.",
+    "status_refused": "En oppdatering ble ikke installert fordi signaturen ikke kunne bekreftes. Denne versjonen kjører videre, og Bulwark prøver igjen ved neste søk. Hvis det skjer igjen og igjen, installer den nyeste versjonen fra utgivelsessiden.",
     "status_off": "Organisasjonen din har slått av oppdateringer i appen.",
     "check": "Se etter nå",
     "restart": "Start på nytt for å oppdatere",
     "download": "Last ned",
+    "open_releases": "Åpne utgivelsessiden",
     "install_older": "Installer eldre versjon…",
     "channel_label": "Oppdateringskanal",
     "channel_description": "Betaversjoner kommer tidligere og kan ha flere problemer.",

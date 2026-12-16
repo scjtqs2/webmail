@@ -2,6 +2,15 @@
 import type { PushStreamBudget } from './push-budget';
 import type { JmapInterceptor } from './interceptor';
 import { DEFAULT_SERVER_QUIRKS, isLoginRefusal, type ServerQuirks } from './server-quirks';
+import { RequestSlots, type SlotKind } from './request-slots';
+
+/** Which slot a request takes (RequestSlots). */
+export interface SlotRequest {
+  kind?: SlotKind;
+  signal?: AbortSignal;
+  /** Count the wait in the deadline for a kind that doesn't by default. */
+  deadlineCountsWait?: boolean;
+}
 import { AccountUnavailableError, CredentialsRefusedError, RateLimitError, RequestTimeoutError } from './errors';
 import {
   CALENDARS_CAPABILITY, CONTACTS_CAPABILITY, FILENODE_CAPABILITY, PRINCIPALS_OWNER_CAPABILITY, SIEVE_CAPABILITY,
@@ -183,6 +192,9 @@ export abstract class SessionConnection {
   protected downloadUrl: string = "";
 
   protected capabilities: Record<string, unknown> = {};
+
+  /** API requests in flight, held to the session's maxConcurrentRequests. */
+  protected readonly requestSlots = new RequestSlots(() => this.getMaxConcurrentRequests());
 
   protected session: JmapSession | null = null;
 
@@ -601,6 +613,7 @@ export abstract class SessionConnection {
     this.rewriteSessionUrls(session);
     this.session = session;
     this.capabilities = session.capabilities || {};
+    this.requestSlots.limitChanged();
     this.apiUrl = session.apiUrl;
     this.downloadUrl = session.downloadUrl;
     this.accounts = session.accounts || {};
@@ -886,8 +899,27 @@ export abstract class SessionConnection {
   }
 
   /** Runs one request to the server through the `gate` hook, if there is one. */
-  protected gated<T>(methodCalls: JmapMethodCall[], send: () => Promise<T>): Promise<T> {
-    return this.hooks.gate ? this.hooks.gate(methodCalls, send) : send();
+  protected gated<T>(
+    methodCalls: JmapMethodCall[],
+    send: (timeoutMs: number) => Promise<T>,
+    slot: SlotRequest = {},
+  ): Promise<T> {
+    // The slot is taken inside the gate: a request the gate holds back must not block one it waits for.
+    const inSlot = () => this.inSlot(send, SessionConnection.REQUEST_TIMEOUT_MS, slot);
+    return this.hooks.gate ? this.hooks.gate(methodCalls, inSlot) : inSlot();
+  }
+
+  /**
+   * Runs `send` in one of the slots the server's parallel-request limit
+   * allows (RequestSlots, which says whose deadline counts the wait).
+   * `send` gets the deadline left for the wire.
+   */
+  protected inSlot<T>(
+    send: (timeoutMs: number) => Promise<T>,
+    timeoutMs: number,
+    slot: SlotRequest = {},
+  ): Promise<T> {
+    return this.requestSlots.run((wire) => send(wire ?? timeoutMs), { ...slot, timeoutMs });
   }
 
   /** `init` with the credentials mode the hooks ask for, unless it names its own. */
