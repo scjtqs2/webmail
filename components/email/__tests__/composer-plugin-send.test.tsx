@@ -168,7 +168,7 @@ vi.mock('@/lib/plugin-hooks', () => ({
     onRecipientChipsChange: { transform: async (chips: unknown) => chips },
     onDraftChange: { emit: () => {} },
     onBeforeDraftAutoSave: { transform: async (draft: unknown) => draft },
-    onBeforeEmailSend: { intercept: async () => true, interceptOutcome: async () => 'allowed' },
+    onBeforeEmailSend: { intercept: async () => true, interceptOutcome: async () => 'allowed', interceptOutcomeTogether: async () => 'allowed' },
     onComposeSend: { takeOver: hoisted.takeOver },
     onTransformOutgoingEmail: { transform: hoisted.transform },
   },
@@ -330,6 +330,16 @@ describe('composer send taken over by a plugin (#1207)', () => {
     expect(input.keywords).toEqual([]);
     // Nothing added: nothing to set.
     expect(onSend.mock.calls[0][0].keywords).toBeUndefined();
+  });
+
+  it('tells onComposeSend which composer sends, the same id as onTransformOutgoingEmail', async () => {
+    hoisted.takeOver.mockResolvedValue('default');
+    const { onSend } = renderComposer();
+
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    const request = hoisted.takeOver.mock.calls[0][0] as { composerId?: string };
+    expect(request.composerId).toEqual(expect.any(String));
+    expect(request.composerId).toBe(onSend.mock.calls[0][0].composerId);
   });
 
   it('sends the custom keywords a plugin added, without system ones', async () => {
