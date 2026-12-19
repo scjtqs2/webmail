@@ -108,7 +108,7 @@ import { expectMailContent } from "@/lib/plugin-sandbox/start-gate";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { setNotificationReplyOpener } from "@/lib/pwa-notify/page-actions";
 import { setMailLinkOpener } from "@/lib/desktop/mail-links";
-import { PLUGIN_REPLY_EVENT, type PluginReplyRequest } from "@/lib/plugin-sandbox/host-api-compose";
+import { PLUGIN_REPLY_EVENT, type PluginReplyRequest } from "@/lib/plugin-sandbox/compose-events";
 import { onOpenEmail, type OpenEmailHandler, type OpenEmailOutcome } from "@/lib/plugin-sandbox/open-email";
 import { usePopoutsAvailable } from "@/hooks/use-popouts-available";
 import { openComposerWindow } from "@/lib/popout/open";
@@ -124,7 +124,6 @@ import { buildComposeTabTitle } from "@/lib/subject-prefix";
 import { parseMailPath } from "@/lib/deep-links";
 import { initialLinkSearch, useLiteLinkSegments } from "@/hooks/use-lite-link-segments";
 import { useMinimisedComposerFlush } from "@/hooks/use-minimised-composer-flush";
-import { useSharedSentRecipients } from "@/hooks/use-shared-sent-recipients";
 import { MailConversationSkeleton, MailSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
 import { useMailHistory } from "@/components/mail/use-mail-history";
@@ -259,7 +258,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   useIdentitySync();
   const trustedSendersAddressBook = useSettingsStore((state) => state.trustedSendersAddressBook);
   const sendDelaySeconds = useSettingsStore((state) => state.sendDelaySeconds);
-  const { loadTrustedSendersBook, trustedSendersLoaded, loadRecentRecipients } = useContactStore(useShallow((state) => ({ loadTrustedSendersBook: state.loadTrustedSendersBook, trustedSendersLoaded: state.trustedSendersLoaded, loadRecentRecipients: state.loadRecentRecipients })));
+  const { loadTrustedSendersBook, trustedSendersLoaded } = useContactStore(useShallow((state) => ({ loadTrustedSendersBook: state.loadTrustedSendersBook, trustedSendersLoaded: state.trustedSendersLoaded })));
 
   // Load trusted senders address book when feature is enabled
   useEffect(() => {
@@ -541,29 +540,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   };
 
 
-  // Load recent recipients (from the Sent folder) for compose autocomplete.
-  // Runs once when the Sent mailbox is known; the store guards against reloads.
-  // Keyed on the folder's id, not the folder list, which changes with every
-  // count; and started when the browser is idle, since it reads up to 300
-  // messages that only the composer needs.
-  const sentMailboxId = useMemo(() => {
-    const sent = mailboxes.find((m) => m.role === 'sent');
-    return sent ? sent.originalId || sent.id : null;
-  }, [mailboxes]);
-  useEffect(() => {
-    if (!client || !sentMailboxId) return;
-    const run = () => { void loadRecentRecipients(client, sentMailboxId); };
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(run, { timeout: 5000 });
-      return () => window.cancelIdleCallback(handle);
-    }
-    const timer = window.setTimeout(run, 1000);
-    return () => window.clearTimeout(timer);
-  }, [client, sentMailboxId, loadRecentRecipients]);
-
-  // And the shared accounts' Sent folders, with the setting on.
-  useSharedSentRecipients(client, mailboxes, sentMailboxId);
-
   // Pro shell: populate per-account mailbox cache so the sidebar can render
   // every connected account Thunderbird-style.
   useProMultiAccountMailboxes();
@@ -800,6 +776,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     const timer = setTimeout(() => setScheduledClock(Date.now()), Math.max(0, next - Date.now()) + 50);
     return () => clearTimeout(timer);
   }, [scheduledSends, scheduledClock]);
+
+  // A send in its Undo window isn't counted in Sent or Scheduled yet (mail-p2-8),
+  // nor once its time has come and the server still lists it (mail-p3, p2-1).
+  const heldSendView = useMemo(
+    () => withoutHeldSend(mailboxes, scheduledShownTotal(scheduledTotal, scheduledSends.values(), scheduledClock), pendingUndoSend),
+    [mailboxes, scheduledTotal, scheduledSends, scheduledClock, pendingUndoSend],
+  );
 
   // A reload during a reply's Undo window: its answered flag is still set
   // once the reply has gone (#2130).
@@ -1726,9 +1709,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         if (cross) return t(cross === 'all' ? 'sidebar.unified_all_mail' : `sidebar.unified_all_${cross}`);
         return t('sidebar.mailboxes.inbox');
       })();
-  // A send in its Undo window isn't counted in Sent or Scheduled yet (mail-p2-8),
-  // nor once its time has come and the server still lists it (mail-p3, p2-1).
-  const heldSendView = withoutHeldSend(mailboxes, scheduledShownTotal(scheduledTotal, scheduledSends.values(), scheduledClock), pendingUndoSend);
   const isFocusedMailLayout = mailLayout === 'focus';
   const isHorizontalMailLayout = mailLayout === 'horizontal' && !isMobile;
   // Under Mountain View on desktop the composer floats over the list in a

@@ -9,8 +9,9 @@ import {
   Puzzle,
   Settings,
   Shield,
-  iconForName, Calendar, ListCheck, Users, Filter, Folder,
+  Calendar, ListCheck, Users, Filter, Folder,
 } from "@/components/icons";
+import { NamedIcon } from "@/components/icons/use-named-icon";
 import type { AppIcon as AppIconType } from "@/components/icons";
 import { useOutsidePress } from "@/hooks/use-dismiss";
 import { useTranslations } from "next-intl";
@@ -18,8 +19,6 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useAccountStore } from "@/stores/account-store";
 import { toUnicodeEmail } from "@/lib/idn";
-import { useShallow } from "zustand/react/shallow";
-import { useCalendarStore } from "@/stores/calendar-store";
 import { useConfig } from "@/hooks/use-config";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useResolvedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
@@ -140,7 +139,7 @@ export function MvTopBar({
     ? accounts.find((a) => a.id === activeAccountId)
     : undefined;
   const accountAddress = activeAccount ? toUnicodeEmail(activeAccount.email || activeAccount.username) : "";
-  const { supportsCalendar } = useCalendarStore(useShallow((state) => ({ supportsCalendar: state.supportsCalendar })));
+  const supportsCalendar = client?.supportsCalendars() ?? false;
   const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled("calendarEnabled"));
   // Tasks as their own app (#1698), as the rail has them.
   const tasksAppChosen = useSettingsStore((s) => s.enableCalendarTasks && s.showTasksApp);
@@ -395,7 +394,6 @@ export function MvTopBar({
                   );
                 })}
                 {pluginPages.map((page) => {
-                  const PageIcon = iconForName(page.icon) ?? Puzzle;
                   return (
                     <Link
                       key={`plugin-page:${page.pluginId}:${page.id}`}
@@ -413,7 +411,7 @@ export function MvTopBar({
                         !activeAppId && isPluginPageActive(pathname, page) && "bg-muted"
                       )}
                     >
-                      <PageIcon className="w-6 h-6 text-muted-foreground" />
+                      <NamedIcon name={page.icon} fallback={Puzzle} className="w-6 h-6 text-muted-foreground" />
                       <span className="text-xs truncate max-w-full">{page.title}</span>
                     </Link>
                   );

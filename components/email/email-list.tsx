@@ -27,13 +27,14 @@ import { createPortal } from "react-dom";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { MoveFolderList, moveMenuIsEmpty, useMoveMenu } from "./move-target-list";
 import { useChooseMoveFolder } from "./move-to-dialog";
+import { pointAnchorRect } from "@/components/ui/anchored-popover";
 import { resolveMoveOwnerAccountId } from "@/lib/move-targets";
 import { emptyFolderLabelKey, emptyFolderPrompt } from "@/lib/empty-folder-text";
 import { currentStoreEpoch } from "@/lib/store-epoch";
 import { usePluginSlotOffers } from "@/hooks/use-plugin-slot-offers";
 import { useAccountStore } from "@/stores/account-store";
 import { usePhishingReport } from "@/hooks/use-phishing-report";
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, type MouseEvent as ReactMouseEvent } from "react";
+import { memo, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, type MouseEvent as ReactMouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { selectionRowCount } from "@/lib/selection-toast";
@@ -78,7 +79,7 @@ import { normalizeAddress } from "@/lib/filters/quick-rules";
 import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { PluginListFilters, useFolderListFiltered } from "./plugin-list-filters";
 import { TeamListFilters } from "@/components/team-mailboxes/team-list-filters";
-import { useTeamListFilter } from "@/lib/team-mailboxes/list-filter";
+import { UNIFIED_TEAM_FILTER_KEY, useTeamListFilter } from "@/lib/team-mailboxes/list-filter";
 import { PluginActions, PluginMenuSection, useFolderAccountKind } from "@/components/plugins/plugin-actions";
 import { useUnreadFirstSection } from "@/hooks/use-unread-first-section";
 import { useTimeoutWhileMounted } from "@/hooks/use-timeout-while-mounted";
@@ -215,7 +216,7 @@ const SWITCH_SKELETON_DELAY_MS = 300;
 /** Rows per page in simple mode's paged list. */
 const LIST_PAGE_SIZE = 50;
 
-export function EmailList({
+export const EmailList = memo(function EmailList({
   emails,
   selectedEmailKey,
   onEmailSelect,
@@ -808,7 +809,13 @@ export function EmailList({
   const folderAccountKind = useFolderAccountKind();
   // A filter chip or a category tab on: the folder itself may well have mail.
   const pluginFilterOn = useFolderListFiltered(effectiveMailboxRole ?? null, folderAccountKind);
-  const teamFilterOn = useTeamListFilter((s) => s.active !== null);
+  const activeTeamFilter = useTeamListFilter((s) => s.active);
+  const selectedIsShared = !!mailboxes.find((m) => m.id === selectedMailbox)?.isShared;
+  const teamFilterOn = activeTeamFilter !== null && (
+    isUnifiedView
+      ? activeTeamFilter.teamKey === UNIFIED_TEAM_FILTER_KEY
+      : selectedIsShared && activeTeamFilter.teamKey !== UNIFIED_TEAM_FILTER_KEY
+  );
   const listNarrowed = pluginFilterOn || teamFilterOn || useMessageListTabsStore.getState().getCategoryFilter(effectiveMailboxRole) !== null;
   // "Remove from this folder" (#615): offered for a selection only when every
   // selected message is also in another folder.
@@ -1521,9 +1528,10 @@ export function EmailList({
           onChange={() => { clearSelection(); if (client) void useEmailStore.getState().fetchEmails(client); }}
         />
       )}
-      {/* Team mailboxes: Open, Assigned to me, Mentions me, With notes. */}
-      {!isSearching && !selectedKeyword && !isUnifiedView && !isScheduledView && selectedMailbox && (
+      {/* Team mailboxes: Open, Assigned to me, Mentions me, With notes (team folder or unified view with a team). */}
+      {!isSearching && !selectedKeyword && !isScheduledView && (isUnifiedView || selectedMailbox) && (
         <TeamListFilters
+          unified={isUnifiedView}
           loginId={useEmailStore.getState().viewingAccountId ?? useAuthStore.getState().activeAccountId}
           accountId={mailboxes.find((m) => m.id === selectedMailbox)?.isShared ? mailboxes.find((m) => m.id === selectedMailbox)?.accountId : undefined}
           onChange={() => { clearSelection(); if (client) void useEmailStore.getState().fetchEmails(client); }}
@@ -1720,7 +1728,7 @@ export function EmailList({
               model={selectionMoveModel}
               onPick={(mailboxId) => { moveMenu.closeContextMenu(); void handleBatchMoveToMailbox(mailboxId); }}
               onChooseFolder={chooseMoveFolder
-                ? () => { moveMenu.closeContextMenu(); chooseMoveFolder({ emails: selectedEmailsForRemoval, onMove: (mailboxId) => void handleBatchMoveToMailbox(mailboxId) }); }
+                ? () => { const anchorRect = pointAnchorRect(moveMenu.contextMenu.position.x, moveMenu.contextMenu.position.y); moveMenu.closeContextMenu(); chooseMoveFolder({ emails: selectedEmailsForRemoval, onMove: (mailboxId) => void handleBatchMoveToMailbox(mailboxId), anchorRect }); }
                 : undefined}
             />
           </div>
@@ -1876,4 +1884,4 @@ export function EmailList({
     </TagDisplaySourceContext.Provider>
     </RowTranslatorsProvider>
   );
-}
+});

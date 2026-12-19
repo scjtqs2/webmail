@@ -14,7 +14,7 @@ import { positionsByAccount, fetchTagEmails, trashAndJunkIds, searchAcrossAccoun
 import { isAllFoldersSearchScope } from "@/lib/search-scope-folders";
 import { useAuthStore } from "@/stores/auth-store";
 import { currentStoreEpoch } from "@/lib/store-epoch";
-import { folderListKey, forgetFolderLists, rememberFolderList, rememberedFolderList } from "@/lib/folder-list-cache";
+import { folderListKey, rememberFolderList, rememberedFolderList } from "@/lib/folder-list-cache";
 import { openSectionRows, sectionFromUnreadRows, unreadSectionRowCount, withoutReached } from "@/lib/unread-first";
 import { buildTagViewAccountClients, buildUnifiedAccountClients, tagViewAccounts, unifiedScopeOptions } from "@/stores/email/account-clients";
 import { loadAggregatePage } from "@/stores/email/aggregate-pages";
@@ -620,10 +620,14 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
 
     // Overlapping callers (login() and a slow page effect) share one load (runInitialDataLoad).
     prefetchInitialData: async (client) => runInitialDataLoad(client, async () => {
-      await Promise.all([
-        get().fetchMailboxes(client),
-        get().fetchQuota(client),
-      ]);
+      let quotaFetched = false;
+      await get().fetchMailboxes(client, {
+        includeQuota: true,
+        onQuotaResolved: () => { quotaFetched = true; },
+      });
+      if (!quotaFetched) {
+        void get().fetchQuota(client);
+      }
       const { selectedMailbox } = get();
       if (selectedMailbox) {
         await get().fetchEmails(client, selectedMailbox);
@@ -791,7 +795,6 @@ export function followShownFolderList(store: StoreApi<EmailStore>): void {
   store.subscribe((state, prev) => {
     if (state.mailboxes.length === 0 && state.emails.length === 0) {
       shownFolderList = null;
-      forgetFolderLists();
       return;
     }
     if (state.emails === prev.emails || !shownFolderList) return;
