@@ -489,6 +489,8 @@ export interface EmailComposerProps {
     bcc?: { email?: string; name?: string }[];
     /** Addresses the original was delivered to, from lib/reply-identity deliveryAddresses (#1353). */
     deliveredTo?: string[];
+    /** Owner email address of the shared/group mailbox holding the original (#2194). */
+    sharedMailboxEmail?: string;
     subject?: string;
     body?: string;
     htmlBody?: string;
@@ -732,6 +734,7 @@ export function EmailComposer({
   const { isFeatureEnabled } = usePolicyStore();
   const templatesEnabled = isFeatureEnabled('templatesEnabled');
   const filesEnabled = isFeatureEnabled('filesEnabled');
+  const subAddressingEnabled = isFeatureEnabled('subAddressingEnabled');
   const customFromEnabled = isFeatureEnabled('customFromEnabled');
 
   // The signature identity used when embedding the signature into the initial
@@ -777,25 +780,28 @@ export function EmailComposer({
     identities.map(i => i.email),
     [composerAccount?.email, composerAccount?.username, replyAccount?.email, replyAccount?.username],
   );
-  // "Self-sent" means sent by the account holding the original. A message
-  // another connected account sent to this one was received here, and its
-  // reply must go back to that sender, not to this account's own address.
+  // "Self-sent" means sent by the mailbox/account holding the original. A
+  // message another connected account sent here, or a message the user's
+  // personal address sent into a shared/group mailbox (#2194), was received
+  // there and its reply goes back to the sender from that mailbox's address.
   const sourceAccount = replyAccount ?? composerAccount;
   const sourceAccountEmails = ownReplyAddresses(
     sourceAccountIdentities.map(i => i.email),
     [sourceAccount?.email, sourceAccount?.username],
   );
-  const ownIdentityEmailsKey = [...ownIdentityEmails, '|', ...sourceAccountEmails].map((e) => e.toLowerCase()).join(',');
+  const sharedMailboxEmail = replyTo?.sharedMailboxEmail;
+  const selfSentEmails = sharedMailboxEmail ? [sharedMailboxEmail] : sourceAccountEmails;
+  const ownIdentityEmailsKey = [...ownIdentityEmails, '|', ...selfSentEmails].map((e) => e.toLowerCase()).join(',');
 
   // Initialize with reply/forward data if provided
   const getInitialTo = (): Recipient[] => {
     if (mode !== 'reply' && mode !== 'replyAll') return [];
-    return buildReplyRecipients(replyTo, mode, ownIdentityEmails, sourceAccountEmails).to.map(toRecipient);
+    return buildReplyRecipients(replyTo, mode, ownIdentityEmails, selfSentEmails).to.map(toRecipient);
   };
 
   const getInitialCc = (): Recipient[] => {
     if (mode !== 'replyAll') return [];
-    return buildReplyRecipients(replyTo, mode, ownIdentityEmails, sourceAccountEmails).cc.map(toRecipient);
+    return buildReplyRecipients(replyTo, mode, ownIdentityEmails, selfSentEmails).cc.map(toRecipient);
   };
 
   const getInitialSubject = () => {
@@ -1029,7 +1035,8 @@ export function EmailComposer({
   // Set once the user picks From by hand. Their pick then brings its own
   // signature, also when it has none (see ownSignatureIdentity).
   const [identityPickedByUser, setIdentityPickedByUser] = useState(false);
-  const [subAddressTag, setSubAddressTag] = useState<string>(initialData?.subAddressTag ?? '');
+  const [draftTag, setSubAddressTag] = useState(initialData?.subAddressTag ?? '');
+  const subAddressTag = subAddressingEnabled ? draftTag : '';
   const [fromOverrideChosen, setFromOverrideEnabled] = useState<boolean>(initialData?.fromOverrideEnabled ?? false);
   // With the admin's customFromEnabled gate off, a draft saved with a custom
   // From opens, sends and saves again from its identity instead.
@@ -1492,6 +1499,8 @@ export function EmailComposer({
       original: { from: replyTo?.from, to: replyTo?.to, cc: replyTo?.cc, bcc: replyTo?.bcc, deliveredTo: replyTo?.deliveredTo },
       autoSelectReplyIdentity,
       matchMode: customFromEnabled ? replyIdentityMatch : 'exact',
+      selfSentEmails: sharedMailboxEmail ? [sharedMailboxEmail] : undefined,
+      sharedMailboxEmail,
     });
     if (pick.kind === 'none') return;
     if (pick.kind === 'compose') {
@@ -1516,6 +1525,7 @@ export function EmailComposer({
     replyIdentityMatch,
     customFromEnabled,
     composeFromAccountEmail,
+    sharedMailboxEmail,
     fromOverrideEnabled,
     identities,
     offeredForNewMail,
@@ -3999,8 +4009,8 @@ export function EmailComposer({
       return;
     }
     if (!replyTo) return;
-    const one = buildReplyRecipients(replyTo, 'reply', ownIdentityEmails, sourceAccountEmails);
-    const all = buildReplyRecipients(replyTo, 'replyAll', ownIdentityEmails, sourceAccountEmails);
+    const one = buildReplyRecipients(replyTo, 'reply', ownIdentityEmails, selfSentEmails);
+    const all = buildReplyRecipients(replyTo, 'replyAll', ownIdentityEmails, selfSentEmails);
     const key = (email?: string) => (email ?? '').trim().toLowerCase();
     const have = new Set([...to, ...cc, ...bcc].map((r) => key(r.email)));
     if (next === 'replyAll') {
@@ -4733,7 +4743,7 @@ export function EmailComposer({
                     subAddressTag={subAddressTag}
                     subAddressDelimiter={subAddressDelimiter}
                   />
-                  <option value={FROM_SUB_ADDRESS}>{tUx('from_sub_address')}</option>
+                  {subAddressingEnabled && <option value={FROM_SUB_ADDRESS}>{tUx('from_sub_address')}</option>}
                   {customFromEnabled && <option value={FROM_EDIT_SENDER}>{tUx('from_edit_sender')}</option>}
                 </select>
               ) : (
@@ -4751,7 +4761,7 @@ export function EmailComposer({
                   )}
                 </span>
               )}
-              {!fromOverrideEnabled && (
+              {subAddressingEnabled && !fromOverrideEnabled && (
                 <SubAddressHelper
                   hideTrigger={identities.length > 0}
                   open={identities.length > 0 ? subAddressOpen : undefined}

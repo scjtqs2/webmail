@@ -700,6 +700,22 @@
       "forwarded_on": "Du vidarebefordrade det här meddelandet {date}.",
       "forwarded": "Du har vidarebefordrat det här meddelandet."
     },
+    "license_activation": {
+      "label": "Bulwark-licens",
+      "prompt": "Bulwark-licensfil bifogad.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Ersätter licensen som för närvarande är installerad på den här servern.",
+      "activate": "Aktivera licens",
+      "replace": "Ersätt licens",
+      "activated": "Bulwark-licens aktiverad på den här servern.",
+      "already_active": "Den här Bulwark-licensen är aktiv på den här servern.",
+      "newer_active": "En nyare version av den här Bulwark-licensen är redan aktiv på den här servern.",
+      "sign_in_prompt": "Bulwark-licensfil bifogad. Logga in i adminpanelen för att aktivera den på den här servern.",
+      "open_admin": "Öppna licensinställningar",
+      "sign_in_admin": "Logga in som administratör",
+      "read_failed": "Licensfilen kunde inte läsas.",
+      "activate_failed": "Licensen kunde inte aktiveras."
+    },
     "edit_draft": "Redigera",
     "copy_source": "Kopiera till urklipp",
     "source_loading": "Läser in källan",
@@ -715,6 +731,7 @@
     "download": "Ladda ner",
     "download_all": "Ladda ner alla",
     "download_all_partial": "{count, plural, one {# bilaga utelämnades från ZIP-filen.} other {# bilagor utelämnades från ZIP-filen.}}",
+    "downloading": "Laddar ner...",
     "from": "Från",
     "to": "Till",
     "cc": "Kopia",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Ta bort den här konversationen permanent?",
     "delete_conversation_forever_message": "{count, plural, one {Det går inte att få tillbaka dess meddelande.} other {Det går inte att få tillbaka dess # meddelanden.}}",
     "delete_mixed_message": "{forever, plural, one {# meddelande tas bort permanent} other {# meddelanden tas bort permanent}}, {trash, plural, other {# flyttas till papperskorgen}}.",
-    "leave_line": "{count, plural, one {Det lämnar {folder} och stannar i sin andra mapp.} other {# meddelanden lämnar {folder} och stannar i sina andra mappar.}}"
+    "leave_line": "{count, plural, one {Det lämnar {folder} och stannar i sin andra mapp.} other {# meddelanden lämnar {folder} och stannar i sina andra mappar.}}",
+    "leave_title": "Ta bort från {folder}?",
+    "remove": "Ta bort",
+    "delete_conversations_title": "{count, plural, one {Ta bort den här konversationen?} other {Ta bort # konversationer?}}",
+    "delete_conversations_message": "{count, plural, one {Dess meddelanden flyttas till papperskorgen.} other {Deras meddelanden flyttas till papperskorgen.}}",
+    "delete_conversations_confirm_message": "Är du säker på att du vill ta bort {count, plural, one {1 konversation} other {# konversationer}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Ta bort den här konversationen permanent?} other {Ta bort de här # konversationerna permanent?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# meddelande tas bort permanent} other {# meddelanden tas bort permanent}}, {leave, plural, one {# lämnar {folder} och stannar i sin andra mapp} other {# lämnar {folder} och stannar i sina andra mappar}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# meddelande flyttas till papperskorgen} other {# meddelanden flyttas till papperskorgen}}, {leave, plural, one {# lämnar {folder} och stannar i sin andra mapp} other {# lämnar {folder} och stannar i sina andra mappar}}.",
+    "delete_mixed_all": "{forever, plural, one {# meddelande tas bort permanent} other {# meddelanden tas bort permanent}}, {trash, plural, other {# till papperskorgen}}, {leave, plural, one {# lämnar {folder} och stannar i sin andra mapp} other {# lämnar {folder} och stannar i sina andra mappar}}."
   },
   "external_mail": {
     "sender_label": "Extern",
@@ -1631,6 +1657,7 @@
     "row_only_drafts": "{count, plural, one {Inte ändrat: det här är ett utkast. Öppna Utkast för att ändra det.} other {Inte ändrade: det här är utkast. Öppna Utkast för att ändra dem.}}",
     "archive_own_copies": "{count, plural, one {Inte arkiverat: du skickade meddelandet själv, så det stannar i Skickat.} other {Inte arkiverade: du skickade meddelandena själv, så de stannar i Skickat.}}",
     "left_folder": "{count, plural, one {Borttaget från {folder}. Det stannar i sin andra mapp.} other {# borttagna från {folder}. De stannar i sina andra mappar.}}",
+    "plugin_stopped_action": "Ett tillägg stoppade detta.",
     "error_loading": "Det gick inte att läsa in e-postmeddelandena",
     "new_email": "Nytt e-postmeddelande",
     "new_email_from": "Från {sender}",
@@ -1682,7 +1709,10 @@
     "emails_marked_unread": "{count, plural, one {# e-postmeddelande markerat som oläst} other {# e-postmeddelanden markerade som olästa}}",
     "tag_removed": "Etiketten togs bort",
     "tag_removed_count": "{count, plural, one {Etiketten togs bort från # e-postmeddelande} other {Etiketten togs bort från # e-postmeddelanden}}",
-    "new_mail_count": "{count, plural, one {# nytt meddelande} other {# nya meddelanden}}"
+    "new_mail_count": "{count, plural, one {# nytt meddelande} other {# nya meddelanden}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# meddelande borttaget permanent} other {# meddelanden borttagna permanent}}, {leave, plural, other {# borttagna från {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# meddelande flyttat till papperskorgen} other {# meddelanden flyttade till papperskorgen}}, {leave, plural, other {# borttagna från {folder}}}",
+    "deleted_mixed_all": "{forever, plural, one {# meddelande borttaget permanent} other {# meddelanden borttagna permanent}}, {trash, plural, other {# till papperskorgen}}, {leave, plural, other {# borttagna från {folder}}}"
   },
   "org_notice": {
     "label": "Meddelande",
@@ -1977,7 +2007,7 @@
       },
       "sidebar_account_switcher": {
         "label": "Kontoväxlare högst upp i sidofältet"
-      },
+      },
       "show_rail_account_list": {
         "label": "Visa kontots avatarer i navigeringsraden",
         "description": "Visa enskilda kontocirklar längst ner i navigeringsraden för snabbt byte, med en utloggningsknapp nedanför."
@@ -2427,6 +2457,7 @@
         "label": "Signaturavgränsare",
         "description": "Inled signaturen med den standardmässiga avgränsningsraden ”-- ” (RFC 3676). Stäng av om du hellre vill att texten flyter direkt in i signaturen."
       },
+      "allow_sub_addressing": "Låt användare lägga till en etikett som +tag i avsändaradressen när de skriver e-post.",
       "sub_address_delimiter": {
         "label": "Avgränsare för underadress",
         "description": "Tecken som skiljer ditt användarnamn från en underadresstagg. Matcha avgränsaren som din e-postserver använder (t.ex. user{delimiter}tag@domain.com).",
@@ -2561,6 +2592,14 @@
       "hide_inline_image_attachments": {
         "label": "Dölj infogade bilder från bilagor",
         "description": "Bilder som är inbäddade i meddelandetexten listas inte som separata bilagor"
+      },
+      "attachment_actions": {
+        "label": "Knappar på bilagor",
+        "description": "Välj vilka knappar en bilaga ovanför meddelandet visar. Ett klick på bilagan öppnar den fortfarande",
+        "download": "Ladda ned",
+        "save_to_files": "Spara i Filer",
+        "rename": "Byt namn",
+        "copy_as_file": "Kopiera som fil"
       },
       "attachment_image_previews": {
         "label": "Visa bildförhandsgranskningar bland bilagor",
@@ -2951,6 +2990,8 @@
         "label": "Svara automatiskt",
         "description": "Skicka ett automatiskt svar till personer som e-postar dig",
         "active": "Aktiv",
+        "scheduled": "Schemalagd",
+        "expired": "Utgången",
         "inactive": "Inaktiv"
       },
       "date_range": {
@@ -4418,7 +4459,8 @@
     "delete_with_contents_title": "Mappen är inte tom",
     "delete_with_contents_message": "Mappen ”{name}” innehåller fortfarande {count, plural, one {1 meddelande} other {# meddelanden}}. Ta bort mappen och alla dess meddelanden? Det går inte att ångra.",
     "delete_with_contents_confirm": "Ta bort mapp och meddelanden",
-    "hide_folder": "Dölj i sidopanelen"
+    "hide_folder": "Dölj i sidopanelen",
+    "change_shared_account_icon": "Ändra ikon eller bild…"
   },
   "mail_p2_folders": {
     "all_folders": "Alla mappar",
@@ -5180,6 +5222,8 @@
       "week_hint": "Vecka (v)",
       "day_hint": "Dag (d)",
       "agenda_hint": "Agenda (a)",
+      "team_week": "Teamvecka",
+      "team_month": "Teammånad",
       "tasks": "Uppgifter",
       "tasks_hint": "Uppgifter (k)"
     },
@@ -5293,6 +5337,7 @@
       "remove": "Ta bort",
       "edit": "Redigera",
       "email_placeholder": "Namn eller e-postadress",
+      "past_event": "Den här händelsen är över. Deltagarna får ingen avisering.",
       "send_invitations": "Skicka inbjudningar till deltagare",
       "status_summary": "{accepted} har accepterat, {pending} väntar",
       "invited_by": "Inbjudan från {name}",
@@ -6034,6 +6079,21 @@
     "unknown_note": "Bulwark ser bara upptagna tider i kalendrar som delats med dig. För de här personerna kan det inte avgöra om de är lediga eller inte delar.",
     "directory_off": "Bulwark kan inte slå upp personer på den här servern. Din administratör kan aktivera katalogsökningar i Stalwart.",
     "not_looked_up": "Det gick inte att slå upp den här adressen"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# person} other {# personer}}",
+    "add_people": "Lägg till personer eller en kontaktgrupp",
+    "empty_title": "Lägg till ditt team",
+    "empty": "Se direkt vem som är borta vilken dag och när flera är borta samtidigt.",
+    "person": "Person",
+    "free": "Tillgänglig",
+    "partly": "Delvis upptagen",
+    "partly_tentative": "Delvis preliminär",
+    "away": "Borta",
+    "away_tentative": "Kanske borta",
+    "tentative": "Preliminär",
+    "away_count": "Borta",
+    "away_rule": "Borta betyder upptagen från {start} till {end}, dagtimmarna i din kalender."
   },
   "scheduling_assistant": {
     "title": "Tillgänglighet",
@@ -9253,5 +9313,32 @@
       "save": "Spara",
       "save_note": "Användarna får ändringen inom 15 minuter"
     }
+  },
+  "shared_account_icon": {
+    "title": "Ändra ikon eller bild",
+    "preview_sidebar": "Förhandsvisning i sidopanel",
+    "tab_icon": "Ikon",
+    "tab_image": "Bild",
+    "background_color": "Bakgrundsfärg",
+    "custom_color": "Anpassad färg",
+    "choose_image": "Välj en bild",
+    "replace_image": "Ersätt bild",
+    "image_hint": "PNG, JPEG, WebP, GIF eller SVG (upp till 10 MB)",
+    "image_invalid": "Det gick inte att läsa bilden. Välj en PNG-, JPEG-, WebP-, GIF- eller SVG-fil.",
+    "image_too_large": "Bilden är för stor. Välj en fil under 10 MB.",
+    "loading_books": "Läser in adressböcker…",
+    "no_email_address": "Ingen e-postadress hittades för det här delade kontot, så det kan inte sparas som kontakt.",
+    "no_writable_book": "Det finns ingen skrivbar adressbok tillgänglig för att spara den här kontakten.",
+    "personal_fallback_notice": "Ingen skrivbar delad adressbok hittades. Den här ikonen sparas i din personliga adressbok, så bara du kan se den.",
+    "saved_in_book": "Sparad som kontakt i {book}",
+    "save_in_label": "Spara i adressbok",
+    "reset_to_initials": "Återställ till initialer",
+    "cancel": "Avbryt",
+    "save": "Spara",
+    "saving": "Sparar…",
+    "save_failed": "Det gick inte att spara ikonen",
+    "remove_failed": "Det gick inte att återställa ikonen",
+    "toast_saved": "Ikon för delat konto sparad",
+    "toast_removed": "Ikon för delat konto återställd till initialer"
   }
 }

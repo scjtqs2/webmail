@@ -118,6 +118,7 @@ export interface FeatureGates {
   accountArchivePasswordsEnabled: boolean;
   /** Composer "Custom" From: free-text sender address instead of an identity. */
   customFromEnabled: boolean;
+  subAddressingEnabled: boolean;
   /** The Archive action on messages (button, menus, hover, swipe, shortcut). */
   archiveActionEnabled: boolean;
   /** The sidebar lists the Tags above the shared mailboxes instead of below them. */
@@ -157,10 +158,11 @@ export const DEFAULT_FEATURE_GATES: FeatureGates = {
   crossUnreadViewEnabled: false,
   crossStarredViewEnabled: false,
   crossAllViewEnabled: false,
-  unifiedCrossAccountEnabled: false,
+  unifiedCrossAccountEnabled: true,
   accountArchiveEnabled: false,
   accountArchivePasswordsEnabled: false,
   customFromEnabled: true,
+  subAddressingEnabled: true,
   archiveActionEnabled: true,
   tagsAboveSharedEnabled: false,
   structuredMailEnabled: true,

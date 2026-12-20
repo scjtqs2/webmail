@@ -10,7 +10,7 @@
 // and a list the user closed with a click outside isn't drawn again until the focus has left the
 // frame and come back.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { InstalledPlugin } from '@/lib/plugin-types';
 
@@ -75,6 +75,11 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  cleanup();
+  // Flush jsdom 31's RenderingScheduler 16.67ms frame timer while fake timers
+  // are still active so its internal #timer resets to null before real timers
+  // resume; otherwise subsequent requestAnimationFrame calls never fire.
+  if (vi.isFakeTimers()) vi.advanceTimersByTime(50);
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.querySelectorAll('[data-test-layer]').forEach((el) => el.remove());
@@ -204,15 +209,21 @@ describe('an open list closes when the focus leaves the frame', () => {
   });
 
   it('closes when the focus leaves with no event the app hears', async () => {
-    const { open, list, enter } = await mount();
+    const { open, list, enter, dismissed } = await mount();
     fakeClock();
     enter();
     open('l1');
+    // Flush the 0 ms focusout check from entering the frame so closing below
+    // can only come from the focus poll / frame check.
+    await tick(50);
     expect(list()).not.toBeNull();
     // A browser that says nothing when the focus leaves the window from inside a frame.
     vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-    await tick(1000);
+    await tick(50);
+    expect(list()).not.toBeNull();
+    await tick(250);
     expect(list()).toBeNull();
+    dismissed('l1');
   });
 
   it('closes when the frame is taken out of the page', async () => {

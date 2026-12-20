@@ -700,6 +700,22 @@
       "forwarded_on": "Ви переслали це повідомлення {date}.",
       "forwarded": "Ви переслали це повідомлення."
     },
+    "license_activation": {
+      "label": "Ліцензія Bulwark",
+      "prompt": "Прикріплено файл ліцензії Bulwark.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Замінює ліцензію, встановлену зараз на цьому сервері.",
+      "activate": "Активувати ліцензію",
+      "replace": "Замінити ліцензію",
+      "activated": "Ліцензію Bulwark активовано на цьому сервері.",
+      "already_active": "Ця ліцензія Bulwark активна на цьому сервері.",
+      "newer_active": "На цьому сервері вже активна новіша версія цієї ліцензії Bulwark.",
+      "sign_in_prompt": "Прикріплено файл ліцензії Bulwark. Увійдіть у панель адміністратора, щоб активувати її на цьому сервері.",
+      "open_admin": "Відкрити налаштування ліцензії",
+      "sign_in_admin": "Увійти до адміністрування",
+      "read_failed": "Не вдалося прочитати файл ліцензії.",
+      "activate_failed": "Не вдалося активувати ліцензію."
+    },
     "edit_draft": "Редагувати",
     "copy_source": "Копіювати в буфер обміну",
     "source_loading": "Завантаження джерела",
@@ -715,6 +731,7 @@
     "download": "Завантажити",
     "download_all": "Завантажити все",
     "download_all_partial": "{count, plural, one {# вкладення не включено до ZIP-архіву.} few {# вкладення не включено до ZIP-архіву.} many {# вкладень не включено до ZIP-архіву.} other {# вкладення не включено до ZIP-архіву.}}",
+    "downloading": "Завантаження...",
     "from": "Від",
     "to": "до",
     "cc": "CC",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Видалити цю розмову назавжди?",
     "delete_conversation_forever_message": "{count, plural, one {Повернути її # повідомлення не вийде.} few {Повернути її # повідомлення не вийде.} many {Повернути її # повідомлень не вийде.} other {Повернути її # повідомлення не вийде.}}",
     "delete_mixed_message": "{forever, plural, one {# повідомлення буде видалено назавжди} few {# повідомлення буде видалено назавжди} many {# повідомлень буде видалено назавжди} other {# повідомлення буде видалено назавжди}}, {trash, plural, one {# буде переміщено в кошик} few {# буде переміщено в кошик} many {# буде переміщено в кошик} other {# буде переміщено в кошик}}.",
-    "leave_line": "{count, plural, one {Воно вийде з теки «{folder}» і залишиться в іншій теці.} few {# листи вийдуть з теки «{folder}» і залишаться в інших теках.} many {# листів вийдуть з теки «{folder}» і залишаться в інших теках.} other {# листа вийдуть з теки «{folder}» і залишаться в інших теках.}}"
+    "leave_line": "{count, plural, one {Воно вийде з теки «{folder}» і залишиться в іншій теці.} few {# листи вийдуть з теки «{folder}» і залишаться в інших теках.} many {# листів вийдуть з теки «{folder}» і залишаться в інших теках.} other {# листа вийдуть з теки «{folder}» і залишаться в інших теках.}}",
+    "leave_title": "Прибрати з «{folder}»?",
+    "remove": "Прибрати",
+    "delete_conversations_title": "{count, plural, one {Видалити цю розмову?} other {Видалити # розмов?}}",
+    "delete_conversations_message": "{count, plural, one {Її листи перемістяться до кошика.} other {Їхні листи перемістяться до кошика.}}",
+    "delete_conversations_confirm_message": "Ви впевнені, що хочете видалити {count, plural, one {1 розмову} other {# розмов}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Видалити цю розмову назавжди?} other {Видалити ці # розмов назавжди?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# лист буде видалено назавжди} other {# листів буде видалено назавжди}}, {leave, plural, one {# буде прибрано з «{folder}» і залишиться в іншій теці} other {# буде прибрано з «{folder}» і залишаться в інших теках}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# лист переміститься до кошика} other {# листів перемістяться до кошика}}, {leave, plural, one {# буде прибрано з «{folder}» і залишиться в іншій теці} other {# буде прибрано з «{folder}» і залишаться в інших теках}}.",
+    "delete_mixed_all": "{forever, plural, one {# лист буде видалено назавжди} other {# листів буде видалено назавжди}}, {trash, plural, other {# до кошика}}, {leave, plural, one {# буде прибрано з «{folder}» і залишиться в іншій теці} other {# буде прибрано з «{folder}» і залишаться в інших теках}}."
   },
   "external_mail": {
     "sender_label": "Зовнішнє",
@@ -1390,7 +1416,19 @@
       "back": "Назад до редагування"
     },
     "placeholder_words": {
-      "before": ["ваше", "ваш", "ваша", "ваші", "твоє", "твій", "твоя", "вставте", "вкажіть", "введіть", "додайте"],
+      "before": [
+        "ваше",
+        "ваш",
+        "ваша",
+        "ваші",
+        "твоє",
+        "твій",
+        "твоя",
+        "вставте",
+        "вкажіть",
+        "введіть",
+        "додайте"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1654,7 @@
     "row_only_drafts": "{count, plural, one {Без змін: це чернетка. Відкрийте Чернетки, щоб змінити її.} few {Без змін: це чернетки. Відкрийте Чернетки, щоб змінити їх.} many {Без змін: це чернетки. Відкрийте Чернетки, щоб змінити їх.} other {Без змін: це чернетки. Відкрийте Чернетки, щоб змінити їх.}}",
     "archive_own_copies": "{count, plural, one {Не заархівовано: це повідомлення надіслали ви, воно залишається в Надісланих.} few {Не заархівовано: ці повідомлення надіслали ви, вони залишаються в Надісланих.} many {Не заархівовано: ці повідомлення надіслали ви, вони залишаються в Надісланих.} other {Не заархівовано: ці повідомлення надіслали ви, вони залишаються в Надісланих.}}",
     "left_folder": "{count, plural, one {Прибрано з теки «{folder}». Воно залишилося в іншій теці.} few {# прибрано з теки «{folder}». Вони залишилися в інших теках.} many {# прибрано з теки «{folder}». Вони залишилися в інших теках.} other {# прибрано з теки «{folder}». Вони залишилися в інших теках.}}",
+    "plugin_stopped_action": "Плагін зупинив цю дію.",
     "error_loading": "Не вдалося завантажити електронні листи",
     "new_email": "Нова електронна пошта",
     "new_email_from": "Від {sender}",
@@ -1667,7 +1706,10 @@
     "emails_marked_unread": "{count, plural, one {# лист позначено непрочитаним} few {# листи позначено непрочитаними} many {# листів позначено непрочитаними} other {# листа позначено непрочитаними}}",
     "tag_removed": "Тег знято",
     "tag_removed_count": "{count, plural, one {Тег знято з # листа} few {Тег знято з # листів} many {Тег знято з # листів} other {Тег знято з # листа}}",
-    "new_mail_count": "{count, plural, one {# нове повідомлення} few {# нові повідомлення} many {# нових повідомлень} other {# нового повідомлення}}"
+    "new_mail_count": "{count, plural, one {# нове повідомлення} few {# нові повідомлення} many {# нових повідомлень} other {# нового повідомлення}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# лист видалено назавжди} other {# листів видалено назавжди}}, {leave, plural, other {# прибрано з «{folder}»}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# лист переміщено до кошика} other {# листів переміщено до кошика}}, {leave, plural, other {# прибрано з «{folder}»}}",
+    "deleted_mixed_all": "{forever, plural, one {# лист видалено назавжди} other {# листів видалено назавжди}}, {trash, plural, other {# до кошика}}, {leave, plural, other {# прибрано з «{folder}»}}"
   },
   "org_notice": {
     "label": "Оголошення",
@@ -1959,7 +2001,7 @@
       },
       "sidebar_account_switcher": {
         "label": "Перемикач облікових записів угорі бічної панелі"
-      },
+      },
       "show_rail_account_list": {
         "label": "Показувати аватари облікових записів на панелі навігації",
         "description": "Відображати кола окремих облікових записів у нижній частині панелі навігації для швидкого перемикання з кнопкою виходу внизу."
@@ -2113,17 +2155,17 @@
         "relax": "Розслабтеся"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Звук",
         "description": "Виберіть звук для сповіщень",
@@ -2249,14 +2291,14 @@
         "unread_first": "Спершу непрочитані"
       },
       "unread_section_size": {
-        "label": "Кількість непрочитаних у розділі",
-        "description": "Скільки найновіших непрочитаних листів показує розділ «Спершу непрочитані»",
         "5": "5 листів",
         "10": "10 листів",
         "15": "15 листів",
         "20": "20 листів",
         "25": "25 листів",
-        "50": "50 листів"
+        "50": "50 листів",
+        "label": "Кількість непрочитаних у розділі",
+        "description": "Скільки найновіших непрочитаних листів показує розділ «Спершу непрочитані»"
       },
       "clear_search_on_folder_change": {
         "label": "Очищати пошук під час перемикання тек",
@@ -2409,6 +2451,7 @@
         "label": "Розділювач підпису",
         "description": "Додавати перед підписом стандартний рядок-розділювач \"-- \" (RFC 3676). Вимкніть, якщо хочете переходити з повідомлення відразу до підпису."
       },
+      "allow_sub_addressing": "Дозволити під час написання листа додавати до адреси відправника позначку, як-от +tag.",
       "sub_address_delimiter": {
         "label": "Розділювач під-адреси",
         "description": "Символ, який відокремлює ім'я користувача від мітки під-адреси. Використовуйте розділювач, налаштований на вашому поштовому сервері (напр. user{delimiter}tag@domain.com).",
@@ -2543,6 +2586,14 @@
       "hide_inline_image_attachments": {
         "label": "Приховувати вбудовані зображення з вкладень",
         "description": "Зображення, вбудовані в тіло повідомлення, не відображаються як окремі вкладення"
+      },
+      "attachment_actions": {
+        "label": "Кнопки вкладень",
+        "description": "Виберіть, які кнопки показує вкладення над листом. Клацання по вкладенню, як і раніше, відкриває його",
+        "download": "Завантажити",
+        "save_to_files": "Зберегти у Файли",
+        "rename": "Перейменувати",
+        "copy_as_file": "Копіювати як файл"
       },
       "attachment_image_previews": {
         "label": "Показувати попередній перегляд зображень у вкладеннях",
@@ -2929,6 +2980,8 @@
         "label": "Відповідати автоматично",
         "description": "Надсилайте автоматичну відповідь людям, які надсилають вам електронні листи",
         "active": "Активний",
+        "scheduled": "Запланований",
+        "expired": "Завершений",
         "inactive": "Неактивний"
       },
       "date_range": {
@@ -4294,7 +4347,7 @@
       "manage": "Керувати правилами",
       "senders_count": "{count, plural, one {# відправника} few {# відправників} many {# відправників} other {# відправника}}",
       "cross_account": "Виберіть листи з одного облікового запису",
-      "opaque_hint": "Ваші фільтри відредаговано вручну. Відкрийте налаштування фільтрів",
+      "opaque_hint": "Ваші фільтри відредаговано вручну. Відкрийте налаштування фільтрів",
       "loading": "Завантаження правил…",
       "load_failed": "Не вдалося завантажити правила",
       "none": "Правил поки немає",
@@ -4403,7 +4456,8 @@
     "placeholder_folder_name": "Ім'я папки",
     "create": "Створити",
     "rename_confirm": "Перейменувати",
-    "hide_folder": "Приховати з бічної панелі"
+    "hide_folder": "Приховати з бічної панелі",
+    "change_shared_account_icon": "Змінити значок або зображення…"
   },
   "mail_p2_folders": {
     "all_folders": "Усі папки",
@@ -5165,6 +5219,8 @@
       "week_hint": "Тиждень (ж)",
       "day_hint": "День (d)",
       "agenda_hint": "Порядок денний (а)",
+      "team_week": "Тиждень команди",
+      "team_month": "Місяць команди",
       "tasks": "завдання",
       "tasks_hint": "Завдання (k)"
     },
@@ -5278,6 +5334,7 @@
       "remove": "видалити",
       "edit": "Редагувати",
       "email_placeholder": "Ім'я або електронна адреса",
+      "past_event": "Ця подія вже минула. Учасники не отримають сповіщень.",
       "send_invitations": "Надішліть запрошення учасникам",
       "status_summary": "{accepted} прийнято, {pending} очікує на розгляд",
       "invited_by": "Запрошення від {name}",
@@ -6677,6 +6734,21 @@
     "unknown_note": "Bulwark бачить зайнятість лише в календарях, якими з вами поділилися. Для цих людей він не відрізнить «вільно» від «немає доступу».",
     "directory_off": "Bulwark не може шукати людей на цьому сервері. Адміністратор може ввімкнути запити до каталогу в Stalwart.",
     "not_looked_up": "Не вдалося знайти цю адресу"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# особа} few {# особи} many {# осіб} other {# особи}}",
+    "add_people": "Додайте людей або групу контактів",
+    "empty_title": "Додайте свою команду",
+    "empty": "Одразу видно, хто в який день відсутній і коли відсутні кілька людей одночасно.",
+    "person": "Особа",
+    "free": "Вільний",
+    "partly": "Частково зайнятий",
+    "partly_tentative": "Частково попередньо",
+    "away": "Відсутній",
+    "away_tentative": "Можливо, відсутній",
+    "tentative": "Попередньо",
+    "away_count": "Відсутні",
+    "away_rule": "Відсутній означає зайнятий з {start} до {end}, у денні години вашого календаря."
   },
   "scheduling_assistant": {
     "title": "Зайнятість",
@@ -9238,5 +9310,32 @@
       "save": "Зберегти",
       "save_note": "Користувачі отримають зміну протягом 15 хвилин"
     }
+  },
+  "shared_account_icon": {
+    "title": "Змінити значок або зображення",
+    "preview_sidebar": "Попередній перегляд на бічній панелі",
+    "tab_icon": "Значок",
+    "tab_image": "Зображення",
+    "background_color": "Колір тла",
+    "custom_color": "Власний колір",
+    "choose_image": "Вибрати зображення",
+    "replace_image": "Замінити зображення",
+    "image_hint": "PNG, JPEG, WebP, GIF або SVG (до 10 МБ)",
+    "image_invalid": "Не вдалося прочитати це зображення. Виберіть файл PNG, JPEG, WebP, GIF або SVG.",
+    "image_too_large": "Зображення завелике. Виберіть файл розміром менше 10 МБ.",
+    "loading_books": "Завантаження адресних книг…",
+    "no_email_address": "Для цього спільного облікового запису не знайдено електронної адреси, тому його не можна зберегти як контакт.",
+    "no_writable_book": "Немає доступної адресної книги з правом запису для збереження цього контакту.",
+    "personal_fallback_notice": "Не знайдено спільної адресної книги з правом запису. Цей значок буде збережено у вашій особистій адресній книзі, тож його бачитимете лише ви.",
+    "saved_in_book": "Збережено як контакт у {book}",
+    "save_in_label": "Зберегти в адресну книгу",
+    "reset_to_initials": "Скинути до ініціалів",
+    "cancel": "Скасувати",
+    "save": "Зберегти",
+    "saving": "Збереження…",
+    "save_failed": "Не вдалося зберегти значок",
+    "remove_failed": "Не вдалося скинути значок",
+    "toast_saved": "Значок спільного облікового запису збережено",
+    "toast_removed": "Значок спільного облікового запису скинуто до ініціалів"
   }
 }

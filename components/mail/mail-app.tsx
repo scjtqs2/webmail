@@ -28,7 +28,7 @@ import { nextSendTime, scheduledShownTotal, withoutHeldSend } from "@/lib/held-s
 import { resumeHeldAnswers } from "@/lib/outgoing/held-answers";
 
 import { MobileHeader } from "@/components/layout/mobile-header";
-import { ThreadGroup, Email, Mailbox, UNIFIED_MAILBOX_IDS, UNIFIED_ROLE_BY_ID, CROSS_VIEW_BY_ID, isUnifiedMailboxId, isCrossViewId } from "@/lib/jmap/types";
+import { ThreadGroup, Email, Mailbox, UNIFIED_MAILBOX_IDS, UNIFIED_ROLE_BY_ID, CROSS_VIEW_BY_ID } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { useShallow } from "zustand/react/shallow";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -92,7 +92,7 @@ import { useProMultiAccountMailboxes } from "@/hooks/use-pro-multi-account-mailb
 import { phishingMarkedNow } from "@/hooks/use-phishing-report";
 import { labelSourceHeaders } from "@/lib/outgoing/classification";
 import { openMailImport } from "@/stores/mail-transfer-store";
-import { deliveryAddresses, resolveComposeAccountEmail } from "@/lib/reply-identity";
+import { deliveryAddresses, resolveComposeAccountEmail, resolveSharedMailboxEmail } from "@/lib/reply-identity";
 import { useProMultiAccountIdentities } from "@/hooks/use-pro-multi-account-identities";
 import { Mail, MailOpen, CheckSquare, RefreshCw, Reply, ReplyAll, Forward, Archive, Trash2, FolderInput, ShieldAlert, ShieldCheck, Upload, Star } from "@/components/icons";
 import { useRegisterCommands } from "@/lib/command-registry";
@@ -134,13 +134,14 @@ import { useMailLinkOnLoad } from "@/components/mail/use-mail-link-on-load";
 import { useFullscreenAddress } from "@/components/mail/use-fullscreen-address";
 import { useMailDeepLinks } from "@/components/mail/use-mail-deep-links";
 import { renderMailDialogs } from "@/components/mail/mail-dialogs";
-import { renderMailReader } from "@/components/mail/mail-reader";
+import { preloadEmailViewer, renderMailReader } from "@/components/mail/mail-reader";
+import { settleStartMailLink } from "@/stores/email/snapshot";
 import { renderPhoneConversation } from "@/components/mail/mail-phone-conversation";
 import { renderContinueDraftBanner } from "@/components/mail/mail-continue-draft-banner";
 import { renderMailList } from "@/components/mail/mail-list";
 import { renderMailSearchBar } from "@/components/mail/mail-search-bar";
 import { StableResizeHandle, renderMailFolderColumn } from "@/components/mail/mail-folder-column";
-import { renderMailTopBars } from "@/components/mail/mail-top-bars";
+import { renderMailTopBars, resolveMvTopBarScope } from "@/components/mail/mail-top-bars";
 import { renderMailComposer } from "@/components/mail/mail-page-composer";
 
 export interface MailAppProps {
@@ -320,6 +321,24 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     const link = parseMailPath(linkSegments ?? [], new URLSearchParams(initialLinkSearch('mail')));
     return link?.kind === 'message' || link?.kind === 'thread' ? link.kind : null;
   });
+  // Whether the page is still applying the link it was loaded on. The
+  // address is left as it was loaded until then (useMailHistory), so a
+  // reload never shows another folder's address in between.
+  const [startLinkPending, setStartLinkPending] = useState(() => {
+    if (isEmbedded || typeof window === 'undefined') return false;
+    return parseMailPath(linkSegments ?? [], new URLSearchParams(initialLinkSearch('mail'))) !== null;
+  });
+  const settleStartLink = useCallback(() => {
+    settleStartMailLink();
+    setDeepLinkPane(null);
+    setStartLinkPending(false);
+  }, []);
+  // A linked message needs the reader's code: fetched while the session is
+  // still being restored, not after.
+  useEffect(() => {
+    if (deepLinkPane !== null) preloadEmailViewer().catch(() => { /* tried again when the reader mounts */ });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /**
    * Mountain View's list cursor. `j` / `k` there move a highlight without
    * opening the conversation, marking it read or changing the URL - only
@@ -612,9 +631,10 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   // unified section does.
   const allInboxesReachable = enableUnifiedMailbox && crossAccountActive;
   const allInboxesSelected = selectedMailbox === UNIFIED_MAILBOX_IDS.inbox;
-  // The all-accounts folders and views merge every connected account only when
-  // cross-account is active; otherwise they stay within the active account.
-  const listSpansAccounts = crossAccountActive && (isUnifiedMailboxId(selectedMailbox) || isCrossViewId(selectedMailbox));
+  const { spansAccounts: listSpansAccounts, browsedAccountLabel } = useMemo(
+    () => resolveMvTopBarScope(selectedMailbox, selectedKeyword, viewMailboxes),
+    [selectedMailbox, selectedKeyword, viewMailboxes],
+  );
 
   // The node the Mountain View top bar renders under its search field; the filter
   // panel is portalled into it so it hangs off the control that opens it.
@@ -641,7 +661,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     activeAccountId, activeEmails, client, closePhoneConversation, conversationThread, cursorOnly, emails,
     fetchEmails, fetchScheduledEmails, isAuthenticated, isEmbedded, mailboxes, mvShell, selectEmail,
     selectMailbox, selectedEmail, selectedMailbox, setActiveView, setScheduledView, setShowComposer,
-    setSidebarOpen, showComposer, sidebarOpen, viewingAccountId,
+    setSidebarOpen, showComposer, sidebarOpen, startLinkPending, viewingAccountId,
   });
 
   // What the list row of the open message stands for: with one row per
@@ -1011,13 +1031,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   });
 
   useFullscreenAddress({
-    conversationThread, fullscreenReading, isEmbedded, proInterfaceActive, selectedEmail, setFullscreenReading,
-    showComposer,
+    addressHeld: startLinkPending, conversationThread, fullscreenReading, isEmbedded, proInterfaceActive, selectedEmail,
+    setFullscreenReading, showComposer,
   });
 
   useMailLinkOnLoad({
     applyMailDeepLinkRef, client, deepLinkHandledRef, emails, initialMailLoadDone, isAuthenticated,
-    linkSegments, mailboxes, proTakingOver, selectEmail, setDeepLinkPane,
+    linkSegments, mailboxes, proTakingOver, selectEmail, settleStartLink,
   });
 
   // The cursor only exists in Mountain View's desktop list. Narrower, the row it
@@ -1290,6 +1310,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     cc: composerSourceEmail.cc,
     bcc: composerSourceEmail.bcc,
     deliveredTo: deliveryAddresses(composerSourceEmail.headers),
+    sharedMailboxEmail: resolveSharedMailboxEmail(viewMailboxes, { selectedMailbox, email: composerSourceEmail }),
     subject: composerSourceEmail.subject,
     phishingMarked: phishingMarkedNow(composerSourceEmail),
     ...getQuoteBodies(composerSourceEmail),
@@ -1542,7 +1563,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     handleRenameFolderFromContextMenu, handleShareFolderFromContextMenu, handleDeleteFolderFromContextMenu,
     handleImportEmailFromContextMenu, handleRefreshMailboxes,
     sharingMailbox, setSharingMailboxId, supportsMailboxSharing,
-  } = useFolderActions({ client, mailboxes, selectedMailbox, confirmDialog, promptDialog, buildPopulatedUnifiedAccounts });
+  } = useFolderActions({ client, mailboxes: viewMailboxes, selectedMailbox, confirmDialog, promptDialog, buildPopulatedUnifiedAccounts });
 
   const handleLogout = logout;
 
@@ -1659,7 +1680,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       id: 'spam', label: conversationInJunk ? t('context_menu.not_spam') : t('context_menu.mark_as_spam'),
       icon: conversationInJunk ? ShieldCheck : ShieldAlert, shortcut: '!',
       when: () => !!paletteEmail && conversationSpamApplicable,
-      run: () => void (conversationInJunk ? handleUndoSpam(paletteEmail) : handleMarkAsSpam(paletteEmail)),
+      run: () => void (conversationInJunk
+        ? (paletteEmail && selectedEmail && paletteEmail.id === selectedEmail.id && selectedRowEmails.length > 1
+          ? handleUndoSpamRow(paletteEmail, selectedRowEmails)
+          : handleUndoSpam(paletteEmail))
+        : (paletteEmail && selectedEmail && paletteEmail.id === selectedEmail.id && selectedRowEmails.length > 1
+          ? handleSpamRow(paletteEmail, selectedRowEmails)
+          : handleMarkAsSpam(paletteEmail))),
     },
     // Into the open folder, as the folder's own menu does it.
     {
@@ -2005,7 +2032,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           handleClearSearch, handleInlineApp, handleMailboxSelect, handleManageApps, handleSearch,
           handleSelectContactSuggestion, inlineApp, isAdvancedSearchOpen, isRateLimited, isScheduledView,
           mvShell, rateLimitSecondsLeft, searchFilters, searchQuery, setFilterAnchor, setSearchQuery: handleSearchQueryChange,
-          setShowShortcutsModal, spansAccounts: listSpansAccounts, tCommon, toggleAdvancedSearch,
+          setShowShortcutsModal, spansAccounts: listSpansAccounts, browsedAccountLabel, tCommon, toggleAdvancedSearch,
         })}
         <div className="flex flex-1 overflow-hidden">
         {renderMailFolderColumn({
@@ -2115,7 +2142,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               handleClearSearch, handleCreateFolderFromContextMenu, handleEmptyFolderFromContextMenu,
               handleManualRefresh, handleMarkAllFoldersRead, handleMarkFolderRead, handleSearch,
               handleSelectContactSuggestion, isAdvancedSearchOpen, isManualRefreshing, isMobile,
-              isScheduledView, isUnifiedView, mailboxes, mobileSearchOpen, mvShell, renderSearchFolderSelect,
+              isScheduledView, isUnifiedView, mailboxes: viewMailboxes, mobileSearchOpen, mvShell, renderSearchFolderSelect,
               runAdvancedSearchNow, saveSearchButtons, savedSearchHelp, savedSearchHelpId, searchFilters,
               searchQuery, selectAllEmails, selectedEmailKeys, selectedFolderHasUnread, selectedMailbox,
               setMobileSearchOpen, setSearchFilters, setSearchQuery: handleSearchQueryChange, t,
@@ -2245,7 +2272,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 conversationThread, disableThreading, handleArchive, handleDelete, handleDeleteConversation,
                 handleDeleteConversationMessage, handleMoveConversation,
                 handleDiscardDraft, handleDownloadConversationAttachment, handleEditDraft, handleForward,
-                handleForwardAsAttachment, handleMarkAsSpam, handleMobileBack, handleMoveToMailbox,
+                handleForwardAsAttachment, handleMarkAsSpam, handleSpamRow, handleUndoSpamRow, handleMobileBack, handleMoveToMailbox,
                 handleReply, handleReplyAll, handleSetTag, handleTogglePinned, handleUndoSpam,
                 isLoadingConversation, isUnifiedView, mailboxes, markAsRead, markReadWithUndo,
                 reportDraftOpenFailure, selectedMailbox, setConversationEmails, tComposeUx, toastUpdateFailure,
@@ -2259,7 +2286,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   discardReplyDraft, discardingDraftIds, dockedReply, emptyPaneBesideList, fullscreenReading,
                   handleArchive, handleCancelScheduledSend, handleDelete, handleDeleteConversation, handleMoveConversation,
                   deleteReaderConversationEmail, handleDownloadAttachment, handleEditAsNew, handleEditDraft, handleEmailSelect, handleForward,
-                  handleForwardAsAttachment, handleLoadConversationEmail, handleMarkAsSpam,
+                  handleForwardAsAttachment, handleLoadConversationEmail, handleMarkAsSpam, handleSpamRow, handleUndoSpamRow,
                   handleMarkConversationEmailRead, handleMobileBack, handleMoveToMailbox, handleMvPopOut,
                   handleNavigateNext, handleNavigatePrev, handleQuickReply, handleReply, handleReplyAll,
                   handleSaveQuickReplyDraft, handleSetTag, handleTogglePinned, handleToggleStar,

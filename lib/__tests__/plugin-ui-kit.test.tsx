@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
     params ? `${key}(${Object.values(params).join(',')})` : key,
+  useLocale: () => 'en',
 }));
 
 const kit = await import('../plugin-sandbox/ui-kit');
@@ -312,7 +313,9 @@ describe('plugin dialog footer', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['Cancel', 'Send']);
     expect(buttons[0].className).toContain('border-input');
     expect(buttons[1]).toBeDisabled();
-    expect(buttons[1].querySelector('svg')).not.toBeNull();
+    // Named icons load lazily (components/icons/use-named-icon), so the glyph
+    // arrives a tick after the button.
+    await waitFor(() => expect(buttons[1].querySelector('svg')).not.toBeNull());
     expect(buttons[0].querySelector('svg')).toBeNull();
 
     fireEvent.click(buttons[0]);

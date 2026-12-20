@@ -700,6 +700,22 @@
       "forwarded_on": "{date}에 이 메일을 전달했어요.",
       "forwarded": "이 메일을 전달했어요."
     },
+    "license_activation": {
+      "label": "Bulwark 라이선스",
+      "prompt": "Bulwark 라이선스 파일이 첨부되어 있습니다.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "이 서버에 현재 설치된 라이선스를 교체합니다.",
+      "activate": "라이선스 활성화",
+      "replace": "라이선스 교체",
+      "activated": "이 서버에서 Bulwark 라이선스가 활성화되었습니다.",
+      "already_active": "이 Bulwark 라이선스는 이 서버에서 활성화되어 있습니다.",
+      "newer_active": "이 Bulwark 라이선스의 최신 버전이 이 서버에서 이미 활성화되어 있습니다.",
+      "sign_in_prompt": "Bulwark 라이선스 파일이 첨부되어 있습니다. 이 서버에서 활성화하려면 관리 패널에 로그인하세요.",
+      "open_admin": "라이선스 설정 열기",
+      "sign_in_admin": "관리자 로그인",
+      "read_failed": "라이선스 파일을 읽을 수 없습니다.",
+      "activate_failed": "라이선스를 활성화할 수 없습니다."
+    },
     "edit_draft": "수정",
     "copy_source": "클립보드에 복사",
     "source_loading": "원본을 불러오는 중",
@@ -715,6 +731,7 @@
     "download": "다운로드",
     "download_all": "모두 다운로드",
     "download_all_partial": "ZIP에 첨부파일 {count}개가 포함되지 않았습니다.",
+    "downloading": "다운로드 중...",
     "from": "보낸 사람",
     "to": "받는 사람",
     "cc": "참조",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "이 대화를 영구 삭제할까요?",
     "delete_conversation_forever_message": "{count, plural, other {대화의 메시지 #개를 되돌릴 수 없습니다.}}",
     "delete_mixed_message": "{forever, plural, other {메시지 #개는 영구 삭제되고}} {trash, plural, other {#개는 휴지통으로 이동해요}}.",
-    "leave_line": "{count, plural, other {메시지 #개가 {folder}에서 빠지고 다른 폴더에 남아요.}}"
+    "leave_line": "{count, plural, other {메시지 #개가 {folder}에서 빠지고 다른 폴더에 남아요.}}",
+    "leave_title": "{folder}에서 제거할까요?",
+    "remove": "제거",
+    "delete_conversations_title": "{count, plural, one {이 대화를 삭제할까요?} other {대화 #개를 삭제할까요?}}",
+    "delete_conversations_message": "{count, plural, one {포함된 메시지가 휴지통으로 이동합니다.} other {포함된 메시지가 휴지통으로 이동합니다.}}",
+    "delete_conversations_confirm_message": "{count, plural, one {대화 1개} other {대화 #개}}를 삭제할까요?",
+    "delete_conversations_forever_title": "{count, plural, one {이 대화를 영구 삭제할까요?} other {대화 #개를 영구 삭제할까요?}}",
+    "delete_mixed_forever_leave": "{forever, plural, other {#개는 영구 삭제되고}}, {leave, plural, other {#개는 {folder}에서 제거되어 다른 폴더에 남습니다}}.",
+    "delete_mixed_trash_leave": "{trash, plural, other {#개는 휴지통으로 이동하고}}, {leave, plural, other {#개는 {folder}에서 제거되어 다른 폴더에 남습니다}}.",
+    "delete_mixed_all": "{forever, plural, other {#개 영구 삭제}}, {trash, plural, other {#개 휴지통으로 이동}}, {leave, plural, other {#개는 {folder}에서 제거되어 다른 폴더에 남습니다}}."
   },
   "external_mail": {
     "sender_label": "외부",
@@ -1390,8 +1416,16 @@
       "back": "편집으로 돌아가기"
     },
     "placeholder_words": {
-      "before": ["귀하의", "당신의", "고객님의"],
-      "after": ["입력", "삽입", "추가"],
+      "before": [
+        "귀하의",
+        "당신의",
+        "고객님의"
+      ],
+      "after": [
+        "입력",
+        "삽입",
+        "추가"
+      ],
       "unfinished": []
     },
     "add_link": "링크 추가",
@@ -1616,6 +1650,7 @@
     "row_only_drafts": "{count, plural, other {변경하지 않았어요: 임시 보관 메일이에요. 바꾸려면 임시 보관함을 여세요.}}",
     "archive_own_copies": "{count, plural, other {보관하지 않았어요: 직접 보낸 메시지라 보낸편지함에 남아요.}}",
     "left_folder": "{count, plural, other {{folder}에서 #개를 뺐어요. 다른 폴더에 남아 있어요.}}",
+    "plugin_stopped_action": "플러그인이 이 작업을 중단했습니다.",
     "error_loading": "메일을 불러오지 못했어요",
     "new_email": "새 메일이 도착했어요",
     "new_email_from": "{sender}님이 보낸 메일",
@@ -1667,7 +1702,10 @@
     "emails_marked_unread": "{count, plural, other {메일 #개를 읽지 않음으로 표시했어요}}",
     "tag_removed": "태그를 뺐어요",
     "tag_removed_count": "{count, plural, other {메일 #개에서 태그를 뺐어요}}",
-    "new_mail_count": "{count, plural, other {새 메시지 #개}}"
+    "new_mail_count": "{count, plural, other {새 메시지 #개}}",
+    "deleted_mixed_forever_leave": "{forever, plural, other {#개 영구 삭제}}, {leave, plural, other {#개 {folder}에서 제거}}",
+    "deleted_mixed_trash_leave": "{trash, plural, other {#개 휴지통으로 이동}}, {leave, plural, other {#개 {folder}에서 제거}}",
+    "deleted_mixed_all": "{forever, plural, other {#개 영구 삭제}}, {trash, plural, other {#개 휴지통으로 이동}}, {leave, plural, other {#개 {folder}에서 제거}}"
   },
   "org_notice": {
     "label": "공지",
@@ -1959,7 +1997,7 @@
       },
       "sidebar_account_switcher": {
         "label": "사이드바 상단의 계정 전환기"
-      },
+      },
       "show_rail_account_list": {
         "label": "내비게이션 바에 계정 아바타 표시",
         "description": "내비게이션 바 아래에 계정 프로필을 표시해서 빠르게 전환할 수 있어요."
@@ -2113,17 +2151,17 @@
         "relax": "차분하게"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "소리",
         "description": "알림이 올 때 재생할 소리를 선택해 주세요",
@@ -2249,14 +2287,14 @@
         "unread_first": "읽지 않은 메일 먼저"
       },
       "unread_section_size": {
-        "label": "표시할 읽지 않은 메일 수",
-        "description": "'읽지 않은 메일 먼저' 섹션에 표시할 최신 읽지 않은 메일 수",
         "5": "5개",
         "10": "10개",
         "15": "15개",
         "20": "20개",
         "25": "25개",
-        "50": "50개"
+        "50": "50개",
+        "label": "표시할 읽지 않은 메일 수",
+        "description": "'읽지 않은 메일 먼저' 섹션에 표시할 최신 읽지 않은 메일 수"
       },
       "clear_search_on_folder_change": {
         "label": "폴더 전환 시 검색 지우기",
@@ -2409,6 +2447,7 @@
         "label": "서명 구분선",
         "description": "서명 앞에 표준 구분선 \"-- \" (RFC 3676)을 추가합니다. 본문에서 바로 서명으로 이어지길 원하면 해제하세요."
       },
+      "allow_sub_addressing": "메일 작성 시 보낸 사람 주소에 +tag 같은 태그를 추가할 수 있도록 허용합니다.",
       "sub_address_delimiter": {
         "label": "서브 주소 구분자",
         "description": "사용자 이름과 서브 주소 태그를 나누는 문자예요. 메일 서버가 사용하는 구분자에 맞춰 주세요 (예: user{delimiter}tag@domain.com).",
@@ -2543,6 +2582,14 @@
       "hide_inline_image_attachments": {
         "label": "첨부 파일 목록에서 인라인 이미지 숨기기",
         "description": "메시지 본문에 포함된 이미지는 별도의 첨부 파일로 표시되지 않습니다"
+      },
+      "attachment_actions": {
+        "label": "첨부 파일 버튼",
+        "description": "메시지 위 첨부 파일에 표시할 버튼을 선택하세요. 첨부 파일을 클릭하면 계속 열립니다",
+        "download": "다운로드",
+        "save_to_files": "파일에 저장",
+        "rename": "이름 바꾸기",
+        "copy_as_file": "파일로 복사"
       },
       "attachment_image_previews": {
         "label": "첨부 파일에 이미지 미리보기 표시",
@@ -2929,6 +2976,8 @@
         "label": "자동으로 응답하기",
         "description": "나에게 메일을 보낸 사람에게 자동으로 답장을 보내요",
         "active": "사용 중",
+        "scheduled": "예정",
+        "expired": "만료",
         "inactive": "사용 안 함"
       },
       "date_range": {
@@ -4294,7 +4343,7 @@
       "manage": "규칙 관리",
       "senders_count": "{count, plural, other {보낸 사람 #명}}",
       "cross_account": "한 계정의 메일만 선택하세요",
-      "opaque_hint": "필터가 직접 편집되었어요. 필터 설정을 여세요",
+      "opaque_hint": "필터가 직접 편집되었어요. 필터 설정을 여세요",
       "loading": "규칙을 불러오는 중…",
       "load_failed": "규칙을 불러올 수 없습니다",
       "none": "아직 규칙이 없습니다",
@@ -4403,7 +4452,8 @@
     "placeholder_folder_name": "폴더 이름",
     "create": "만들기",
     "rename_confirm": "이름 바꾸기",
-    "hide_folder": "사이드바에서 숨기기"
+    "hide_folder": "사이드바에서 숨기기",
+    "change_shared_account_icon": "아이콘 또는 이미지 변경…"
   },
   "mail_p2_folders": {
     "all_folders": "모든 폴더",
@@ -5165,6 +5215,8 @@
       "week_hint": "주간 (w)",
       "day_hint": "일간 (d)",
       "agenda_hint": "일정 목록 (a)",
+      "team_week": "팀 주간",
+      "team_month": "팀 월간",
       "tasks": "할 일",
       "tasks_hint": "할 일 (k)"
     },
@@ -5278,6 +5330,7 @@
       "remove": "삭제",
       "edit": "편집",
       "email_placeholder": "이름 또는 이메일 주소",
+      "past_event": "이미 종료된 일정입니다. 참석자에게 알림이 전송되지 않습니다.",
       "send_invitations": "참석자에게 초대장 보내기",
       "status_summary": "{accepted}명 수락, {pending}명 대기 중",
       "invited_by": "{name}님의 초대",
@@ -6677,6 +6730,21 @@
     "unknown_note": "Bulwark는 나와 공유된 캘린더의 바쁜 시간만 볼 수 있습니다. 이 사람들은 비어 있는지 공유하지 않은 것인지 구분할 수 없습니다.",
     "directory_off": "Bulwark가 이 서버에서 사람을 찾을 수 없습니다. 관리자가 Stalwart에서 디렉터리 조회를 켤 수 있습니다.",
     "not_looked_up": "이 주소를 찾을 수 없음"
+  },
+  "team_availability": {
+    "people": "{count, plural, other {#명}}",
+    "add_people": "사람 또는 연락처 그룹 추가",
+    "empty_title": "팀 추가",
+    "empty": "누가 어느 날 부재인지, 여러 사람이 동시에 부재인 날이 언제인지 한눈에 확인합니다.",
+    "person": "사람",
+    "free": "가능",
+    "partly": "일부 바쁨",
+    "partly_tentative": "일부 미정",
+    "away": "부재",
+    "away_tentative": "부재 가능",
+    "tentative": "미정",
+    "away_count": "부재 인원",
+    "away_rule": "부재는 캘린더의 하루 시간인 {start}부터 {end}까지 모두 바쁜 상태입니다."
   },
   "scheduling_assistant": {
     "title": "참석 가능 여부",
@@ -9238,5 +9306,32 @@
       "save": "저장",
       "save_note": "사용자에게 15분 이내에 반영됩니다"
     }
+  },
+  "shared_account_icon": {
+    "title": "아이콘 또는 이미지 변경",
+    "preview_sidebar": "사이드바 미리 보기",
+    "tab_icon": "아이콘",
+    "tab_image": "이미지",
+    "background_color": "배경색",
+    "custom_color": "사용자 지정 색상",
+    "choose_image": "이미지 선택",
+    "replace_image": "이미지 바꾸기",
+    "image_hint": "PNG, JPEG, WebP, GIF 또는 SVG(최대 10MB)",
+    "image_invalid": "해당 이미지를 읽을 수 없습니다. PNG, JPEG, WebP, GIF 또는 SVG 파일을 선택하세요.",
+    "image_too_large": "이미지가 너무 큽니다. 10MB 미만의 파일을 선택하세요.",
+    "loading_books": "주소록 불러오는 중…",
+    "no_email_address": "이 공유 계정의 이메일 주소를 찾을 수 없어 연락처로 저장할 수 없습니다.",
+    "no_writable_book": "이 연락처를 저장할 쓰기 가능한 주소록이 없습니다.",
+    "personal_fallback_notice": "쓰기 가능한 공유 주소록을 찾을 수 없습니다. 이 아이콘은 개인 주소록에 저장되므로 본인에게만 표시됩니다.",
+    "saved_in_book": "{book}에 연락처로 저장됨",
+    "save_in_label": "주소록에 저장",
+    "reset_to_initials": "이니셜로 재설정",
+    "cancel": "취소",
+    "save": "저장",
+    "saving": "저장 중…",
+    "save_failed": "아이콘 저장에 실패했습니다",
+    "remove_failed": "아이콘 재설정에 실패했습니다",
+    "toast_saved": "공유 계정 아이콘이 저장되었습니다",
+    "toast_removed": "공유 계정 아이콘이 이니셜로 재설정되었습니다"
   }
 }

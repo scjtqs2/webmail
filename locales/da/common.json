@@ -700,6 +700,22 @@
       "forwarded_on": "Du videresendte denne besked {date}.",
       "forwarded": "Du har videresendt denne besked."
     },
+    "license_activation": {
+      "label": "Bulwark-licens",
+      "prompt": "Bulwark-licensfil vedhæftet.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Erstatter den licens, der i øjeblikket er installeret på denne server.",
+      "activate": "Aktivér licens",
+      "replace": "Erstat licens",
+      "activated": "Bulwark-licens aktiveret på denne server.",
+      "already_active": "Denne Bulwark-licens er aktiv på denne server.",
+      "newer_active": "En nyere version af denne Bulwark-licens er allerede aktiv på denne server.",
+      "sign_in_prompt": "Bulwark-licensfil vedhæftet. Log ind i administrationspanelet for at aktivere den på denne server.",
+      "open_admin": "Åbn licensindstillinger",
+      "sign_in_admin": "Log ind i administrationen",
+      "read_failed": "Licensfilen kunne ikke læses.",
+      "activate_failed": "Licensen kunne ikke aktiveres."
+    },
     "edit_draft": "Redigér",
     "copy_source": "Kopier til udklipsholder",
     "source_loading": "Indlæser kilden",
@@ -715,6 +731,7 @@
     "download": "Download",
     "download_all": "Download alle",
     "download_all_partial": "{count, plural, one {# vedhæftet fil blev udeladt fra ZIP-filen.} other {# vedhæftede filer blev udeladt fra ZIP-filen.}}",
+    "downloading": "Downloader...",
     "from": "Fra",
     "to": "Til",
     "cc": "CC",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Slet denne samtale permanent?",
     "delete_conversation_forever_message": "{count, plural, one {Du kan ikke få dens besked tilbage.} other {Du kan ikke få dens # beskeder tilbage.}}",
     "delete_mixed_message": "{forever, plural, one {# besked slettes permanent} other {# beskeder slettes permanent}}, {trash, plural, other {# flyttes til papirkurven}}.",
-    "leave_line": "{count, plural, one {Den forlader {folder} og bliver i sin anden mappe.} other {# beskeder forlader {folder} og bliver i deres andre mapper.}}"
+    "leave_line": "{count, plural, one {Den forlader {folder} og bliver i sin anden mappe.} other {# beskeder forlader {folder} og bliver i deres andre mapper.}}",
+    "leave_title": "Fjern fra {folder}?",
+    "remove": "Fjern",
+    "delete_conversations_title": "{count, plural, one {Slet denne samtale?} other {Slet # samtaler?}}",
+    "delete_conversations_message": "{count, plural, one {Dens beskeder flyttes til papirkurven.} other {Deres beskeder flyttes til papirkurven.}}",
+    "delete_conversations_confirm_message": "Er du sikker på, at du vil slette {count, plural, one {1 samtale} other {# samtaler}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Slet denne samtale permanent?} other {Slet disse # samtaler permanent?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# besked slettes permanent} other {# beskeder slettes permanent}}, {leave, plural, one {# fjernes fra {folder} og bliver i sin anden mappe} other {# fjernes fra {folder} og bliver i deres andre mapper}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# besked flyttes til papirkurven} other {# beskeder flyttes til papirkurven}}, {leave, plural, one {# fjernes fra {folder} og bliver i sin anden mappe} other {# fjernes fra {folder} og bliver i deres andre mapper}}.",
+    "delete_mixed_all": "{forever, plural, one {# besked slettes permanent} other {# beskeder slettes permanent}}, {trash, plural, other {# til papirkurven}}, {leave, plural, one {# fjernes fra {folder} og bliver i sin anden mappe} other {# fjernes fra {folder} og bliver i deres andre mapper}}."
   },
   "external_mail": {
     "sender_label": "Ekstern",
@@ -1392,7 +1418,14 @@
       "back": "Tilbage til redigering"
     },
     "placeholder_words": {
-      "before": ["din", "dit", "dine", "indsæt", "tilføj", "skriv"],
+      "before": [
+        "din",
+        "dit",
+        "dine",
+        "indsæt",
+        "tilføj",
+        "skriv"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1649,7 @@
     "row_only_drafts": "{count, plural, one {Ikke ændret: det er en kladde. Åbn Kladder for at ændre den.} other {Ikke ændret: det er kladder. Åbn Kladder for at ændre dem.}}",
     "archive_own_copies": "{count, plural, one {Ikke arkiveret: du har selv sendt beskeden, så den bliver i Sendt.} other {Ikke arkiveret: du har selv sendt beskederne, så de bliver i Sendt.}}",
     "left_folder": "{count, plural, one {Fjernet fra {folder}. Den bliver i sin anden mappe.} other {# fjernet fra {folder}. De bliver i deres andre mapper.}}",
+    "plugin_stopped_action": "Et plugin stoppede dette.",
     "error_loading": "Kunne ikke indlæse e-mails",
     "new_email": "Ny e-mail",
     "new_email_from": "Fra {sender}",
@@ -1667,7 +1701,10 @@
     "emails_marked_unread": "{count, plural, one {# e-mail markeret som ulæst} other {# e-mails markeret som ulæst}}",
     "tag_removed": "Tag fjernet",
     "tag_removed_count": "{count, plural, one {Tag fjernet fra # e-mail} other {Tag fjernet fra # e-mails}}",
-    "new_mail_count": "{count, plural, one {# ny besked} other {# nye beskeder}}"
+    "new_mail_count": "{count, plural, one {# ny besked} other {# nye beskeder}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# besked slettet permanent} other {# beskeder slettet permanent}}, {leave, plural, other {# fjernet fra {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# besked flyttet til papirkurven} other {# beskeder flyttet til papirkurven}}, {leave, plural, other {# fjernet fra {folder}}}",
+    "deleted_mixed_all": "{forever, plural, one {# besked slettet permanent} other {# beskeder slettet permanent}}, {trash, plural, other {# til papirkurven}}, {leave, plural, other {# fjernet fra {folder}}}"
   },
   "org_notice": {
     "label": "Meddelelse",
@@ -1962,7 +1999,7 @@
       },
       "sidebar_account_switcher": {
         "label": "Kontoskifter øverst i sidepanelet"
-      },
+      },
       "show_rail_account_list": {
         "label": "Vis kontoavatarer på navigationslinje",
         "description": "Vis individuelle kontocirkler nederst på navigationslinjen for hurtig skift, med en log-ud-knap nedenunder."
@@ -2162,17 +2199,17 @@
         "error_teardown": "Push er slået fra i denne browser, men mailserveren eller relayet kunne ikke nås. Der kan stadig komme notifikationer i nogle dage. Vil du stoppe dem før, så slå avancerede indstillinger til, når du er online igen, og tilbagekald denne enhed under Registrerede enheder."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Lyd",
         "description": "Vælg hvilken lyd der skal afspilles for notifikationer",
@@ -2252,14 +2289,14 @@
         "unread_first": "Ulæste først"
       },
       "unread_section_size": {
-        "label": "Viste ulæste beskeder",
-        "description": "Hvor mange af dine nyeste ulæste beskeder sektionen \"Ulæste først\" viser",
         "5": "5 beskeder",
         "10": "10 beskeder",
         "15": "15 beskeder",
         "20": "20 beskeder",
         "25": "25 beskeder",
-        "50": "50 beskeder"
+        "50": "50 beskeder",
+        "label": "Viste ulæste beskeder",
+        "description": "Hvor mange af dine nyeste ulæste beskeder sektionen \"Ulæste først\" viser"
       },
       "clear_search_on_folder_change": {
         "label": "Ryd søgningen ved skift af mappe",
@@ -2412,6 +2449,7 @@
         "label": "Signatur-afgrænser",
         "description": "Præfiksér signaturen med standard \"-- \"-afgrænserlinjen (RFC 3676). Slå fra, hvis du hellere vil gå direkte fra din besked til signaturen."
       },
+      "allow_sub_addressing": "Lad brugere føje et mærke som +tag til afsenderadressen, når de skriver en besked.",
       "sub_address_delimiter": {
         "label": "Underadresse-afgrænser",
         "description": "Tegn der adskiller dit brugernavn fra et underadresse-tag. Match afgrænseren som din mailserver bruger (f.eks. bruger{delimiter}tag@domæne.dk).",
@@ -2546,6 +2584,14 @@
       "hide_inline_image_attachments": {
         "label": "Skjul indlejrede billeder fra vedhæftninger",
         "description": "Billeder indlejret i beskedteksten vises ikke som separate vedhæftninger"
+      },
+      "attachment_actions": {
+        "label": "Knapper på vedhæftninger",
+        "description": "Vælg hvilke knapper en vedhæftning over beskeden viser. Et klik på vedhæftningen åbner den stadig",
+        "download": "Download",
+        "save_to_files": "Gem i Filer",
+        "rename": "Omdøb",
+        "copy_as_file": "Kopiér som fil"
       },
       "attachment_image_previews": {
         "label": "Vis billedforhåndsvisninger i vedhæftninger",
@@ -2932,6 +2978,8 @@
         "label": "Svar automatisk",
         "description": "Send et automatisk svar til personer, der skriver til dig",
         "active": "Aktiv",
+        "scheduled": "Planlagt",
+        "expired": "Udløbet",
         "inactive": "Inaktiv"
       },
       "date_range": {
@@ -4294,7 +4342,7 @@
       "manage": "Administrer regler",
       "senders_count": "{count, plural, one {# afsender} other {# afsendere}}",
       "cross_account": "Vælg beskeder fra én konto",
-      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne",
+      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne",
       "loading": "Indlæser regler…",
       "load_failed": "Reglerne kunne ikke indlæses",
       "none": "Ingen regler endnu",
@@ -4403,7 +4451,8 @@
     "delete_with_contents_title": "Mappen er ikke tom",
     "delete_with_contents_message": "Mappen \"{name}\" indeholder stadig {count, plural, one {1 besked} other {# beskeder}}. Slet mappen og alle dens beskeder? Dette kan ikke fortrydes.",
     "delete_with_contents_confirm": "Slet mappe og beskeder",
-    "hide_folder": "Skjul i sidepanelet"
+    "hide_folder": "Skjul i sidepanelet",
+    "change_shared_account_icon": "Skift ikon eller billede…"
   },
   "mail_p2_folders": {
     "all_folders": "Alle mapper",
@@ -5165,6 +5214,8 @@
       "week_hint": "Uge (w)",
       "day_hint": "Dag (d)",
       "agenda_hint": "Agenda (a)",
+      "team_week": "Teamuge",
+      "team_month": "Teammåned",
       "tasks": "Opgaver",
       "tasks_hint": "Opgaver (k)"
     },
@@ -5278,6 +5329,7 @@
       "remove": "Fjern",
       "edit": "Redigér",
       "email_placeholder": "Navn eller e-mailadresse",
+      "past_event": "Denne begivenhed er slut. Deltagerne får ikke besked.",
       "send_invitations": "Send invitationer til deltagere",
       "status_summary": "{accepted} accepteret, {pending} afventer",
       "invited_by": "Invitation fra {name}",
@@ -6019,6 +6071,21 @@
     "unknown_note": "Bulwark ser kun optagede tider i kalendere, der er delt med dig. For disse personer kan den ikke skelne ledig fra ikke delt.",
     "directory_off": "Bulwark kan ikke slå personer op på denne server. Din administrator kan slå katalogforespørgsler til i Stalwart.",
     "not_looked_up": "Adressen kunne ikke slås op"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# person} other {# personer}}",
+    "add_people": "Tilføj personer eller en kontaktgruppe",
+    "empty_title": "Tilføj dit team",
+    "empty": "Se med det samme, hvem der er væk hvilken dag, og hvornår flere er væk på én gang.",
+    "person": "Person",
+    "free": "Ledig",
+    "partly": "Delvist optaget",
+    "partly_tentative": "Delvist foreløbig",
+    "away": "Væk",
+    "away_tentative": "Måske væk",
+    "tentative": "Foreløbig",
+    "away_count": "Væk",
+    "away_rule": "Væk betyder optaget fra {start} til {end}, din kalenders dagtimer."
   },
   "scheduling_assistant": {
     "title": "Tilgængelighed",
@@ -9238,5 +9305,32 @@
       "save": "Gem",
       "save_note": "Brugerne får ændringen inden for 15 minutter"
     }
+  },
+  "shared_account_icon": {
+    "title": "Skift ikon eller billede",
+    "preview_sidebar": "Forhåndsvisning i sidepanel",
+    "tab_icon": "Ikon",
+    "tab_image": "Billede",
+    "background_color": "Baggrundsfarve",
+    "custom_color": "Brugerdefineret farve",
+    "choose_image": "Vælg et billede",
+    "replace_image": "Erstat billede",
+    "image_hint": "PNG, JPEG, WebP, GIF eller SVG (op til 10 MB)",
+    "image_invalid": "Kunne ikke læse billedet. Vælg en PNG-, JPEG-, WebP-, GIF- eller SVG-fil.",
+    "image_too_large": "Billedet er for stort. Vælg en fil under 10 MB.",
+    "loading_books": "Indlæser adressebøger…",
+    "no_email_address": "Der blev ikke fundet nogen e-mailadresse for denne delte konto, så den kan ikke gemmes som kontakt.",
+    "no_writable_book": "Der er ingen skrivbar adressebog tilgængelig til at gemme denne kontakt.",
+    "personal_fallback_notice": "Der blev ikke fundet nogen skrivbar delt adressebog. Dette ikon gemmes i din personlige adressebog, så kun du kan se det.",
+    "saved_in_book": "Gemt som kontakt i {book}",
+    "save_in_label": "Gem i adressebog",
+    "reset_to_initials": "Nulstil til initialer",
+    "cancel": "Annuller",
+    "save": "Gem",
+    "saving": "Gemmer…",
+    "save_failed": "Kunne ikke gemme ikon",
+    "remove_failed": "Kunne ikke nulstille ikon",
+    "toast_saved": "Ikon for delt konto gemt",
+    "toast_removed": "Ikon for delt konto nulstillet til initialer"
   }
 }

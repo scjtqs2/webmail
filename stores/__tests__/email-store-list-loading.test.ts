@@ -10,7 +10,7 @@ import { clearAllStores, evictAll, restoreAccount, snapshotAccount } from '@/lib
 import { clearAllHooks, emailHooks } from '@/lib/plugin-hooks';
 import { JMAPClient } from '@/lib/jmap/client';
 import { createStore } from 'zustand/vanilla';
-import { bootEmailSnapshot } from '@/stores/email/snapshot';
+import { bootEmailSnapshot, settleStartMailLink } from '@/stores/email/snapshot';
 import { forgetMailSnapshot, useOfflineStore } from '@/lib/offline/state';
 import { useMessageListTabsStore } from '@/stores/message-list-tabs-store';
 import { invalidateUnifiedMailboxes } from '@/stores/email/account-clients';
@@ -1400,6 +1400,22 @@ describe('switch repaint', () => {
       expect(useEmailStore.getState().emailListSync?.state).toBe('s2');
     });
 
+    it("re-reads the page when the rows' baseline is another account's", async () => {
+      // Rows of another login in a folder with the same id (every Stalwart
+      // Inbox is "a"): catching them up against this account's state kept
+      // them on screen until the folder was clicked again (#2129).
+      restoreRows(UNREAD_FIRST);
+      useEmailStore.setState({ emailListSync: { state: 's1', accountId: 'other', mailboxId: 'inbox' } });
+      const { client, getEmails, getEmailChanges } = makeClient();
+
+      await useEmailStore.getState().fetchEmails(client, 'inbox', { background: true });
+
+      expect(getEmailChanges).not.toHaveBeenCalled();
+      expect(getEmails).toHaveBeenCalled();
+      expect(useEmailStore.getState().emails.map((e) => e.id)).toEqual(['b', 'a']);
+      expect(useEmailStore.getState().emailListSync).toEqual({ state: 's2', accountId: 'acc', mailboxId: 'inbox' });
+    });
+
     it('re-reads the page when the order changed since the rows were fetched', async () => {
       restoreRows([]);
       const { client, getEmails } = makeClient();
@@ -1600,7 +1616,11 @@ describe('snapshot account', () => {
       return bootStore().getState();
     }
 
-    afterEach(() => window.history.replaceState(null, '', '/'));
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
+      // The link read at boot stays with the store module until a page applies it.
+      settleStartMailLink();
+    });
 
     it('opens the own inbox on a plain visit and drops rows cached for another folder', () => {
       const state = boot('/en', { mailboxes: FOLDERS, selectedMailbox: 'm-trash', emails: TRASH_ROWS, totalEmails: 1 });
@@ -1633,6 +1653,29 @@ describe('snapshot account', () => {
       const state = boot('/mail/folder/shared-inbox', { mailboxes: FOLDERS, selectedMailbox: 'm-trash', emails: TRASH_ROWS });
       expect(state.selectedMailbox).toBe('shared-inbox');
       expect(state.emails).toHaveLength(0);
+    });
+
+    // Reloading a message of a shared account's inbox showed the own inbox,
+    // and its mail, until the message was open.
+    describe('for a message link', () => {
+      const ACCOUNT_FOLDERS = [
+        { id: 'm-inbox', name: 'Inbox', role: 'inbox', accountId: 'acc' },
+        { id: 'shr:inbox', originalId: 'inbox', name: 'Inbox', role: 'inbox', accountId: 'shr', isShared: true },
+        { id: 'shr:archive', originalId: 'archive', name: 'Archive', role: 'archive', accountId: 'shr', isShared: true },
+      ];
+
+      it('opens the inbox of the shared account the link names', () => {
+        const state = boot('/en/mail/message/e9?owner=shr', { mailboxes: ACCOUNT_FOLDERS, selectedMailbox: 'm-inbox', emails: [{ id: 'e2' }] });
+        expect(state.selectedMailbox).toBe('shr:inbox');
+        expect(state.emails).toHaveLength(0);
+      });
+
+      // A reload of an open message: the folder it was opened from is the one saved.
+      it('keeps the saved folder and its rows when it is in the link\'s account', () => {
+        const state = boot('/en/mail/message/e9?owner=shr', { mailboxes: ACCOUNT_FOLDERS, selectedMailbox: 'shr:archive', emails: [{ id: 'e9' }] });
+        expect(state.selectedMailbox).toBe('shr:archive');
+        expect(state.emails.map(e => e.id)).toEqual(['e9']);
+      });
     });
 
     it('starts in the own inbox when the linked folder is not in the snapshot', () => {

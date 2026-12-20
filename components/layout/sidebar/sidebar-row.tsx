@@ -133,9 +133,11 @@ function SidebarRowCounts({
   const unreadClass = totalCount > 0
     ? "text-xs font-semibold tabular-nums text-foreground"
     : cn(
-        "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums leading-none",
+        "rounded-full px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums leading-none",
         isSelected
-          ? "bg-primary/15 text-primary"
+          // Foreground, not primary: primary text on the selected row's
+          // primary tint falls under WCAG AA's 4.5:1 at this size.
+          ? "bg-primary/15 text-foreground"
           : "bg-muted text-foreground/85",
       );
   const totalClass = "text-xs tabular-nums text-muted-foreground";
@@ -194,6 +196,7 @@ function menuEventAt(element: HTMLElement, point?: { clientX: number; clientY: n
 interface SidebarRowProps {
   icon: ReactNode;
   label: string;
+  originalName?: string;
   /** Progressively shorter renderings of `label`, longest first. The widest one
    *  that fits the row is shown; without this the full label is used. */
   labelCandidates?: string[];
@@ -240,6 +243,7 @@ interface SidebarRowProps {
 export function SidebarRow({
   icon,
   label,
+  originalName,
   labelCandidates,
   depth = 0,
   isSelected = false,
@@ -299,6 +303,7 @@ export function SidebarRow({
   // was (12px in, the centre of the 40px square) and the name and count
   // follow it, so nothing under the pointer moves.
   const railLabels = useContext(RailLabelsContext) && railItem;
+  const hint = originalName ? `${label} (${originalName})` : undefined;
   const [labelRef, shortenedLabel] = useShortenedText(labelCandidates ?? [label]);
   // Touch has no right-click: a long-press opens the same menu (R7), and a
   // ⋮ shows it too.
@@ -343,7 +348,7 @@ export function SidebarRow({
       data-rail-key={railKey ?? testMailboxId ?? undefined}
       style={railItem ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
       className={cn(
-        "group flex items-center tap:min-h-[44px] text-[13px] transition-colors duration-150",
+        "group flex items-center tap:min-h-[44px] text-[0.8125rem] transition-colors duration-150",
         // Folded, every item is the same square on one grid, as in Outlook's
         // folded pane: the button carries the hover and the selection, and a
         // bar at the column's edge marks the open one.
@@ -423,7 +428,7 @@ export function SidebarRow({
           isVirtual && "cursor-default select-none"
         )}
         // Folded, the name and count are only in the tooltip.
-        title={isCollapsed && !railLabels ? (accessibleName ?? label) : undefined}
+        title={isCollapsed && !railLabels ? (hint ?? accessibleName ?? label) : undefined}
         data-rail-labels={railLabels ? "" : undefined}
       >
         <span className="relative flex items-center justify-center flex-shrink-0 w-4 h-4" data-rail-icon={railItem ? "" : undefined}>
@@ -435,7 +440,7 @@ export function SidebarRow({
               ref={labelRef}
               data-testid="rail-label"
               className="flex-1 min-w-0 truncate"
-              onPointerEnter={(e) => titleIfCut(e.currentTarget, label, shortenedLabel !== label)}
+              onPointerEnter={(e) => titleIfCut(e.currentTarget, hint ?? label, !!hint || shortenedLabel !== label)}
             >
               {shortenedLabel}
             </span>
@@ -470,8 +475,8 @@ export function SidebarRow({
             <span
               ref={labelRef}
               className="flex-1 truncate"
-              title={shortenedLabel !== label ? label : undefined}
-              onPointerEnter={(e) => titleIfCut(e.currentTarget, label, shortenedLabel !== label)}
+              title={hint ?? (shortenedLabel !== label ? label : undefined)}
+              onPointerEnter={(e) => titleIfCut(e.currentTarget, hint ?? label, !!hint || shortenedLabel !== label)}
             >
               {shortenedLabel}
             </span>

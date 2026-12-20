@@ -700,6 +700,22 @@
       "forwarded_on": "您已于 {date} 转发此邮件。",
       "forwarded": "您已转发此邮件。"
     },
+    "license_activation": {
+      "label": "Bulwark 许可证",
+      "prompt": "已附加 Bulwark 许可证文件。",
+      "details": "{customer} · {plan}",
+      "replaces_current": "将替换当前安装在此服务器上的许可证。",
+      "activate": "激活许可证",
+      "replace": "替换许可证",
+      "activated": "已在此服务器上激活 Bulwark 许可证。",
+      "already_active": "此 Bulwark 许可证已在此服务器上激活。",
+      "newer_active": "此 Bulwark 许可证的更新版本已在此服务器上激活。",
+      "sign_in_prompt": "已附加 Bulwark 许可证文件。请登录管理面板以在此服务器上激活。",
+      "open_admin": "打开许可证设置",
+      "sign_in_admin": "登录管理面板",
+      "read_failed": "无法读取许可证文件。",
+      "activate_failed": "无法激活许可证。"
+    },
     "edit_draft": "编辑",
     "copy_source": "复制到剪贴板",
     "source_loading": "正在加载源代码",
@@ -715,6 +731,7 @@
     "download": "下载",
     "download_all": "全部下载",
     "download_all_partial": "有 {count} 个附件未包含在 ZIP 中。",
+    "downloading": "正在下载…",
     "from": "发件人",
     "to": "收件人",
     "cc": "抄送",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "永久删除此会话？",
     "delete_conversation_forever_message": "{count, plural, other {会话中的 # 封邮件删除后无法恢复。}}",
     "delete_mixed_message": "{forever, plural, other {# 封邮件将被永久删除}}，{trash, plural, other {# 封将移到废纸篓}}。",
-    "leave_line": "{count, plural, other {# 封邮件将离开{folder}，仍保留在其他文件夹中。}}"
+    "leave_line": "{count, plural, other {# 封邮件将离开{folder}，仍保留在其他文件夹中。}}",
+    "leave_title": "从{folder}中移除？",
+    "remove": "移除",
+    "delete_conversations_title": "{count, plural, one {删除此会话？} other {删除 # 个会话？}}",
+    "delete_conversations_message": "{count, plural, one {其中的邮件将移至回收站。} other {其中的邮件将移至回收站。}}",
+    "delete_conversations_confirm_message": "确定要删除 {count, plural, one {1 个会话} other {# 个会话}}吗？",
+    "delete_conversations_forever_title": "{count, plural, one {永久删除此会话？} other {永久删除这 # 个会话？}}",
+    "delete_mixed_forever_leave": "{forever, plural, other {# 封邮件将被永久删除}}，{leave, plural, other {# 封将从{folder}移除并保留在其他文件夹中}}。",
+    "delete_mixed_trash_leave": "{trash, plural, other {# 封邮件将移至回收站}}，{leave, plural, other {# 封将从{folder}移除并保留在其他文件夹中}}。",
+    "delete_mixed_all": "{forever, plural, other {# 封将被永久删除}}，{trash, plural, other {# 封移至回收站}}，{leave, plural, other {# 封将从{folder}移除并保留在其他文件夹中}}。"
   },
   "external_mail": {
     "sender_label": "外部",
@@ -1390,7 +1416,16 @@
       "back": "返回编辑"
     },
     "placeholder_words": {
-      "before": ["您的-", "你的-", "贵公司-", "插入-", "输入-", "填写-", "添加-", "在此-"],
+      "before": [
+        "您的-",
+        "你的-",
+        "贵公司-",
+        "插入-",
+        "输入-",
+        "填写-",
+        "添加-",
+        "在此-"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1651,7 @@
     "row_only_drafts": "{count, plural, other {未更改：这些是草稿。请打开草稿箱进行更改。}}",
     "archive_own_copies": "{count, plural, other {未归档：这些是你发送的邮件，仍保留在已发送中。}}",
     "left_folder": "{count, plural, other {已从{folder}移出 # 封。仍保留在其他文件夹中。}}",
+    "plugin_stopped_action": "插件已阻止此操作。",
     "error_loading": "无法加载邮件",
     "new_email": "新邮件",
     "new_email_from": "来自 {sender}",
@@ -1667,7 +1703,10 @@
     "emails_marked_unread": "{count, plural, other {已将 # 封邮件标记为未读}}",
     "tag_removed": "已移除标签",
     "tag_removed_count": "{count, plural, other {已从 # 封邮件移除标签}}",
-    "new_mail_count": "{count, plural, other {# 封新邮件}}"
+    "new_mail_count": "{count, plural, other {# 封新邮件}}",
+    "deleted_mixed_forever_leave": "{forever, plural, other {# 封已永久删除}}，{leave, plural, other {# 封已从{folder}移除}}",
+    "deleted_mixed_trash_leave": "{trash, plural, other {# 封已移至回收站}}，{leave, plural, other {# 封已从{folder}移除}}",
+    "deleted_mixed_all": "{forever, plural, other {# 封已永久删除}}，{trash, plural, other {# 封已移至回收站}}，{leave, plural, other {# 封已从{folder}移除}}"
   },
   "org_notice": {
     "label": "公告",
@@ -1959,7 +1998,7 @@
       },
       "sidebar_account_switcher": {
         "label": "侧边栏顶部的账户切换器"
-      },
+      },
       "show_rail_account_list": {
         "label": "在导航导轨上显示账户头像",
         "description": "在导航栏底部显示账户头像，方便快速切换；下方会保留退出按钮。"
@@ -2113,17 +2152,17 @@
         "relax": "放松"
       },
       "push_all": {
-          "title": "所有账户",
-          "description": "一次为多个账户打开或关闭推送。一个浏览器订阅即可服务所有账户。",
-          "select_all": "选择所有已连接的账户",
-          "state_on": "通知已开启",
-          "state_off": "通知已关闭",
-          "enable_selected": "为所选账户开启",
-          "disable_selected": "为所选账户关闭",
-          "result_enabled": "已为 {count} 个账户开启通知。",
-          "result_partial": "已为 {enabled} 个账户开启；{failed} 个无法开启。",
-          "result_disabled": "已为 {count} 个账户关闭通知。"
-        },
+        "title": "所有账户",
+        "description": "一次为多个账户打开或关闭推送。一个浏览器订阅即可服务所有账户。",
+        "select_all": "选择所有已连接的账户",
+        "state_on": "通知已开启",
+        "state_off": "通知已关闭",
+        "enable_selected": "为所选账户开启",
+        "disable_selected": "为所选账户关闭",
+        "result_enabled": "已为 {count} 个账户开启通知。",
+        "result_partial": "已为 {enabled} 个账户开启；{failed} 个无法开启。",
+        "result_disabled": "已为 {count} 个账户关闭通知。"
+      },
       "sound_selection": {
         "title": "声音",
         "description": "选择通知时播放的声音",
@@ -2249,14 +2288,14 @@
         "unread_first": "未读优先"
       },
       "unread_section_size": {
-        "label": "显示的未读邮件数",
-        "description": "“未读优先”区域显示多少封最新的未读邮件",
         "5": "5 封邮件",
         "10": "10 封邮件",
         "15": "15 封邮件",
         "20": "20 封邮件",
         "25": "25 封邮件",
-        "50": "50 封邮件"
+        "50": "50 封邮件",
+        "label": "显示的未读邮件数",
+        "description": "“未读优先”区域显示多少封最新的未读邮件"
       },
       "clear_search_on_folder_change": {
         "label": "切换文件夹时清除搜索",
@@ -2409,6 +2448,7 @@
         "label": "签名分隔符",
         "description": "在签名前加入标准的 “-- ” 分隔行（RFC 3676）。如果希望正文直接连到签名，请关闭。"
       },
+      "allow_sub_addressing": "允许用户在撰写邮件时为发件人地址添加 +tag 等标签。",
       "sub_address_delimiter": {
         "label": "子地址分隔符",
         "description": "用于分隔用户名和子地址标签的字符。请选择与您的邮件服务器一致的分隔符（例如 user{delimiter}tag@domain.com）。",
@@ -2543,6 +2583,14 @@
       "hide_inline_image_attachments": {
         "label": "在附件列表中隐藏内嵌图片",
         "description": "嵌入到邮件正文中的图片不会作为单独的附件显示"
+      },
+      "attachment_actions": {
+        "label": "附件按钮",
+        "description": "选择邮件上方的附件显示哪些按钮。点击附件仍会打开它",
+        "download": "下载",
+        "save_to_files": "保存到文件",
+        "rename": "重命名",
+        "copy_as_file": "复制为文件"
       },
       "attachment_image_previews": {
         "label": "在附件中显示图片预览",
@@ -2929,6 +2977,8 @@
         "label": "发送自动回复",
         "description": "向给您发送邮件的人自动发送回复",
         "active": "已开启",
+        "scheduled": "未开始",
+        "expired": "已过期",
         "inactive": "已关闭"
       },
       "date_range": {
@@ -4294,7 +4344,7 @@
       "manage": "管理规则",
       "senders_count": "{count, plural, other {# 个发件人}}",
       "cross_account": "请选择同一账户中的邮件",
-      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置",
+      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置",
       "loading": "正在加载规则…",
       "load_failed": "无法加载规则",
       "none": "暂无规则",
@@ -4403,7 +4453,8 @@
     "placeholder_folder_name": "文件夹名称",
     "create": "创建",
     "rename_confirm": "重命名",
-    "hide_folder": "从侧边栏隐藏"
+    "hide_folder": "从侧边栏隐藏",
+    "change_shared_account_icon": "更改图标或图片…"
   },
   "mail_p2_folders": {
     "all_folders": "所有文件夹",
@@ -5165,6 +5216,8 @@
       "week_hint": "周 (w)",
       "day_hint": "天 (d)",
       "agenda_hint": "议程 (a)",
+      "team_week": "团队周视图",
+      "team_month": "团队月视图",
       "tasks": "任务",
       "tasks_hint": "任务 (k)"
     },
@@ -5278,6 +5331,7 @@
       "remove": "移除",
       "edit": "编辑",
       "email_placeholder": "姓名或邮箱地址",
+      "past_event": "此日程已结束，不会通知参与者。",
       "send_invitations": "向参与者发送邀请",
       "status_summary": "{accepted} 已接受，{pending} 待处理",
       "invited_by": "来自 {name} 的邀请",
@@ -6677,6 +6731,21 @@
     "unknown_note": "Bulwark 只能看到与你共享的日历中的忙碌时间。对这些人，它无法区分有空和未共享。",
     "directory_off": "Bulwark 无法在此服务器上查找用户。管理员可以在 Stalwart 中开启目录查询。",
     "not_looked_up": "无法查找此地址"
+  },
+  "team_availability": {
+    "people": "{count, plural, other {# 人}}",
+    "add_people": "添加人员或联系人群组",
+    "empty_title": "添加你的团队",
+    "empty": "一眼看出谁在哪天不在，以及哪些天有多人同时不在。",
+    "person": "人员",
+    "free": "空闲",
+    "partly": "部分忙碌",
+    "partly_tentative": "部分暂定",
+    "away": "不在",
+    "away_tentative": "可能不在",
+    "tentative": "暂定",
+    "away_count": "不在人数",
+    "away_rule": "不在指你日历的每日时段 {start} 至 {end} 全部忙碌。"
   },
   "scheduling_assistant": {
     "title": "空闲情况",
@@ -9238,5 +9307,32 @@
       "save": "保存",
       "save_note": "用户将在 15 分钟内收到更改"
     }
+  },
+  "shared_account_icon": {
+    "title": "更改图标或图片",
+    "preview_sidebar": "侧边栏预览",
+    "tab_icon": "图标",
+    "tab_image": "图片",
+    "background_color": "背景颜色",
+    "custom_color": "自定义颜色",
+    "choose_image": "选择图片",
+    "replace_image": "更换图片",
+    "image_hint": "PNG、JPEG、WebP、GIF 或 SVG（最大 10 MB）",
+    "image_invalid": "无法读取该图片。请选择 PNG、JPEG、WebP、GIF 或 SVG 文件。",
+    "image_too_large": "图片过大。请选择小于 10 MB 的文件。",
+    "loading_books": "正在加载通讯录…",
+    "no_email_address": "未找到此共享账户的电子邮件地址，因此无法保存为联系人。",
+    "no_writable_book": "没有可用于保存此联系人的可写通讯录。",
+    "personal_fallback_notice": "未找到可写的共享通讯录。此图标将保存到您的个人通讯录中，因此只有您自己可见。",
+    "saved_in_book": "将作为联系人保存在 {book} 中",
+    "save_in_label": "保存到通讯录",
+    "reset_to_initials": "重置为首字母",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "正在保存…",
+    "save_failed": "保存图标失败",
+    "remove_failed": "重置图标失败",
+    "toast_saved": "已保存共享账户图标",
+    "toast_removed": "已将共享账户图标重置为首字母"
   }
 }

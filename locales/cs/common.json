@@ -700,6 +700,22 @@
       "forwarded_on": "Tuto zprávu jste přeposlali {date}.",
       "forwarded": "Tuto zprávu jste přeposlali."
     },
+    "license_activation": {
+      "label": "Licence Bulwark",
+      "prompt": "Přiložen soubor licence Bulwark.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Nahradí licenci aktuálně nainstalovanou na tomto serveru.",
+      "activate": "Aktivovat licenci",
+      "replace": "Nahradit licenci",
+      "activated": "Licence Bulwark byla na tomto serveru aktivována.",
+      "already_active": "Tato licence Bulwark je na tomto serveru aktivní.",
+      "newer_active": "Na tomto serveru je již aktivní novější verze této licence Bulwark.",
+      "sign_in_prompt": "Přiložen soubor licence Bulwark. Přihlaste se do administračního panelu a aktivujte ji na tomto serveru.",
+      "open_admin": "Otevřít nastavení licence",
+      "sign_in_admin": "Přihlásit se do administrace",
+      "read_failed": "Soubor licence se nepodařilo přečíst.",
+      "activate_failed": "Licenci se nepodařilo aktivovat."
+    },
     "edit_draft": "Upravit",
     "copy_source": "Kopírovat do schránky",
     "source_loading": "Načítání zdroje",
@@ -715,6 +731,7 @@
     "download": "Stáhnout",
     "download_all": "Stáhnout vše",
     "download_all_partial": "{count, plural, one {Ze ZIPu byla vynechána # příloha.} few {Ze ZIPu byly vynechány # přílohy.} many {Ze ZIPu bylo vynecháno # přílohy.} other {Ze ZIPu bylo vynecháno # příloh.}}",
+    "downloading": "Stahování...",
     "from": "Od",
     "to": "Komu",
     "cc": "Kopie",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Smazat tuto konverzaci natrvalo?",
     "delete_conversation_forever_message": "{count, plural, one {Její zprávu nepůjde obnovit.} few {Její # zprávy nepůjde obnovit.} other {Jejích # zpráv nepůjde obnovit.}}",
     "delete_mixed_message": "{forever, plural, one {# zpráva bude smazána natrvalo} few {# zprávy budou smazány natrvalo} other {# zpráv bude smazáno natrvalo}}, {trash, plural, one {# se přesune do koše} few {# se přesunou do koše} other {# se přesune do koše}}.",
-    "leave_line": "{count, plural, one {Opustí {folder} a zůstane ve své druhé složce.} few {# zprávy opustí {folder} a zůstanou ve svých dalších složkách.} other {# zpráv opustí {folder} a zůstane ve svých dalších složkách.}}"
+    "leave_line": "{count, plural, one {Opustí {folder} a zůstane ve své druhé složce.} few {# zprávy opustí {folder} a zůstanou ve svých dalších složkách.} other {# zpráv opustí {folder} a zůstane ve svých dalších složkách.}}",
+    "leave_title": "Odebrat ze složky {folder}?",
+    "remove": "Odebrat",
+    "delete_conversations_title": "{count, plural, one {Smazat tuto konverzaci?} other {Smazat # konverzací?}}",
+    "delete_conversations_message": "{count, plural, one {Její zprávy se přesunou do koše.} other {Jejich zprávy se přesunou do koše.}}",
+    "delete_conversations_confirm_message": "Opravdu chcete smazat {count, plural, one {1 konverzaci} other {# konverzací}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Smazat tuto konverzaci navždy?} other {Smazat těchto # konverzací navždy?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# zpráva bude smazána navždy} other {# zpráv bude smazáno navždy}}, {leave, plural, one {# opustí {folder} a zůstane v jiné složce} other {# opustí {folder} a zůstanou v jiných složkách}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# zpráva se přesune do koše} other {# zpráv se přesune do koše}}, {leave, plural, one {# opustí {folder} a zůstane v jiné složce} other {# opustí {folder} a zůstanou v jiných složkách}}.",
+    "delete_mixed_all": "{forever, plural, one {# zpráva bude smazána navždy} other {# zpráv bude smazáno navždy}}, {trash, plural, other {# do koše}}, {leave, plural, one {# opustí {folder} a zůstane v jiné složce} other {# opustí {folder} a zůstanou v jiných složkách}}."
   },
   "external_mail": {
     "sender_label": "Externí",
@@ -1390,7 +1416,17 @@
       "back": "Zpět k úpravám"
     },
     "placeholder_words": {
-      "before": ["vaše", "váš", "vaši", "tvoje", "tvůj", "vložte", "doplňte", "zadejte", "uveďte"],
+      "before": [
+        "vaše",
+        "váš",
+        "vaši",
+        "tvoje",
+        "tvůj",
+        "vložte",
+        "doplňte",
+        "zadejte",
+        "uveďte"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1652,7 @@
     "row_only_drafts": "{count, plural, one {Beze změny: je to koncept. Upravte ho v Konceptech.} few {Beze změny: jsou to koncepty. Upravte je v Konceptech.} other {Beze změny: jsou to koncepty. Upravte je v Konceptech.}}",
     "archive_own_copies": "{count, plural, one {Nearchivováno: tuto zprávu jste odeslali vy, zůstává v Odeslaných.} few {Nearchivováno: tyto zprávy jste odeslali vy, zůstávají v Odeslaných.} other {Nearchivováno: tyto zprávy jste odeslali vy, zůstávají v Odeslaných.}}",
     "left_folder": "{count, plural, one {Odebráno z {folder}. Zůstává ve své druhé složce.} few {# odebrány z {folder}. Zůstávají ve svých dalších složkách.} other {# odebráno z {folder}. Zůstávají ve svých dalších složkách.}}",
+    "plugin_stopped_action": "Doplněk tuto akci zastavil.",
     "error_loading": "Načtení zprávy selhalo",
     "new_email": "Nová zpráva",
     "new_email_from": "Od {sender}",
@@ -1667,7 +1704,10 @@
     "emails_marked_unread": "{count, plural, one {# zpráva označena jako nepřečtená} few {# zprávy označeny jako nepřečtené} other {# zpráv označeno jako nepřečtené}}",
     "tag_removed": "Štítek odebrán",
     "tag_removed_count": "{count, plural, one {Štítek odebrán z # zprávy} few {Štítek odebrán ze # zpráv} other {Štítek odebrán z # zpráv}}",
-    "new_mail_count": "{count, plural, one {# nová zpráva} few {# nové zprávy} other {# nových zpráv}}"
+    "new_mail_count": "{count, plural, one {# nová zpráva} few {# nové zprávy} other {# nových zpráv}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# zpráva smazána navždy} other {# zpráv smazáno navždy}}, {leave, plural, other {# odebráno ze složky {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# zpráva přesunuta do koše} other {# zpráv přesunuto do koše}}, {leave, plural, other {# odebráno ze složky {folder}}}",
+    "deleted_mixed_all": "{forever, plural, one {# zpráva smazána navždy} other {# zpráv smazáno navždy}}, {trash, plural, other {# do koše}}, {leave, plural, other {# odebráno ze složky {folder}}}"
   },
   "org_notice": {
     "label": "Oznámení",
@@ -1959,7 +1999,7 @@
       },
       "sidebar_account_switcher": {
         "label": "Přepínač účtů nahoře v postranním panelu"
-      },
+      },
       "show_rail_account_list": {
         "label": "Zobrazovat avatary účtů v navigačním panelu",
         "description": "Zobrazovat samostatné ikony účtů ve spodní části navigačního panelu pro rychlé přepínání, s tlačítkem odhlášení níže."
@@ -2113,17 +2153,17 @@
         "relax": "Relaxační"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Zvuk",
         "description": "Vyberte zvuk, který se přehraje při oznámení",
@@ -2249,14 +2289,14 @@
         "unread_first": "Nejdříve nepřečtené"
       },
       "unread_section_size": {
-        "label": "Zobrazené nepřečtené zprávy",
-        "description": "Kolik nejnovějších nepřečtených zpráv zobrazí sekce „Nejdříve nepřečtené“",
         "5": "5 zpráv",
         "10": "10 zpráv",
         "15": "15 zpráv",
         "20": "20 zpráv",
         "25": "25 zpráv",
-        "50": "50 zpráv"
+        "50": "50 zpráv",
+        "label": "Zobrazené nepřečtené zprávy",
+        "description": "Kolik nejnovějších nepřečtených zpráv zobrazí sekce „Nejdříve nepřečtené“"
       },
       "clear_search_on_folder_change": {
         "label": "Vymazat hledání při přepnutí složky",
@@ -2409,6 +2449,7 @@
         "label": "Oddělovač podpisu",
         "description": "Před podpis přidat standardní oddělovací řádek \"-- \" (RFC 3676). Vypněte, pokud chcete plynule přejít z textu zprávy do podpisu."
       },
+      "allow_sub_addressing": "Povolit uživatelům při psaní zprávy přidat k adrese odesílatele značku jako +tag.",
       "sub_address_delimiter": {
         "label": "Oddělovač sub-adresy",
         "description": "Znak oddělující uživatelské jméno od sub-adresy. Zvolte oddělovač používaný vaším poštovním serverem (např. uzivatel{delimiter}stitek@domena.cz).",
@@ -2543,6 +2584,14 @@
       "hide_inline_image_attachments": {
         "label": "Skrýt vložené obrázky ze seznamu příloh",
         "description": "Obrázky vložené přímo do textu zprávy se nezobrazí jako samostatné přílohy"
+      },
+      "attachment_actions": {
+        "label": "Tlačítka příloh",
+        "description": "Vyberte, která tlačítka zobrazí příloha nad zprávou. Kliknutím na přílohu ji stále otevřete",
+        "download": "Stáhnout",
+        "save_to_files": "Uložit do Souborů",
+        "rename": "Přejmenovat",
+        "copy_as_file": "Kopírovat jako soubor"
       },
       "attachment_image_previews": {
         "label": "Zobrazit náhledy obrázků v přílohách",
@@ -2929,6 +2978,8 @@
         "label": "Odpovídat automaticky",
         "description": "Odesílat automatickou odpověď lidem, kteří vám napíší",
         "active": "Aktivní",
+        "scheduled": "Naplánováno",
+        "expired": "Vypršelo",
         "inactive": "Neaktivní"
       },
       "date_range": {
@@ -4294,7 +4345,7 @@
       "manage": "Spravovat pravidla",
       "senders_count": "{count, plural, one {# odesílatele} few {# odesílatelů} many {# odesílatele} other {# odesílatelů}}",
       "cross_account": "Vyberte zprávy z jednoho účtu",
-      "opaque_hint": "Vaše filtry byly upraveny ručně. Otevřete nastavení filtrů",
+      "opaque_hint": "Vaše filtry byly upraveny ručně. Otevřete nastavení filtrů",
       "loading": "Načítání pravidel…",
       "load_failed": "Pravidla se nepodařilo načíst",
       "none": "Zatím žádná pravidla",
@@ -4403,7 +4454,8 @@
     "delete_with_contents_title": "Složka není prázdná",
     "delete_with_contents_message": "Složka „{name}“ stále obsahuje {count, plural, one {1 zprávu} few {# zprávy} other {# zpráv}}. Smazat složku i všechny její zprávy? Tuto akci nelze vrátit.",
     "delete_with_contents_confirm": "Smazat složku i zprávy",
-    "hide_folder": "Skrýt z postranního panelu"
+    "hide_folder": "Skrýt z postranního panelu",
+    "change_shared_account_icon": "Změnit ikonu nebo obrázek…"
   },
   "mail_p2_folders": {
     "all_folders": "Všechny složky",
@@ -5165,6 +5217,8 @@
       "week_hint": "Týden (w)",
       "day_hint": "Den (d)",
       "agenda_hint": "Agenda (a)",
+      "team_week": "Týden týmu",
+      "team_month": "Měsíc týmu",
       "tasks": "Úkoly",
       "tasks_hint": "Úkoly (k)"
     },
@@ -5278,6 +5332,7 @@
       "remove": "Odstranit",
       "edit": "Upravit",
       "email_placeholder": "Jméno nebo e-mailová adresa",
+      "past_event": "Tato událost již proběhla. Účastníci nebudou upozorněni.",
       "send_invitations": "Odeslat pozvánky účastníkům",
       "status_summary": "{accepted} přijato, {pending} čeká",
       "invited_by": "Pozvánka od {name}",
@@ -6677,6 +6732,21 @@
     "unknown_note": "Bulwark vidí obsazené časy jen v kalendářích, které s vámi někdo sdílí. U těchto lidí nerozliší volno od nesdíleného kalendáře.",
     "directory_off": "Bulwark na tomto serveru nemůže vyhledávat lidi. Správce může ve Stalwartu zapnout dotazy do adresáře.",
     "not_looked_up": "Adresu nelze vyhledat"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# osoba} few {# osoby} many {# osoby} other {# osob}}",
+    "add_people": "Přidejte osoby nebo skupinu kontaktů",
+    "empty_title": "Přidejte svůj tým",
+    "empty": "Na první pohled uvidíte, kdo je který den pryč a kdy chybí více lidí najednou.",
+    "person": "Osoba",
+    "free": "Volný",
+    "partly": "Částečně zaneprázdněn",
+    "partly_tentative": "Částečně předběžně",
+    "away": "Nepřítomen",
+    "away_tentative": "Možná nepřítomen",
+    "tentative": "Předběžně",
+    "away_count": "Nepřítomní",
+    "away_rule": "Nepřítomen znamená zaneprázdněn od {start} do {end}, v denních hodinách vašeho kalendáře."
   },
   "scheduling_assistant": {
     "title": "Dostupnost",
@@ -9238,5 +9308,32 @@
       "save": "Uložit",
       "save_note": "Uživatelé změnu dostanou do 15 minut"
     }
+  },
+  "shared_account_icon": {
+    "title": "Změnit ikonu nebo obrázek",
+    "preview_sidebar": "Náhled v postranním panelu",
+    "tab_icon": "Ikona",
+    "tab_image": "Obrázek",
+    "background_color": "Barva pozadí",
+    "custom_color": "Vlastní barva",
+    "choose_image": "Vybrat obrázek",
+    "replace_image": "Nahradit obrázek",
+    "image_hint": "PNG, JPEG, WebP, GIF nebo SVG (až 10 MB)",
+    "image_invalid": "Tento obrázek se nepodařilo přečíst. Vyberte soubor PNG, JPEG, WebP, GIF nebo SVG.",
+    "image_too_large": "Obrázek je příliš velký. Vyberte soubor menší než 10 MB.",
+    "loading_books": "Načítání adresářů…",
+    "no_email_address": "Pro tento sdílený účet nebyla nalezena e-mailová adresa, takže jej nelze uložit jako kontakt.",
+    "no_writable_book": "Pro uložení tohoto kontaktu není k dispozici žádný zapisovatelný adresář.",
+    "personal_fallback_notice": "Nebyl nalezen žádný zapisovatelný sdílený adresář. Tato ikona bude uložena do vašeho osobního adresáře, takže ji uvidíte pouze vy.",
+    "saved_in_book": "Uloženo jako kontakt v {book}",
+    "save_in_label": "Uložit do adresáře",
+    "reset_to_initials": "Obnovit iniciály",
+    "cancel": "Zrušit",
+    "save": "Uložit",
+    "saving": "Ukládání…",
+    "save_failed": "Ikonu se nepodařilo uložit",
+    "remove_failed": "Ikonu se nepodařilo obnovit",
+    "toast_saved": "Ikona sdíleného účtu uložena",
+    "toast_removed": "Ikona sdíleného účtu obnovena na iniciály"
   }
 }

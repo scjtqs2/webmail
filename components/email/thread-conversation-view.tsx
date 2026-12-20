@@ -1,5 +1,6 @@
 "use client";
 
+import { useConversationDrag } from "@/hooks/use-email-file-drag";
 import "./email-content.css";
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from "react";
 import { Email, ThreadGroup } from "@/lib/jmap/types";
@@ -58,7 +59,7 @@ import { useTranslations } from "next-intl";
 import { useInvitationPrint } from "@/lib/print/invitation-print";
 import { buildMessagePrintFields } from "./message-print-fields";
 import { CONVERSATION_MESSAGE_ATTR, conversationPrintSource, focusedConversationMessageId, printConversationMessage, printLabels, useConversationPrintSource } from "./conversation-print";
-import { ConversationMessageMenu } from "./conversation-message-menu";
+import { ConversationMessageMenu, useConversationMessageSource } from "./conversation-message-menu";
 import { MessagePrint } from "./message-print";
 import { usePrintListener, usePrinting } from "@/components/print/print-root";
 
@@ -109,6 +110,11 @@ import { useRemoteContentBlockedByOrg } from "@/hooks/use-third-party-mode";
 import { ConversationHeaderActions, type ConversationActions } from "./conversation-header-actions";
 import { PhishingMarkBanner } from "./phishing-mark-banner";
 import { OwnResponseBanner, hasOwnResponse } from "./own-response-banner";
+import { LicenseActivationBanner } from "./license-activation-banner";
+import { IS_DESKTOP_BUILD } from "@/lib/desktop/flag";
+import { findBulwarkLicenseAttachment } from "@/lib/license-mail";
+import { IS_LITE } from "@/lib/lite";
+import { emailKeyFor } from "@/lib/thread-utils";
 import { useFirstRowLimit } from "@/hooks/use-first-row-limit";
 import { usePhishingMarked } from "@/hooks/use-phishing-report";
 import { useDevicePolicy } from "@/hooks/use-device-policy";
@@ -282,7 +288,7 @@ export function ThreadConversationView({
       </div>
 
       {/* Email Cards */}
-      <div className="flex-1 overflow-y-auto">
+      <div data-reader-scroll="" className="flex-1 overflow-y-auto">
         <PluginSlot name="thread-summary" className="w-full" extraProps={threadSummaryProps} />
         <NotesSummaryLine />
         {/* One row per message, split by lines as in the desktop reader. */}
@@ -474,6 +480,8 @@ function EmailCard({
 
   // Mark as read when email is expanded
   useMarkReadWhenShown(email, isExpanded, onMarkAsRead);
+  const { source, canViewSource } = useConversationMessageSource(email, blobSource);
+  const drag = useConversationDrag(email, source, canViewSource);
   // Print in its own ⋮: this message alone.
   const devices = useDevicePolicy(email);
   const onPrint = devices.noPrint
@@ -491,6 +499,7 @@ function EmailCard({
       {isExpanded && <PluginSlot name="reader-header" className="w-full" extraProps={plugin.emailProps} />}
       {/* Card Header - Always visible */}
       <button
+        {...drag}
         onClick={onToggleExpanded}
         aria-expanded={isExpanded}
         data-plugin-list-avoid=""
@@ -758,6 +767,7 @@ export function ConversationEmailBody({
   const hideInlineImageAttachments = useSettingsStore((state) => state.hideInlineImageAttachments);
   const emailAlwaysLightMode = useSettingsStore((state) => state.emailAlwaysLightMode);
   const plainTextFont = useSettingsStore((state) => state.plainTextFont);
+  const attachmentActions = useSettingsStore((state) => state.attachmentActions);
   const reading = useMailReading({ wide: onCard });
   // No dark recolouring in a forced-colours mode: the browser maps the mail
   // to the user's colours itself.
@@ -773,8 +783,8 @@ export function ConversationEmailBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showVerificationCodes, email.id, email.subject, email.bodyValues],
   );
-  const { client } = useAuthStore(useShallow((state) => ({
-    client: state.client, revision: state.connectedAccountsRevision,
+  const { client, isDemoMode } = useAuthStore(useShallow((state) => ({
+    client: state.client, revision: state.connectedAccountsRevision, isDemoMode: state.isDemoMode,
   })));
   const fallbackSource = useEmailStore(useShallow(() => resolveEmailBlobContext(email, client)));
   const source = blobSource ?? fallbackSource;
@@ -967,6 +977,10 @@ export function ConversationEmailBody({
       : null,
   }));
 
+  const licenseAttachment = !IS_LITE && !IS_DESKTOP_BUILD && !isDemoMode && !phishingMarked && !email.keywords?.$draft && !email.isScheduled
+    ? findBulwarkLicenseAttachment(email, visibleAttachments)
+    : null;
+
   return (
     <div ref={bodyRootRef} className={className}>
       {/* A security warning first, so it is read before a file is opened. */}
@@ -976,7 +990,9 @@ export function ConversationEmailBody({
           rest behind "Show N more". Inline images stay in the body, so a
           message with only those has none. */}
       {renderConversationAttachments({
-         accountId, attachmentRow, attachmentsExpanded, blobClient, bodyStyle, canEditAttachment, canSaveToFiles,
+         accountId, attachmentRow, attachmentsExpanded, blobClient, bodyStyle, canEditAttachment,
+         // Its button can be turned off on Settings > Reading, as on the reader's tiles.
+         canSaveToFiles: canSaveToFiles && attachmentActions.includes('saveToFiles'),
          devices, editAccount, editAttachment, email, hiddenAttachments, mailAttachmentAction, onDownloadAttachment,
          openDecodedPart, phishingMarked, setAttachmentsExpanded, setSaveToFilesTarget, shownAttachments, source, t,
          visibleAttachments, wopiStatus,
@@ -1024,6 +1040,16 @@ export function ConversationEmailBody({
         </div>
       )}
       {hasOwnResponse(email) && <OwnResponseBanner email={email} blobSource={source} className="border-b-0 bg-muted/50 px-4 sm:px-4" />}
+      {licenseAttachment && (
+        <LicenseActivationBanner
+          key={emailKeyFor(email)}
+          attachment={licenseAttachment}
+          blobClient={blobClient}
+          blobAccountId={accountId}
+          wrapperClassName="border-b-0 bg-muted/50"
+          className="px-4 lg:px-4"
+        />
+      )}
 
       {verificationCode && (
         <div className="flex" style={{ paddingInline: 'var(--density-card-p)', paddingTop: 'var(--density-card-p)' }}>

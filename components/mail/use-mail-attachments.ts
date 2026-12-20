@@ -6,6 +6,8 @@ import type { Attachment, Email, Mailbox } from "@/lib/jmap/types";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { isFilterEmpty, type SearchFilters } from "@/lib/jmap/search-utils";
 import { peekListAttachments, requestListAttachments, type ListAttachmentSource, type LoadListAttachments } from "@/lib/list-attachments";
+import { listAttachmentScope, rememberedListAttachment, rememberListAttachment } from "@/lib/list-attachment-memory";
+import { realAttachments } from "@/components/email/attachment-chips";
 import { isFilePreviewable } from "@/lib/file-preview";
 import { isPhishingMarked } from "@/lib/phishing-links";
 import { canDownload } from "@/lib/device-policy";
@@ -17,6 +19,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { resolveEmailBlobContext, resolveUnstampedEmailAccountId } from "@/stores/email/routing";
 import type { EmailBlobContext } from "@/stores/email/types";
 import { toast } from "@/stores/toast-store";
+import { isDownloadCancelled, withDownloadProgress } from "@/lib/attachments/download-progress";
 
 interface MailAttachmentsOptions {
   client: IJMAPClient | null;
@@ -70,6 +73,13 @@ export function useMailAttachments({
     return true;
   }, [wopiStatus]);
 
+  // A download with a progress toast and Cancel (lib/attachments/download-progress).
+  const downloadWithProgress = useCallback((blobClient: IJMAPClient, blobId: string, name: string, type?: string, accountId?: string) =>
+    withDownloadProgress(
+      { title: t("email_viewer.downloading"), name, cancel: t("common.cancel") },
+      (transfer) => blobClient.downloadBlob(blobId, name, type, accountId, transfer),
+    ), [t]);
+
   // Opening an attachment straight from a list row. Deliberately resolves
   // the blob source from that row's own email rather than the selected one:
   // in the unified inbox each row can belong to a different account, and
@@ -90,11 +100,15 @@ export function useMailAttachments({
       if ((mailAttachmentAction === 'preview' || downloadsOff) && openOfficeAttachment(
         blobClient, { blobId: attachment.blobId, name, type: attachment.type, size: attachment.size }, accountId, clientAccountId,
       )) return;
-      await blobClient.downloadBlob(attachment.blobId, name, attachment.type, accountId);
+      await downloadWithProgress(blobClient, attachment.blobId, name, attachment.type, accountId);
     } catch (error) {
+      if (isDownloadCancelled(error)) {
+        toast.info(t("files.download_canceled"));
+        return;
+      }
       console.error("Failed to open attachment from the list:", error);
     }
-  }, [resolveBlobSource, openOfficeAttachment]);
+  }, [resolveBlobSource, openOfficeAttachment, downloadWithProgress, t]);
 
   // Where a list row's attachment parts are fetched from: the same routing
   // the viewer uses to open that row (source stamps first, then the account
@@ -102,13 +116,19 @@ export function useMailAttachments({
   // loader stays stable and rows do not re-request on every folder count
   // change. A layout effect, because the rows ask from their own (passive)
   // effects in the same commit.
-  const listRowSourceRef = useRef<(email: Email) => { source: ListAttachmentSource; accountId?: string } | null>(() => null);
+  // `memory` names the login and account for what is remembered between
+  // visits (lib/list-attachment-memory.ts); null while the login is unknown.
+  const listRowSourceRef = useRef<(email: Email) => { source: ListAttachmentSource; accountId?: string; memory: string | null } | null>(() => null);
   useLayoutEffect(() => {
+    const memoryScope = (loginId: string | null | undefined, source: IJMAPClient, accountId: string | undefined) =>
+      loginId ? listAttachmentScope(loginId, accountId ?? source.getAccountId()) : null;
     listRowSourceRef.current = (email) => {
       const auth = useAuthStore.getState();
       if (email.sourceClientAccountId) {
         const source = auth.getClientForAccount(email.sourceClientAccountId);
-        return source ? { source, accountId: email.sourceAccountId } : null;
+        return source
+          ? { source, accountId: email.sourceAccountId, memory: memoryScope(email.sourceClientAccountId, source, email.sourceAccountId) }
+          : null;
       }
       // The login browsed, else the active one; none while it has no client.
       const source = clientForLogin(viewingAccountId, client);
@@ -120,7 +140,7 @@ export function useMailAttachments({
             searchActive: !!searchQuery || !isFilterEmpty(searchFilters),
             searchMailboxId,
           });
-      return { source, accountId };
+      return { source, accountId, memory: memoryScope(viewingAccountId ?? auth.activeAccountId, source, accountId) };
     };
   }, [client, viewingAccountId, viewMailboxes, selectedMailbox, searchQuery, searchFilters, searchMailboxId]);
 
@@ -128,11 +148,20 @@ export function useMailAttachments({
     const load: LoadListAttachments = (email, onLoad) => {
       const target = listRowSourceRef.current(email);
       if (!target) return () => {};
-      return requestListAttachments(target.source, target.accountId, email.id, onLoad);
+      const { memory } = target;
+      return requestListAttachments(target.source, target.accountId, email.id, (attachments) => {
+        // The next visit starts this row with the answer (see `remembered`).
+        if (memory) rememberListAttachment(memory, email.id, realAttachments(attachments).length > 0);
+        onLoad(attachments);
+      });
     };
     load.peek = (email) => {
       const target = listRowSourceRef.current(email);
       return target ? peekListAttachments(target.source, target.accountId, email.id) : undefined;
+    };
+    load.remembered = (email) => {
+      const memory = listRowSourceRef.current(email)?.memory;
+      return memory ? rememberedListAttachment(memory, email.id) : undefined;
     };
     return load;
   }, []);
@@ -155,8 +184,12 @@ export function useMailAttachments({
         blobClient, { blobId, name, type }, accountId, clientAccountId,
       )) return;
 
-      await blobClient.downloadBlob(blobId, name, type, accountId);
+      await downloadWithProgress(blobClient, blobId, name, type, accountId);
     } catch (error) {
+      if (isDownloadCancelled(error)) {
+        toast.info(t("files.download_canceled"));
+        return;
+      }
       console.error("Failed to download attachment:", error);
       toast.error(t("files.download_error"));
     }
@@ -169,8 +202,17 @@ export function useMailAttachments({
     const c = previewAttachment?.client;
     if (!c || !previewAttachment) return;
 
-    await c.downloadBlob(previewAttachment.blobId, previewAttachment.name, previewAttachment.type, previewAttachment.accountId);
-  }, [previewAttachment]);
+    try {
+      await downloadWithProgress(c, previewAttachment.blobId, previewAttachment.name, previewAttachment.type, previewAttachment.accountId);
+    } catch (error) {
+      if (isDownloadCancelled(error)) {
+        toast.info(t("files.download_canceled"));
+        return;
+      }
+      console.error("Failed to download attachment:", error);
+      toast.error(t("files.download_error"));
+    }
+  }, [previewAttachment, downloadWithProgress, t]);
 
   const getPreviewAttachmentContent = useCallback(async () => {
     const c = previewAttachment?.client;

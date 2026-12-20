@@ -15,16 +15,75 @@ import { type DraftSource } from "@/lib/draft-source";
 import { type OpenEmailOutcome } from "@/lib/plugin-sandbox/open-email";
 import { type ComposerMode } from "@/components/mail/use-composer-session";
 import { type useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type ComponentType } from "react";
+import type { EmailViewerProps } from "@/components/email/email-viewer";
+import { EmptyReaderSkeleton, MailMessageSkeleton } from "@/components/boot-skeleton/mail-skeleton";
+import { cn } from "@/lib/cn";
 
 // The viewer (5k+ lines, postal-mime/dompurify) is not needed to paint the
-// mail list, and only ever renders after client-side auth resolves — keep it
+// mail list, and only ever renders after client-side auth resolves: it stays
 // out of the route's critical chunk. It is preloaded on idle once the list is
-// up (useMailDataSync), so the first open doesn't wait on a chunk fetch.
-const EmailViewer = dynamic(
-  () => import("@/components/email/email-viewer").then((m) => m.EmailViewer),
-  { ssr: false }
-);
+// up (useMailDataSync), and at once when the page opens on a message or
+// conversation link (preloadEmailViewer), so an open doesn't wait on a chunk
+// fetch.
+let loadedViewer: ComponentType<EmailViewerProps> | null = null;
+let viewerImport: Promise<ComponentType<EmailViewerProps>> | null = null;
+
+/** Starts loading the viewer's code. Safe to call any number of times. */
+export function preloadEmailViewer(): Promise<ComponentType<EmailViewerProps>> {
+  viewerImport ??= import("@/components/email/email-viewer").then(
+    (m) => {
+      loadedViewer = m.EmailViewer;
+      return m.EmailViewer;
+    },
+    (error: unknown) => {
+      // A failed chunk fetch is tried again on the next call.
+      viewerImport = null;
+      throw error;
+    },
+  );
+  return viewerImport;
+}
+
+/**
+ * The viewer, or while its code loads the shape it will have: the message
+ * skeleton when a message is on its way or open, else the empty reading pane.
+ * The pane never shows blank in between.
+ */
+function EmailViewer(props: EmailViewerProps) {
+  const [Viewer, setViewer] = useState(() => loadedViewer);
+  const [failure, setFailure] = useState<unknown>(null);
+  useEffect(() => {
+    if (Viewer) return;
+    let live = true;
+    preloadEmailViewer().then(
+      (loaded) => { if (live) setViewer(() => loaded); },
+      (error: unknown) => { if (live) setFailure(error ?? new Error("Failed to load the reader")); },
+    );
+    return () => { live = false; };
+  }, [Viewer]);
+  // To the error boundary around the reader, as a failed chunk did before.
+  if (failure) throw failure;
+  if (Viewer) return <Viewer {...props} />;
+  return <EmailViewerPlaceholder {...props} />;
+}
+
+function EmailViewerPlaceholder({ isLoading, email, className }: EmailViewerProps) {
+  // The viewer's own frame (its `shell`), so nothing moves when it takes over.
+  return (
+    <div className={cn("flex-1 flex flex-col h-full bg-background overflow-hidden relative", className)}>
+      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        {isLoading || email ? (
+          <MailMessageSkeleton />
+        ) : (
+          // Nothing open: the empty pane as the page skeleton drew it. What it
+          // says comes with the viewer, drawn once and in its final place.
+          <EmptyReaderSkeleton />
+        )}
+      </div>
+    </div>
+  );
+}
 
 export interface MailReaderProps {
   activeAccountId: string | null;
@@ -56,6 +115,8 @@ export interface MailReaderProps {
   handleForwardAsAttachment: (email?: Email | null) => Promise<void>;
   handleLoadConversationEmail: (target: Email) => Promise<Email | null>;
   handleMarkAsSpam: (emailToMark?: Email | null) => Promise<void>;
+  handleSpamRow: (email: Email, conversation?: Email[]) => Promise<void>;
+  handleUndoSpamRow: (email: Email, conversation?: Email[]) => Promise<void>;
   handleMarkConversationEmailRead: (target: Email) => Promise<void>;
   handleMobileBack: () => void;
   handleMoveToMailbox: (emailId: string, mailboxId: string, emailKey?: string | undefined) => Promise<void>;
@@ -123,6 +184,7 @@ export function renderMailReader({
   dockedReply, emptyPaneBesideList, fullscreenReading, handleArchive, handleCancelScheduledSend, handleDelete,
   handleDeleteConversation, deleteReaderConversationEmail, handleMoveConversation, handleDownloadAttachment, handleEditAsNew, handleEditDraft, handleEmailSelect,
   handleForward, handleForwardAsAttachment, handleLoadConversationEmail, handleMarkAsSpam,
+  handleSpamRow, handleUndoSpamRow,
   handleMarkConversationEmailRead, handleMobileBack, handleMoveToMailbox, handleMvPopOut, handleNavigateNext,
   handleNavigatePrev, handleQuickReply, handleReply, handleReplyAll, handleSaveQuickReplyDraft, handleSetTag,
   handleTogglePinned, handleToggleStar, handleUndoSpam, isEmbedded, isLoadingEmail, isMobile, isScheduledView,
@@ -159,8 +221,14 @@ export function renderMailReader({
         onToggleStar={handleToggleStar}
         onTogglePinned={() => { if (selectedEmail) void handleTogglePinned(selectedEmail); }}
         onSetTag={handleSetTag}
-        onMarkAsSpam={() => handleMarkAsSpam()}
-        onUndoSpam={() => handleUndoSpam()}
+        onMarkAsSpam={() => {
+          if (selectedEmail && selectedRowEmails.length > 1) void handleSpamRow(selectedEmail, selectedRowEmails);
+          else void handleMarkAsSpam();
+        }}
+        onUndoSpam={() => {
+          if (selectedEmail && selectedRowEmails.length > 1) void handleUndoSpamRow(selectedEmail, selectedRowEmails);
+          else void handleUndoSpam();
+        }}
         onMarkAsRead={async (emailId, read, opts) => {
           // The viewer stays mounted behind Mountain View's list and
           // counts the row under the cursor as opened. It isn't yet.

@@ -113,10 +113,12 @@ export function SidebarSectionHeader({
     ? "mx-2 px-2 pt-2 pb-1"
     : first
       ? "mx-2 px-2 pt-2.5 pb-1"
-      : "mx-2 mt-2 border-t border-border/60 px-2 pt-2.5 pb-1";
+      // The rule is a straight line of its own: a border-t on this rounded
+      // row curved up at both ends.
+      : "relative mx-2 mt-2 px-2 pt-2.5 pb-1 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-border/60";
   const textClass = sub
     ? "text-xs font-medium text-muted-foreground truncate"
-    : "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate";
+    : "text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground truncate";
 
   // The toggle is one button; Add and Settings are buttons beside it, not
   // inside it (a button in a button is one control to the keyboard), drawn

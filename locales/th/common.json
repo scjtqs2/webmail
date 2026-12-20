@@ -871,6 +871,7 @@
     "row_only_drafts": "{count, plural, other {ไม่ได้เปลี่ยนแปลง: นี่คือฉบับร่าง เปิดโฟลเดอร์ฉบับร่างเพื่อแก้ไข}}",
     "archive_own_copies": "{count, plural, other {ไม่ได้เก็บถาวร: คุณเป็นผู้ส่งอีเมลเหล่านี้เอง จึงยังอยู่ในโฟลเดอร์ส่งแล้ว}}",
     "left_folder": "{count, plural, other {นำ # ฉบับออกจาก {folder} แล้ว ยังอยู่ในโฟลเดอร์อื่นของตัวเอง}}",
+    "plugin_stopped_action": "ปลั๊กอินได้หยุดการดำเนินการนี้",
     "error_loading": "โหลดอีเมลไม่สำเร็จ",
     "new_email": "มีอีเมลใหม่",
     "new_email_from": "จาก {sender}",
@@ -922,7 +923,10 @@
     "emails_marked_unread": "{count, plural, other {ทำเครื่องหมายอีเมล # ฉบับว่ายังไม่ได้อ่าน}}",
     "tag_removed": "นำป้ายกำกับออกแล้ว",
     "tag_removed_count": "{count, plural, other {นำป้ายกำกับออกจากอีเมล # ฉบับแล้ว}}",
-    "new_mail_count": "{count, plural, other {ข้อความใหม่ # ฉบับ}}"
+    "new_mail_count": "{count, plural, other {ข้อความใหม่ # ฉบับ}}",
+    "deleted_mixed_forever_leave": "{forever, plural, other {ลบถาวร # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, other {ย้ายไปถังขยะ # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder}}}",
+    "deleted_mixed_all": "{forever, plural, other {ลบถาวร # ข้อความ}}, {trash, plural, other {ย้ายไปถังขยะ # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder}}}"
   },
   "org_notice": {
     "label": "ประกาศ",
@@ -1268,6 +1272,7 @@
     "delete_folder": "ลบโฟลเดอร์",
     "refresh": "รีเฟรช",
     "hide_shared_account": "ซ่อนจากแถบด้านข้าง",
+    "change_shared_account_icon": "เปลี่ยนไอคอนหรือรูปภาพ…",
     "move_shared_account_up": "ย้ายขึ้น",
     "move_shared_account_down": "ย้ายลง",
     "add_to_favorites": "เพิ่มในรายการโปรด",
@@ -2037,6 +2042,22 @@
       "forwarded_on": "คุณส่งต่อข้อความนี้เมื่อ {date}",
       "forwarded": "คุณส่งต่อข้อความนี้แล้ว"
     },
+    "license_activation": {
+      "label": "ใบอนุญาต Bulwark",
+      "prompt": "แนบไฟล์ใบอนุญาต Bulwark แล้ว",
+      "details": "{customer} · {plan}",
+      "replaces_current": "แทนที่ใบอนุญาตที่ติดตั้งอยู่บนเซิร์ฟเวอร์นี้ในปัจจุบัน",
+      "activate": "เปิดใช้งานใบอนุญาต",
+      "replace": "แทนที่ใบอนุญาต",
+      "activated": "เปิดใช้งานใบอนุญาต Bulwark บนเซิร์ฟเวอร์นี้แล้ว",
+      "already_active": "ใบอนุญาต Bulwark นี้เปิดใช้งานอยู่บนเซิร์ฟเวอร์นี้",
+      "newer_active": "ใบอนุญาต Bulwark นี้เวอร์ชันใหม่กว่าเปิดใช้งานอยู่บนเซิร์ฟเวอร์นี้แล้ว",
+      "sign_in_prompt": "แนบไฟล์ใบอนุญาต Bulwark แล้ว ลงชื่อเข้าใช้แผงผู้ดูแลระบบเพื่อเปิดใช้งานบนเซิร์ฟเวอร์นี้",
+      "open_admin": "เปิดการตั้งค่าใบอนุญาต",
+      "sign_in_admin": "ลงชื่อเข้าใช้หน้าผู้ดูแลระบบ",
+      "read_failed": "ไม่สามารถอ่านไฟล์ใบอนุญาตได้",
+      "activate_failed": "ไม่สามารถเปิดใช้งานใบอนุญาตได้"
+    },
     "edit_draft": "แก้ไข",
     "copy_source": "คัดลอกลงคลิปบอร์ด",
     "source_loading": "กำลังโหลดต้นฉบับ",
@@ -2052,6 +2073,7 @@
     "download": "ดาวน์โหลด",
     "download_all": "ดาวน์โหลดทั้งหมด",
     "download_all_partial": "ไฟล์แนบ {count} รายการไม่ถูกรวมในไฟล์ ZIP",
+    "downloading": "กำลังดาวน์โหลด...",
     "from": "จาก",
     "to": "ถึง",
     "cc": "สำเนา (CC)",
@@ -2521,7 +2543,16 @@
     "delete_conversation_forever_title": "ลบการสนทนานี้ถาวรไหม",
     "delete_conversation_forever_message": "{count, plural, other {คุณจะกู้คืนอีเมล # ฉบับในการสนทนานี้ไม่ได้}}",
     "delete_mixed_message": "{forever, plural, other {อีเมล # ฉบับจะถูกลบถาวร}} {trash, plural, other {และ # ฉบับจะถูกย้ายไปที่ถังขยะ}}",
-    "leave_line": "{count, plural, other {อีเมล # ฉบับจะออกจาก {folder} และยังอยู่ในโฟลเดอร์อื่นของตัวเอง}}"
+    "leave_line": "{count, plural, other {อีเมล # ฉบับจะออกจาก {folder} และยังอยู่ในโฟลเดอร์อื่นของตัวเอง}}",
+    "leave_title": "นำออกจาก {folder} หรือไม่?",
+    "remove": "นำออก",
+    "delete_conversations_title": "{count, plural, one {ลบการสนทนานี้หรือไม่?} other {ลบ # การสนทนาหรือไม่?}}",
+    "delete_conversations_message": "{count, plural, one {ข้อความในนั้นจะย้ายไปถังขยะ} other {ข้อความในนั้นจะย้ายไปถังขยะ}}",
+    "delete_conversations_confirm_message": "คุณแน่ใจหรือไม่ว่าต้องการลบ {count, plural, one {1 การสนทนา} other {# การสนทนา}}?",
+    "delete_conversations_forever_title": "{count, plural, one {ลบการสนทนานี้ถาวรหรือไม่?} other {ลบ # การสนทนานี้ถาวรหรือไม่?}}",
+    "delete_mixed_forever_leave": "{forever, plural, other {ลบถาวร # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder} และคงไว้ในโฟลเดอร์อื่น}}",
+    "delete_mixed_trash_leave": "{trash, plural, other {ย้ายไปถังขยะ # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder} และคงไว้ในโฟลเดอร์อื่น}}",
+    "delete_mixed_all": "{forever, plural, other {ลบถาวร # ข้อความ}}, {trash, plural, other {ย้ายไปถังขยะ # ข้อความ}}, {leave, plural, other {นำออก # ข้อความจาก {folder} และคงไว้ในโฟลเดอร์อื่น}}"
   },
   "external_mail": {
     "sender_label": "ภายนอก",
@@ -3436,6 +3467,21 @@
     "unknown_note": "Bulwark เห็นเวลาที่ไม่ว่างเฉพาะในปฏิทินที่แชร์กับคุณ สำหรับคนเหล่านี้จึงแยกไม่ออกว่าว่างหรือไม่ได้แชร์",
     "directory_off": "Bulwark ค้นหาบุคคลในเซิร์ฟเวอร์นี้ไม่ได้ ผู้ดูแลระบบเปิดการค้นหาไดเรกทอรีได้ใน Stalwart",
     "not_looked_up": "ค้นหาที่อยู่นี้ไม่ได้"
+  },
+  "team_availability": {
+    "people": "{count, plural, other {# คน}}",
+    "add_people": "เพิ่มบุคคลหรือกลุ่มผู้ติดต่อ",
+    "empty_title": "เพิ่มทีมของคุณ",
+    "empty": "ดูได้ในทันทีว่าใครไม่อยู่วันไหน และวันไหนที่หลายคนไม่อยู่พร้อมกัน",
+    "person": "บุคคล",
+    "free": "ว่าง",
+    "partly": "ไม่ว่างบางช่วง",
+    "partly_tentative": "ไม่แน่นอนบางช่วง",
+    "away": "ไม่อยู่",
+    "away_tentative": "อาจไม่อยู่",
+    "tentative": "ไม่แน่นอน",
+    "away_count": "จำนวนคนที่ไม่อยู่",
+    "away_rule": "ไม่อยู่ หมายถึงไม่ว่างตั้งแต่ {start} ถึง {end} ซึ่งเป็นช่วงเวลาของวันในปฏิทินของคุณ"
   },
   "scheduling_assistant": {
     "title": "ความว่าง",
@@ -4636,6 +4682,8 @@
       "week_hint": "สัปดาห์ (w)",
       "day_hint": "วัน (d)",
       "agenda_hint": "กำหนดการ (a)",
+      "team_week": "ทีม (สัปดาห์)",
+      "team_month": "ทีม (เดือน)",
       "tasks": "งาน",
       "tasks_hint": "งาน (k)"
     },
@@ -4749,6 +4797,7 @@
       "remove": "ลบออก",
       "edit": "แก้ไข",
       "email_placeholder": "ชื่อหรือที่อยู่อีเมล",
+      "past_event": "กิจกรรมนี้สิ้นสุดแล้ว ผู้เข้าร่วมจะไม่ได้รับการแจ้งเตือน",
       "send_invitations": "ส่งคำเชิญไปยังผู้เข้าร่วม",
       "status_summary": "ตอบรับแล้ว {accepted} คน, รอดำเนินการ {pending} คน",
       "invited_by": "คำเชิญจาก {name}",
@@ -5777,14 +5826,14 @@
         "unread_first": "ยังไม่ได้อ่านก่อน"
       },
       "unread_section_size": {
-        "label": "จำนวนข้อความที่ยังไม่ได้อ่านที่แสดง",
-        "description": "จำนวนข้อความที่ยังไม่ได้อ่านใหม่ล่าสุดที่ส่วน ยังไม่ได้อ่านก่อน แสดง",
         "5": "5 ฉบับ",
         "10": "10 ฉบับ",
         "15": "15 ฉบับ",
         "20": "20 ฉบับ",
         "25": "25 ฉบับ",
-        "50": "50 ฉบับ"
+        "50": "50 ฉบับ",
+        "label": "จำนวนข้อความที่ยังไม่ได้อ่านที่แสดง",
+        "description": "จำนวนข้อความที่ยังไม่ได้อ่านใหม่ล่าสุดที่ส่วน ยังไม่ได้อ่านก่อน แสดง"
       },
       "clear_search_on_folder_change": {
         "label": "ล้างการค้นหาเมื่อเปลี่ยนโฟลเดอร์",
@@ -5937,6 +5986,7 @@
         "label": "เส้นคั่นลายเซ็น",
         "description": "ใส่เส้นคั่นมาตรฐาน \"-- \" นำหน้าลายเซ็น (RFC 3676) ปิดใช้งานหากคุณต้องการให้ข้อความของคุณไหลต่อเนื่องเข้าสู่ลายเซ็นทันที"
       },
+      "allow_sub_addressing": "อนุญาตให้ผู้ใช้เพิ่มแท็ก เช่น +tag ในที่อยู่ผู้ส่งขณะเขียนอีเมล",
       "sub_address_delimiter": {
         "label": "ตัวคั่นที่อยู่ย่อย (Sub-address)",
         "description": "อักขระที่ใช้คั่นชื่อผู้ใช้ของคุณออกจากแท็กที่อยู่ย่อย ให้ตรงกับตัวคั่นที่เมลเซิร์ฟเวอร์ของคุณใช้งาน (เช่น user{delimiter}tag@domain.com)",
@@ -6071,6 +6121,14 @@
       "hide_inline_image_attachments": {
         "label": "ซ่อนรูปภาพในเนื้อหาจากรายการไฟล์แนบ",
         "description": "รูปภาพที่ฝังอยู่ในเนื้อหาข้อความจะไม่แสดงเป็นไฟล์แนบแยกต่างหาก"
+      },
+      "attachment_actions": {
+        "label": "ปุ่มของไฟล์แนบ",
+        "description": "เลือกปุ่มที่ไฟล์แนบเหนือข้อความจะแสดง การคลิกไฟล์แนบยังคงเปิดไฟล์นั้น",
+        "download": "ดาวน์โหลด",
+        "save_to_files": "บันทึกลงในไฟล์",
+        "rename": "เปลี่ยนชื่อ",
+        "copy_as_file": "คัดลอกเป็นไฟล์"
       },
       "attachment_image_previews": {
         "label": "แสดงตัวอย่างรูปภาพในไฟล์แนบ",
@@ -6237,6 +6295,8 @@
         "label": "ตอบกลับอัตโนมัติ",
         "description": "ส่งการตอบกลับอัตโนมัติไปยังบุคคลที่ส่งอีเมลถึงคุณ",
         "active": "เปิดใช้งาน",
+        "scheduled": "กำหนดเวลาแล้ว",
+        "expired": "หมดอายุแล้ว",
         "inactive": "ปิดใช้งาน"
       },
       "date_range": {
@@ -9246,5 +9306,32 @@
       "save": "บันทึก",
       "save_note": "ผู้ใช้จะได้รับการเปลี่ยนแปลงภายใน 15 นาที"
     }
+  },
+  "shared_account_icon": {
+    "title": "เปลี่ยนไอคอนหรือรูปภาพ",
+    "preview_sidebar": "ตัวอย่างแถบด้านข้าง",
+    "tab_icon": "ไอคอน",
+    "tab_image": "รูปภาพ",
+    "background_color": "สีพื้นหลัง",
+    "custom_color": "สีที่กำหนดเอง",
+    "choose_image": "เลือกรูปภาพ",
+    "replace_image": "เปลี่ยนรูปภาพ",
+    "image_hint": "PNG, JPEG, WebP, GIF หรือ SVG (สูงสุด 10 MB)",
+    "image_invalid": "ไม่สามารถอ่านรูปภาพนี้ได้ โปรดเลือกไฟล์ PNG, JPEG, WebP, GIF หรือ SVG",
+    "image_too_large": "รูปภาพมีขนาดใหญ่เกินไป โปรดเลือกไฟล์ที่มีขนาดน้อยกว่า 10 MB",
+    "loading_books": "กำลังโหลดสมุดรายชื่อ…",
+    "no_email_address": "ไม่พบที่อยู่อีเมลสำหรับบัญชีที่แชร์นี้ จึงไม่สามารถบันทึกเป็นผู้ติดต่อได้",
+    "no_writable_book": "ไม่มีสมุดรายชื่อที่เขียนได้สำหรับบันทึกผู้ติดต่อนี้",
+    "personal_fallback_notice": "ไม่พบสมุดรายชื่อที่แชร์ซึ่งเขียนได้ ไอคอนนี้จะถูกบันทึกในสมุดรายชื่อส่วนตัวของคุณ ดังนั้นจะมีเพียงคุณเท่านั้นที่เห็น",
+    "saved_in_book": "บันทึกเป็นผู้ติดต่อใน {book}",
+    "save_in_label": "บันทึกในสมุดรายชื่อ",
+    "reset_to_initials": "รีเซ็ตเป็นอักษรย่อ",
+    "cancel": "ยกเลิก",
+    "save": "บันทึก",
+    "saving": "กำลังบันทึก…",
+    "save_failed": "ไม่สามารถบันทึกไอคอนได้",
+    "remove_failed": "ไม่สามารถรีเซ็ตไอคอนได้",
+    "toast_saved": "บันทึกไอคอนบัญชีที่แชร์แล้ว",
+    "toast_removed": "รีเซ็ตไอคอนบัญชีที่แชร์เป็นอักษรย่อแล้ว"
   }
 }

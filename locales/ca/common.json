@@ -700,6 +700,22 @@
       "forwarded_on": "Heu reenviat aquest missatge el {date}.",
       "forwarded": "Heu reenviat aquest missatge."
     },
+    "license_activation": {
+      "label": "Llicència de Bulwark",
+      "prompt": "Fitxer de llicència de Bulwark adjunt.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Substitueix la llicència instal·lada actualment en aquest servidor.",
+      "activate": "Activa la llicència",
+      "replace": "Substitueix la llicència",
+      "activated": "Llicència de Bulwark activada en aquest servidor.",
+      "already_active": "Aquesta llicència de Bulwark és activa en aquest servidor.",
+      "newer_active": "Ja hi ha una versió més recent d’aquesta llicència de Bulwark activa en aquest servidor.",
+      "sign_in_prompt": "Fitxer de llicència de Bulwark adjunt. Inicieu la sessió al tauler d’administració per activar-la en aquest servidor.",
+      "open_admin": "Obre la configuració de llicència",
+      "sign_in_admin": "Inicia la sessió com a administrador",
+      "read_failed": "No s’ha pogut llegir el fitxer de llicència.",
+      "activate_failed": "No s’ha pogut activar la llicència."
+    },
     "edit_draft": "Edita",
     "copy_source": "Copia al porta-retalls",
     "source_loading": "S'està carregant el codi font",
@@ -715,6 +731,7 @@
     "download": "Baixa",
     "download_all": "Baixa-ho tot",
     "download_all_partial": "{count, plural, one {S’ha omès # fitxer adjunt del ZIP.} other {S’han omès # fitxers adjunts del ZIP.}}",
+    "downloading": "Baixant...",
     "from": "De",
     "to": "Per a",
     "cc": "CC",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Vols suprimir aquesta conversa per sempre?",
     "delete_conversation_forever_message": "{count, plural, one {No en podràs recuperar el missatge.} other {No en podràs recuperar els # missatges.}}",
     "delete_mixed_message": "{forever, plural, one {# missatge se suprimirà per sempre} other {# missatges se suprimiran per sempre}}, {trash, plural, one {# es mourà a la paperera} other {# es mouran a la paperera}}.",
-    "leave_line": "{count, plural, one {Surt de {folder} i es queda a l'altra carpeta.} other {# missatges surten de {folder} i es queden a les altres carpetes.}}"
+    "leave_line": "{count, plural, one {Surt de {folder} i es queda a l'altra carpeta.} other {# missatges surten de {folder} i es queden a les altres carpetes.}}",
+    "leave_title": "Treure de {folder}?",
+    "remove": "Treure",
+    "delete_conversations_title": "{count, plural, one {Vols suprimir aquesta conversa?} other {Vols suprimir # converses?}}",
+    "delete_conversations_message": "{count, plural, one {Els seus missatges es mouran a la paperera.} other {Els seus missatges es mouran a la paperera.}}",
+    "delete_conversations_confirm_message": "Segur que vols suprimir {count, plural, one {1 conversa} other {# converses}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Suprimir aquesta conversa per sempre?} other {Suprimir aquestes # converses per sempre?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# missatge se suprimirà per sempre} other {# missatges se suprimiran per sempre}}, {leave, plural, one {# surt de {folder} i es queda a la seva altra carpeta} other {# surten de {folder} i es queden a les seves altres carpetes}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# missatge es mourà a la paperera} other {# missatges es mouran a la paperera}}, {leave, plural, one {# surt de {folder} i es queda a la seva altra carpeta} other {# surten de {folder} i es queden a les seves altres carpetes}}.",
+    "delete_mixed_all": "{forever, plural, one {# missatge se suprimirà per sempre} other {# missatges se suprimiran per sempre}}, {trash, plural, other {# a la paperera}}, {leave, plural, one {# surt de {folder} i es queda a la seva altra carpeta} other {# surten de {folder} i es queden a les seves altres carpetes}}."
   },
   "external_mail": {
     "sender_label": "Extern",
@@ -1393,7 +1419,17 @@
       "back": "Torna a l'edició"
     },
     "placeholder_words": {
-      "before": ["el teu", "la teva", "el vostre", "la vostra", "insereix", "inseriu", "afegeix", "afegiu", "escriviu"],
+      "before": [
+        "el teu",
+        "la teva",
+        "el vostre",
+        "la vostra",
+        "insereix",
+        "inseriu",
+        "afegeix",
+        "afegiu",
+        "escriviu"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1652,7 @@
     "row_only_drafts": "{count, plural, one {Sense canvis: és un esborrany. Obre Esborranys per canviar-lo.} other {Sense canvis: són esborranys. Obre Esborranys per canviar-los.}}",
     "archive_own_copies": "{count, plural, one {No s'ha arxivat: l'has enviat tu i es queda a Enviats.} other {No s'han arxivat: els has enviat tu i es queden a Enviats.}}",
     "left_folder": "{count, plural, one {S'ha tret de {folder}. Es queda a l'altra carpeta.} other {S'han tret # de {folder}. Es queden a les altres carpetes.}}",
+    "plugin_stopped_action": "Un connector ha aturat aquesta acció.",
     "error_loading": "No s'han pogut carregar els correus",
     "new_email": "Correu nou",
     "new_email_from": "De {sender}",
@@ -1667,7 +1704,10 @@
     "emails_marked_unread": "{count, plural, one {# correu marcat com a no llegit} other {# correus marcats com a no llegits}}",
     "tag_removed": "S'ha tret l'etiqueta",
     "tag_removed_count": "{count, plural, one {S'ha tret l'etiqueta de # correu} other {S'ha tret l'etiqueta de # correus}}",
-    "new_mail_count": "{count, plural, one {# missatge nou} other {# missatges nous}}"
+    "new_mail_count": "{count, plural, one {# missatge nou} other {# missatges nous}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# missatge suprimit per sempre} other {# missatges suprimits per sempre}}, {leave, plural, other {# tret de {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# missatge mogut a la paperera} other {# missatges moguts a la paperera}}, {leave, plural, other {# tret de {folder}}}",
+    "deleted_mixed_all": "{forever, plural, one {# missatge suprimit per sempre} other {# missatges suprimits per sempre}}, {trash, plural, other {# a la paperera}}, {leave, plural, other {# tret de {folder}}}"
   },
   "org_notice": {
     "label": "Avís",
@@ -1962,7 +2002,7 @@
       },
       "sidebar_account_switcher": {
         "label": "Selector de comptes a la part superior de la barra lateral"
-      },
+      },
       "show_rail_account_list": {
         "label": "Mostra els avatars dels comptes a la barra de navegació",
         "description": "Mostra cercles individuals per a cada compte a la part inferior de la barra de navegació per canviar-hi ràpidament, amb un botó de tancament de sessió a sota."
@@ -2162,17 +2202,17 @@
         "error_teardown": "Les notificacions push estan desactivades en aquest navegador, però no s'ha pogut accedir al servidor de correu o al repetidor. Encara poden arribar notificacions durant uns dies. Per aturar-les abans, activa la configuració avançada quan tornis a tenir connexió i revoca aquest dispositiu a Dispositius registrats."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "So",
         "description": "Trieu quin so es reprodueix per a les notificacions",
@@ -2252,14 +2292,14 @@
         "unread_first": "Primer els no llegits"
       },
       "unread_section_size": {
-        "label": "Missatges no llegits mostrats",
-        "description": "Quants dels missatges no llegits més recents mostra la secció «Primer els no llegits»",
         "5": "5 missatges",
         "10": "10 missatges",
         "15": "15 missatges",
         "20": "20 missatges",
         "25": "25 missatges",
-        "50": "50 missatges"
+        "50": "50 missatges",
+        "label": "Missatges no llegits mostrats",
+        "description": "Quants dels missatges no llegits més recents mostra la secció «Primer els no llegits»"
       },
       "clear_search_on_folder_change": {
         "label": "Esborra la cerca en canviar de carpeta",
@@ -2412,6 +2452,7 @@
         "label": "Delimitador de la signatura",
         "description": "Prefixa la signatura amb la línia delimitadora estàndard «-- » (RFC 3676). Desactiveu-ho si preferiu passar directament del missatge a la signatura."
       },
+      "allow_sub_addressing": "Permet afegir una etiqueta com +tag a l’adreça del remitent en redactar un missatge.",
       "sub_address_delimiter": {
         "label": "Delimitador de subadreça",
         "description": "Caràcter que separa el nom d'usuari d'una etiqueta de subadreça. Feu-lo coincidir amb el delimitador que utilitza el servidor de correu (p. ex. user{delimiter}tag@domain.com).",
@@ -2546,6 +2587,14 @@
       "hide_inline_image_attachments": {
         "label": "Amaga les imatges incrustades dels fitxers adjunts",
         "description": "Les imatges incrustades al cos del missatge no es llisten com a fitxers adjunts separats"
+      },
+      "attachment_actions": {
+        "label": "Botons dels adjunts",
+        "description": "Trieu quins botons mostra un adjunt sobre el missatge. Un clic a l'adjunt encara l'obre",
+        "download": "Baixa",
+        "save_to_files": "Desa a Fitxers",
+        "rename": "Canvia el nom",
+        "copy_as_file": "Copia com a fitxer"
       },
       "attachment_image_previews": {
         "label": "Mostra previsualitzacions d'imatge als fitxers adjunts",
@@ -2936,6 +2985,8 @@
         "label": "Respon automàticament",
         "description": "Envia una resposta automàtica a les persones que us envien correu",
         "active": "Activa",
+        "scheduled": "Programada",
+        "expired": "Caducada",
         "inactive": "Inactiva"
       },
       "date_range": {
@@ -4294,7 +4345,7 @@
       "manage": "Gestiona les regles",
       "senders_count": "{count, plural, one {# remitent} other {# remitents}}",
       "cross_account": "Selecciona missatges d'un sol compte",
-      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres",
+      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres",
       "loading": "S'estan carregant les regles…",
       "load_failed": "No s'han pogut carregar les regles",
       "none": "Encara no hi ha regles",
@@ -4403,7 +4454,8 @@
     "delete_with_contents_title": "La carpeta no està buida",
     "delete_with_contents_message": "La carpeta \"{name}\" encara conté {count, plural, one {1 missatge} other {# missatges}}. Vols suprimir la carpeta i tots els seus missatges? No es pot desfer.",
     "delete_with_contents_confirm": "Suprimeix la carpeta i els missatges",
-    "hide_folder": "Amaga de la barra lateral"
+    "hide_folder": "Amaga de la barra lateral",
+    "change_shared_account_icon": "Canvia la icona o la imatge…"
   },
   "mail_p2_folders": {
     "all_folders": "Totes les carpetes",
@@ -5165,6 +5217,8 @@
       "week_hint": "Setmana (w)",
       "day_hint": "Dia (d)",
       "agenda_hint": "Agenda (a)",
+      "team_week": "Setmana de l’equip",
+      "team_month": "Mes de l’equip",
       "tasks": "Tasques",
       "tasks_hint": "Tasques (k)"
     },
@@ -5278,6 +5332,7 @@
       "remove": "Elimina",
       "edit": "Edita",
       "email_placeholder": "Nom o adreça electrònica",
+      "past_event": "Aquest esdeveniment ja ha passat. Els assistents no rebran cap notificació.",
       "send_invitations": "Envia invitacions als participants",
       "status_summary": "{accepted} acceptats, {pending} pendents",
       "invited_by": "Invitació de {name}",
@@ -6019,6 +6074,21 @@
     "unknown_note": "Bulwark només veu les hores ocupades dels calendaris compartits amb vós. Per a aquestes persones no pot distingir lliure de no compartit.",
     "directory_off": "Bulwark no pot cercar persones en aquest servidor. L’administrador pot activar les consultes de directori a Stalwart.",
     "not_looked_up": "No s’ha pogut cercar aquesta adreça"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# persona} other {# persones}}",
+    "add_people": "Afegiu persones o un grup de contactes",
+    "empty_title": "Afegiu el vostre equip",
+    "empty": "Vegeu d’un cop d’ull qui és fora cada dia i quan en falten diverses alhora.",
+    "person": "Persona",
+    "free": "Disponible",
+    "partly": "Ocupat en part",
+    "partly_tentative": "Provisional en part",
+    "away": "Absent",
+    "away_tentative": "Potser absent",
+    "tentative": "Provisional",
+    "away_count": "Absents",
+    "away_rule": "Absent vol dir ocupat de {start} a {end}, les hores del dia del vostre calendari."
   },
   "scheduling_assistant": {
     "title": "Disponibilitat",
@@ -9238,5 +9308,32 @@
       "save": "Desa",
       "save_note": "Els usuaris reben el canvi en 15 minuts"
     }
+  },
+  "shared_account_icon": {
+    "title": "Canvia la icona o la imatge",
+    "preview_sidebar": "Previsualització de la barra lateral",
+    "tab_icon": "Icona",
+    "tab_image": "Imatge",
+    "background_color": "Color de fons",
+    "custom_color": "Color personalitzat",
+    "choose_image": "Tria una imatge",
+    "replace_image": "Substitueix la imatge",
+    "image_hint": "PNG, JPEG, WebP, GIF o SVG (fins a 10 MB)",
+    "image_invalid": "No s’ha pogut llegir aquesta imatge. Tria un fitxer PNG, JPEG, WebP, GIF o SVG.",
+    "image_too_large": "La imatge és massa gran. Tria un fitxer de menys de 10 MB.",
+    "loading_books": "S’estan carregant les llibretes d’adreces…",
+    "no_email_address": "No s’ha trobat cap adreça electrònica per a aquest compte compartit, així que no es pot desar com a contacte.",
+    "no_writable_book": "No hi ha cap llibreta d’adreces amb permís d’escriptura disponible per desar aquest contacte.",
+    "personal_fallback_notice": "No s’ha trobat cap llibreta d’adreces compartida amb permís d’escriptura. Aquesta icona es desarà a la teva llibreta personal i només la veuràs tu.",
+    "saved_in_book": "Desat com a contacte a {book}",
+    "save_in_label": "Desa a la llibreta d’adreces",
+    "reset_to_initials": "Restableix a les inicials",
+    "cancel": "Cancel·la",
+    "save": "Desa",
+    "saving": "S’està desant…",
+    "save_failed": "No s’ha pogut desar la icona",
+    "remove_failed": "No s’ha pogut restablir la icona",
+    "toast_saved": "Icona del compte compartit desada",
+    "toast_removed": "Icona del compte compartit restablerta a les inicials"
   }
 }

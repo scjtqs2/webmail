@@ -700,6 +700,22 @@
       "forwarded_on": "Edastasid selle kirja {date}.",
       "forwarded": "Edastasid selle kirja."
     },
+    "license_activation": {
+      "label": "Bulwarki litsents",
+      "prompt": "Bulwarki litsentsifail on lisatud.",
+      "details": "{customer} · {plan}",
+      "replaces_current": "Asendab praegu sellesse serverisse installitud litsentsi.",
+      "activate": "Aktiveeri litsents",
+      "replace": "Asenda litsents",
+      "activated": "Bulwarki litsents aktiveeriti selles serveris.",
+      "already_active": "See Bulwarki litsents on selles serveris aktiivne.",
+      "newer_active": "Selle Bulwarki litsentsi uuem versioon on selles serveris juba aktiivne.",
+      "sign_in_prompt": "Bulwarki litsentsifail on lisatud. Logige halduspaneeli sisse, et see selles serveris aktiveerida.",
+      "open_admin": "Ava litsentsi seaded",
+      "sign_in_admin": "Logi haldusesse sisse",
+      "read_failed": "Litsentsifaili ei saanud lugeda.",
+      "activate_failed": "Litsentsi ei saanud aktiveerida."
+    },
     "edit_draft": "Muuda",
     "copy_source": "Kopeeri lõikelauale",
     "source_loading": "Lähteteksti laadimine",
@@ -715,6 +731,7 @@
     "download": "Laadi alla",
     "download_all": "Laadi kõik alla",
     "download_all_partial": "{count, plural, one {ZIP-failist jäeti välja # manus.} other {ZIP-failist jäeti välja # manust.}}",
+    "downloading": "Allalaadimine...",
     "from": "Saatja",
     "to": "Saaja",
     "cc": "Koopia",
@@ -1184,7 +1201,16 @@
     "delete_conversation_forever_title": "Kas kustutada see vestlus jäädavalt?",
     "delete_conversation_forever_message": "{count, plural, one {Selle sõnumit ei saa tagasi.} other {Selle # sõnumit ei saa tagasi.}}",
     "delete_mixed_message": "{forever, plural, one {# sõnum kustutatakse jäädavalt} other {# sõnumit kustutatakse jäädavalt}}, {trash, plural, other {# viiakse prügikasti}}.",
-    "leave_line": "{count, plural, one {See lahkub kaustast {folder} ja jääb oma teise kausta.} other {# sõnumit lahkuvad kaustast {folder} ja jäävad oma teistesse kaustadesse.}}"
+    "leave_line": "{count, plural, one {See lahkub kaustast {folder} ja jääb oma teise kausta.} other {# sõnumit lahkuvad kaustast {folder} ja jäävad oma teistesse kaustadesse.}}",
+    "leave_title": "Eemaldada kaustast {folder}?",
+    "remove": "Eemalda",
+    "delete_conversations_title": "{count, plural, one {Kustutada see vestlus?} other {Kustutada # vestlust?}}",
+    "delete_conversations_message": "{count, plural, one {Selle kirjad liiguvad prügikasti.} other {Nende kirjad liiguvad prügikasti.}}",
+    "delete_conversations_confirm_message": "Kas olete kindel, et soovite kustutada {count, plural, one {1 vestluse} other {# vestlust}}?",
+    "delete_conversations_forever_title": "{count, plural, one {Kustutada see vestlus jäädavalt?} other {Kustutada need # vestlust jäädavalt?}}",
+    "delete_mixed_forever_leave": "{forever, plural, one {# kiri kustutatakse jäädavalt} other {# kirja kustutatakse jäädavalt}}, {leave, plural, one {# eemaldatakse kaustast {folder} ja jääb teise kausta} other {# eemaldatakse kaustast {folder} ja jäävad teistesse kaustadesse}}.",
+    "delete_mixed_trash_leave": "{trash, plural, one {# kiri liigub prügikasti} other {# kirja liigub prügikasti}}, {leave, plural, one {# eemaldatakse kaustast {folder} ja jääb teise kausta} other {# eemaldatakse kaustast {folder} ja jäävad teistesse kaustadesse}}.",
+    "delete_mixed_all": "{forever, plural, one {# kiri kustutatakse jäädavalt} other {# kirja kustutatakse jäädavalt}}, {trash, plural, other {# prügikasti}}, {leave, plural, one {# eemaldatakse kaustast {folder} ja jääb teise kausta} other {# eemaldatakse kaustast {folder} ja jäävad teistesse kaustadesse}}."
   },
   "external_mail": {
     "sender_label": "Väline",
@@ -1393,7 +1419,14 @@
       "back": "Tagasi muutmise juurde"
     },
     "placeholder_words": {
-      "before": ["teie", "sinu", "sisesta", "sisestage", "lisa", "lisage"],
+      "before": [
+        "teie",
+        "sinu",
+        "sisesta",
+        "sisestage",
+        "lisa",
+        "lisage"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1616,6 +1649,7 @@
     "row_only_drafts": "{count, plural, one {Ei muudetud: see on mustand. Ava selle muutmiseks Mustandid.} other {Ei muudetud: need on mustandid. Ava nende muutmiseks Mustandid.}}",
     "archive_own_copies": "{count, plural, one {Ei arhiveeritud: selle sõnumi saatsid sina, see jääb Saadetud kausta.} other {Ei arhiveeritud: need sõnumid saatsid sina, need jäävad Saadetud kausta.}}",
     "left_folder": "{count, plural, one {Eemaldatud kaustast {folder}. See jääb oma teise kausta.} other {# eemaldatud kaustast {folder}. Need jäävad oma teistesse kaustadesse.}}",
+    "plugin_stopped_action": "Plugin peatas selle toimingu.",
     "error_loading": "E-kirjade laadimine ebaõnnestus",
     "new_email": "Uus e-kiri",
     "new_email_from": "Saatja: {sender}",
@@ -1667,7 +1701,10 @@
     "emails_marked_unread": "{count, plural, one {# kiri märgiti lugemata} other {# kirja märgiti lugemata}}",
     "tag_removed": "Silt eemaldati",
     "tag_removed_count": "{count, plural, one {Silt eemaldati # kirjalt} other {Silt eemaldati # kirjalt}}",
-    "new_mail_count": "{count, plural, one {# uus kiri} other {# uut kirja}}"
+    "new_mail_count": "{count, plural, one {# uus kiri} other {# uut kirja}}",
+    "deleted_mixed_forever_leave": "{forever, plural, one {# kiri kustutati jäädavalt} other {# kirja kustutati jäädavalt}}, {leave, plural, other {# eemaldati kaustast {folder}}}",
+    "deleted_mixed_trash_leave": "{trash, plural, one {# kiri liigutati prügikasti} other {# kirja liigutati prügikasti}}, {leave, plural, other {# eemaldati kaustast {folder}}}",
+    "deleted_mixed_all": "{forever, plural, one {# kiri kustutati jäädavalt} other {# kirja kustutati jäädavalt}}, {trash, plural, other {# prügikasti}}, {leave, plural, other {# eemaldati kaustast {folder}}}"
   },
   "org_notice": {
     "label": "Teadaanne",
@@ -2252,14 +2289,14 @@
         "unread_first": "Lugemata ees"
       },
       "unread_section_size": {
-        "label": "Näidatavad lugemata kirjad",
-        "description": "Mitu uusimat lugemata kirja jaotis „Lugemata ees“ näitab",
         "5": "5 kirja",
         "10": "10 kirja",
         "15": "15 kirja",
         "20": "20 kirja",
         "25": "25 kirja",
-        "50": "50 kirja"
+        "50": "50 kirja",
+        "label": "Näidatavad lugemata kirjad",
+        "description": "Mitu uusimat lugemata kirja jaotis „Lugemata ees“ näitab"
       },
       "clear_search_on_folder_change": {
         "label": "Tühjenda otsing kausta vahetamisel",
@@ -2412,6 +2449,7 @@
         "label": "Allkirja eraldaja",
         "description": "Lisa allkirja ette standardne „-- “ eraldusrida (RFC 3676). Lülita välja, kui eelistad, et kiri sulandub otse allkirjaga."
       },
+      "allow_sub_addressing": "Luba kasutajatel kirja koostamisel lisada saatja aadressile silt, näiteks +tag.",
       "sub_address_delimiter": {
         "label": "Alamaadressi eraldaja",
         "description": "Märk, mis eraldab kasutajanime alamaadressi sildist. Kasuta sama eraldajat, mida kasutab sinu meiliserver (nt user{delimiter}tag@domain.com).",
@@ -2546,6 +2584,14 @@
       "hide_inline_image_attachments": {
         "label": "Peida reasisesed pildid manuste hulgast",
         "description": "Kirja sisusse põimitud pilte ei kuvata eraldi manustena"
+      },
+      "attachment_actions": {
+        "label": "Manuste nupud",
+        "description": "Valige, milliseid nuppe sõnumi kohal olev manus näitab. Manusel klõpsamine avab selle endiselt",
+        "download": "Laadi alla",
+        "save_to_files": "Salvesta failidesse",
+        "rename": "Nimeta ümber",
+        "copy_as_file": "Kopeeri failina"
       },
       "attachment_image_previews": {
         "label": "Kuva manustes piltide eelvaated",
@@ -2936,6 +2982,8 @@
         "label": "Äraolekuteade",
         "description": "Saada automaatvastus inimestele, kes sulle kirjutavad",
         "active": "Aktiivne",
+        "scheduled": "Ajastatud",
+        "expired": "Aegunud",
         "inactive": "Mitteaktiivne"
       },
       "date_range": {
@@ -4356,6 +4404,7 @@
     "delete_folder": "Kustuta kaust",
     "refresh": "Värskenda",
     "hide_shared_account": "Peida külgribalt",
+    "change_shared_account_icon": "Muuda ikooni või pilti…",
     "move_shared_account_up": "Liiguta üles",
     "move_shared_account_down": "Liiguta alla",
     "add_to_favorites": "Lisa lemmikutesse",
@@ -5165,6 +5214,8 @@
       "week_hint": "Nädal (w)",
       "day_hint": "Päev (d)",
       "agenda_hint": "Päevakava (a)",
+      "team_week": "Meeskonna nädal",
+      "team_month": "Meeskonna kuu",
       "tasks": "Ülesanded",
       "tasks_hint": "Ülesanded (k)"
     },
@@ -5278,6 +5329,7 @@
       "remove": "Eemalda",
       "edit": "Muuda",
       "email_placeholder": "Nimi või e-posti aadress",
+      "past_event": "See sündmus on juba toimunud. Osalejaid ei teavitata.",
       "send_invitations": "Saada osalejatele kutsed",
       "status_summary": "{accepted} nõustunud, {pending} ootel",
       "invited_by": "Kutse saatjalt {name}",
@@ -5287,7 +5339,7 @@
       "you_attendee": "Sina oled osaleja",
       "no_participants": "Osalejaid pole",
       "limit_warning": "Rohkem kui {max, plural, one {# osaleja} other {# osalejat}}, korraldaja kaasa arvatud: server võib keelduda seda sündmust salvestamast. Administraator saab piirangut tõsta.",
-      "count":"{count, plural, one {# osaleja} other {# osalejat}}",
+      "count": "{count, plural, one {# osaleja} other {# osalejat}}",
       "optional": "Valikuline",
       "optional_role": "valikuline"
     },
@@ -6019,6 +6071,21 @@
     "unknown_note": "Bulwark näeb hõivatud aegu ainult sinuga jagatud kalendrites. Nende inimeste puhul ei saa ta eristada vaba ajast jagamata kalendrit.",
     "directory_off": "Bulwark ei saa selles serveris inimesi otsida. Administraator saab Stalwartis kataloogipäringud sisse lülitada.",
     "not_looked_up": "Seda aadressi ei leitud"
+  },
+  "team_availability": {
+    "people": "{count, plural, one {# inimene} other {# inimest}}",
+    "add_people": "Lisage inimesi või kontaktirühm",
+    "empty_title": "Lisage oma meeskond",
+    "empty": "Näete ühe pilguga, kes on millisel päeval eemal ja millal on mitu inimest korraga ära.",
+    "person": "Inimene",
+    "free": "Saadaval",
+    "partly": "Osaliselt hõivatud",
+    "partly_tentative": "Osaliselt esialgne",
+    "away": "Eemal",
+    "away_tentative": "Võib-olla eemal",
+    "tentative": "Esialgne",
+    "away_count": "Eemal",
+    "away_rule": "Eemal tähendab hõivatud {start} kuni {end}, teie kalendri päevatundidel."
   },
   "scheduling_assistant": {
     "title": "Saadavus",
@@ -9238,5 +9305,32 @@
       "save": "Salvesta",
       "save_note": "Kasutajad saavad muudatuse 15 minuti jooksul"
     }
+  },
+  "shared_account_icon": {
+    "title": "Muuda ikooni või pilti",
+    "preview_sidebar": "Külgriba eelvaade",
+    "tab_icon": "Ikoon",
+    "tab_image": "Pilt",
+    "background_color": "Taustavärv",
+    "custom_color": "Kohandatud värv",
+    "choose_image": "Vali pilt",
+    "replace_image": "Asenda pilt",
+    "image_hint": "PNG, JPEG, WebP, GIF või SVG (kuni 10 MB)",
+    "image_invalid": "Seda pilti ei saanud lugeda. Vali PNG-, JPEG-, WebP-, GIF- või SVG-fail.",
+    "image_too_large": "Pilt on liiga suur. Vali fail, mis on väiksem kui 10 MB.",
+    "loading_books": "Aadressiraamatute laadimine…",
+    "no_email_address": "Selle jagatud konto jaoks ei leitud e-posti aadressi, seega ei saa seda kontaktina salvestada.",
+    "no_writable_book": "Selle kontakti salvestamiseks pole ühtegi kirjutatavat aadressiraamatut.",
+    "personal_fallback_notice": "Kirjutatavat jagatud aadressiraamatut ei leitud. See ikoon salvestatakse sinu isiklikku aadressiraamatusse, nii et ainult sina näed seda.",
+    "saved_in_book": "Salvestatud kontaktina raamatus {book}",
+    "save_in_label": "Salvesta aadressiraamatusse",
+    "reset_to_initials": "Lähtesta initsiaalidele",
+    "cancel": "Loobu",
+    "save": "Salvesta",
+    "saving": "Salvestamine…",
+    "save_failed": "Ikooni salvestamine ebaõnnestus",
+    "remove_failed": "Ikooni lähtestamine ebaõnnestus",
+    "toast_saved": "Jagatud konto ikoon salvestatud",
+    "toast_removed": "Jagatud konto ikoon lähtestati initsiaalidele"
   }
 }

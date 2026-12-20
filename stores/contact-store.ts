@@ -1,3 +1,4 @@
+import { rememberSharedDefault, writableCollection } from '@/stores/collection-defaults';
 import { create } from 'zustand';
 import { registerAccountStore } from '@/lib/account-state-manager';
 import { persist } from 'zustand/middleware';
@@ -260,6 +261,7 @@ export function getContactPhotoUri(contact: ContactCard): string | undefined {
 }
 
 const photoIndexes = new WeakMap<ContactCard[], Map<string, ContactPhotoRef>>();
+const sharedPhotoIndexes = new WeakMap<ContactCard[], Map<string, ContactPhotoRef>>();
 
 /**
  * Lowercased address to the photo of the first contact that has both, built
@@ -279,6 +281,30 @@ export function getContactPhotoIndex(contacts: ContactCard[]): Map<string, Conta
       }
     }
     photoIndexes.set(contacts, index);
+  }
+  return index;
+}
+
+/**
+ * Lowercased address to photo index that checks shared contacts first, so an
+ * icon or image saved in a shared address book takes priority over a personal
+ * card with the same email address.
+ */
+export function getSharedContactPhotoIndex(contacts: ContactCard[]): Map<string, ContactPhotoRef> {
+  let index = sharedPhotoIndexes.get(contacts);
+  if (!index) {
+    index = new Map();
+    const record = (contact: ContactCard) => {
+      const photo = getContactPhotoRef(contact);
+      if (!photo) return;
+      for (const entry of Object.values(contact.emails ?? {})) {
+        const address = entry?.address?.toLowerCase();
+        if (address && !index!.has(address)) index!.set(address, photo);
+      }
+    };
+    for (const contact of contacts) if (contact.isShared) record(contact);
+    for (const contact of contacts) if (!contact.isShared) record(contact);
+    sharedPhotoIndexes.set(contacts, index);
   }
   return index;
 }
@@ -364,7 +390,7 @@ interface ContactStore {
 
   /** `background`: a load nobody on screen waits for (start-up off its page); it goes after what someone waits for. */
   fetchContacts: (client: IJMAPClient, options?: { background?: boolean }) => Promise<void>;
-  fetchDirectory: (client: IJMAPClient) => Promise<void>;
+  fetchDirectory: (client: IJMAPClient, options?: { background?: boolean }) => Promise<void>;
   fetchAddressBooks: (client: IJMAPClient, options?: { background?: boolean }) => Promise<void>;
   fetchAllAccountsContacts: (accounts: ContactAccountClient[]) => Promise<void>;
   fetchAllAccountsAddressBooks: (accounts: ContactAccountClient[]) => Promise<void>;
@@ -689,7 +715,7 @@ export const useContactStore = create<ContactStore>()(
         }
       },
 
-      fetchDirectory: async (client) => {
+      fetchDirectory: async (client, options) => {
         if (!client.supportsPrincipals()) {
           set({ directoryStatus: 'unavailable' });
           return;
@@ -701,7 +727,9 @@ export const useContactStore = create<ContactStore>()(
           await usePolicyStore.getState().refreshIfPartial();
           // Shared with the share dialog and free/busy, narrowed by the admin
           // policy's directory rules (lib/directory-scope.ts).
-          const { principals, status } = await loadScopedPrincipalDirectory(client);
+          const { principals, status } = await (options?.background
+            ? loadScopedPrincipalDirectory(client, { background: true })
+            : loadScopedPrincipalDirectory(client));
           if (currentStoreEpoch() !== epoch) return;
           if (status === 'error') throw new PrincipalsRequestError(null);
           if (status !== 'ok') debug.log('contacts', `Directory listing is ${status}; autocomplete offers ${principals.length} principals`);
@@ -1448,9 +1476,11 @@ export const useContactStore = create<ContactStore>()(
       setDefaultAddressBook: async (client, addressBook) => {
         set({ error: null });
         try {
+          if (!writableCollection(addressBook)) throw new Error('Failed to set default address book');
+          if (addressBook.isShared) return rememberSharedDefault('book', addressBook);
           const { client: owner, id: originalId, accountId } = serverRef(client, addressBook, addressBook.id);
-          client = owner;
-          await client.setDefaultAddressBook(originalId, accountId);
+          await owner.setDefaultAddressBook(originalId, accountId);
+          rememberSharedDefault('book', addressBook);
           set((state) => ({
             addressBooks: state.addressBooks.map(b => {
               if (b.id === addressBook.id) return { ...b, isDefault: true };
@@ -2073,7 +2103,7 @@ registerAccountStore('contact', {
       contactStore.setSupportsSync(false);
     }
     if (client.supportsPrincipals()) {
-      contactStore.fetchDirectory(client).catch((err) => debug.error('Failed to fetch directory:', err));
+      contactStore.fetchDirectory(client, { background }).catch((err) => debug.error('Failed to fetch directory:', err));
     }
   },
 });
