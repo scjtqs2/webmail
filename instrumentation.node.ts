@@ -1,10 +1,12 @@
 import { readFileSync } from "fs";
 import { configManager } from "./lib/admin/config-manager";
+import { waitForReadableAdminConfig } from "./lib/admin/config-readable";
+import { IS_DESKTOP_BUILD } from "./lib/desktop/flag";
 import { initAdminPassword } from "./lib/admin/password";
 import { detectSetupState } from "./lib/setup/state";
 import { ensureSetupToken } from "./lib/setup/token";
 import { ensureSessionSecret } from "./lib/auth/session-secret";
-import { bootState, getStore, sharedStoreUrl } from "./lib/shared-store";
+import { bootState, getStore, localBootState, setLocalBootState, sharedStoreUrl } from "./lib/shared-store";
 import { bootSharedMode } from "./lib/shared-store/boot";
 import { importLocalData } from "./lib/shared-store/import";
 import { exportSharedData } from "./lib/shared-store/export";
@@ -33,8 +35,13 @@ installBodyBudget();
 // With REDIS_URL every replica shares one store (#1066). Without it,
 // everything below runs exactly as it always has.
 const shared = sharedStoreUrl() !== null;
+// /api/ready answers 503 until the admin boot below is done (shared mode
+// has its own boot state).
+if (!shared) setLocalBootState("starting");
 
 async function loadAdmin(): Promise<void> {
+  // The desktop app has no admin who could repair the files.
+  if (!IS_DESKTOP_BUILD) await waitForReadableAdminConfig();
   await configManager.load();
   await initAdminPassword();
 }
@@ -130,6 +137,7 @@ Promise.resolve()
         logger.warn("Failed to issue setup token", { error: errorMessage(err) });
       }
     }
+    if (!shared) setLocalBootState("done");
   })
   .then(async () => {
     // Anonymous telemetry, off by default. Admins turn it on in the admin UI
@@ -151,7 +159,7 @@ Promise.resolve()
     const license = await import("./lib/license");
     // All run on one replica of the deployment, the scheduler leader
     // (#1066); a single instance always leads.
-    const { startSchedulerLeader } = await import("./lib/scheduler-leader");
+    const { startSchedulerLeader, stopSchedulerLeader } = await import("./lib/scheduler-leader");
     await startSchedulerLeader([
       { name: "telemetry", start: startScheduler, stop: stopScheduler },
       { name: "telemetry-errors", start: instantErrors.startInstantErrors, stop: instantErrors.stopInstantErrors },
@@ -161,10 +169,18 @@ Promise.resolve()
         ? []
         : [{ name: "license", start: license.startScheduler, stop: license.stopScheduler }]),
     ]);
+    // On SIGTERM (an update swapping the container, a rollout) the jobs stop
+    // and the lease goes to another replica; Next's own handler still exits.
+    const { stopOnTerminate } = await import("./lib/server/stop-on-terminate");
+    stopOnTerminate(() => {
+      logger.info("Stopping scheduled jobs for shutdown");
+      return stopSchedulerLeader();
+    });
     if (process.env.NEXT_PUBLIC_BULWARK_DESKTOP === "1") {
       (await import("./lib/desktop/server-links")).installDesktopServerLinks();
     }
   })
   .catch((err) => {
     logger.warn("Admin dashboard init skipped", { error: errorMessage(err) });
+    if (!shared && localBootState() === "starting") setLocalBootState("failed");
   });

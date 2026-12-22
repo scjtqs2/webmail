@@ -9226,7 +9226,8 @@
         },
         "version": {
           "status": "Durum",
-          "schedule": "Zamanlama",
+          "updates": "Otomatik güncellemeler",
+          "schedule": "Sürüm denetimi",
           "source": "Kaynak"
         },
         "license": {

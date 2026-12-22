@@ -9219,7 +9219,8 @@
         },
         "version": {
           "status": "وضعیت",
-          "schedule": "زمان‌بندی",
+          "updates": "به‌روزرسانی خودکار",
+          "schedule": "بررسی نسخه",
           "source": "منبع"
         },
         "license": {

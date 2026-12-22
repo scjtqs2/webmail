@@ -9225,7 +9225,8 @@
         },
         "version": {
           "status": "Estat",
-          "schedule": "Programació",
+          "updates": "Actualitzacions automàtiques",
+          "schedule": "Comprovació de versió",
           "source": "Origen"
         },
         "license": {

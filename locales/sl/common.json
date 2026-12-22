@@ -9229,7 +9229,8 @@
         },
         "version": {
           "status": "Stanje",
-          "schedule": "Urnik",
+          "updates": "Samodejne posodobitve",
+          "schedule": "Preverjanje različice",
           "source": "Vir"
         },
         "license": {

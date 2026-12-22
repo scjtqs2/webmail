@@ -9222,7 +9222,8 @@
         },
         "version": {
           "status": "Olek",
-          "schedule": "Ajakava",
+          "updates": "Automaatsed uuendused",
+          "schedule": "Versioonikontroll",
           "source": "Allikas"
         },
         "license": {

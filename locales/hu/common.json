@@ -9221,7 +9221,8 @@
         },
         "version": {
           "status": "Állapot",
-          "schedule": "Ütemezés",
+          "updates": "Automatikus frissítések",
+          "schedule": "Verzióellenőrzés",
           "source": "Forrás"
         },
         "license": {

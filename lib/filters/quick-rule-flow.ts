@@ -11,6 +11,7 @@ import { resolveEmailBlobContext } from '@/stores/email/routing';
 import { type BatchActionTarget } from '@/stores/email/types';
 import { emailKeyFor } from '@/lib/thread-utils';
 import { useFilterStore } from '@/stores/filter-store';
+import { useManagedAccountStore } from '@/stores/managed-account-store';
 import { emailHooks } from '@/lib/plugin-hooks';
 import { createMailboxWithHooks } from '@/lib/plugin-mail-hooks';
 import { useQuickRuleStore, type NewFolderRequest, type QuickRuleEditor } from '@/stores/quick-rule-store';
@@ -486,7 +487,7 @@ export async function createFolderAndRunPreset(
   const { target } = request;
   let created;
   try {
-    created = await createMailboxWithHooks(target.client, name.trim());
+    created = await createMailboxWithHooks(target.client, name.trim(), undefined, target.shared ? target.accountId : undefined);
   } catch (error) {
     toast.error(text.notifications('rule_folder_failed'), error instanceof Error ? error.message : undefined);
     return;
@@ -497,7 +498,8 @@ export async function createFolderAndRunPreset(
   if (useAuthStore.getState().client === target.client && !email.viewingAccountId) {
     void email.fetchMailboxes(target.client);
   }
-  const mailbox = { id: created.id, path: created.name, name: created.name };
+  // A shared account's script names the folder by its server id.
+  const mailbox = { id: created.originalId || created.id, path: created.name, name: created.name };
   await runPresetRule({
     target,
     preset: request.preset(mailbox),
@@ -514,5 +516,11 @@ export async function openFilterSettings(target: QuickRuleTarget, navigate: (hre
   if (login && login !== auth.activeAccountId && auth.getClientForAccount(login) === target.client) {
     await auth.switchAccount(login);
   }
+  // A shared or group account's rules are in its own script: Settings opens
+  // scoped to it, as Manage does under Accounts.
+  const shared = target.sieveAccountId !== target.client.getSieveAccountId()
+    ? target.client.getSharedAccounts().find(a => a.id === target.sieveAccountId)
+    : undefined;
+  useManagedAccountStore.getState().setManagedAccount(shared ?? null);
   navigate(buildSettingsPath('filters'));
 }

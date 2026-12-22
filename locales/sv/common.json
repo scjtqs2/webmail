@@ -9230,7 +9230,8 @@
         },
         "version": {
           "status": "Status",
-          "schedule": "Schema",
+          "updates": "Automatiska uppdateringar",
+          "schedule": "Versionskontroll",
           "source": "Källa"
         },
         "license": {

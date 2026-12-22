@@ -9222,7 +9222,8 @@
         },
         "version": {
           "status": "Status",
-          "schedule": "Tidsplan",
+          "updates": "Automatiske oppdateringer",
+          "schedule": "Versjonssjekk",
           "source": "Kilde"
         },
         "license": {

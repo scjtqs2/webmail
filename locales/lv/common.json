@@ -9224,7 +9224,8 @@
         },
         "version": {
           "status": "Statuss",
-          "schedule": "Grafiks",
+          "updates": "Automātiskie atjauninājumi",
+          "schedule": "Versijas pārbaude",
           "source": "Avots"
         },
         "license": {

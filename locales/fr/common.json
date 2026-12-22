@@ -9229,7 +9229,8 @@
         },
         "version": {
           "status": "État",
-          "schedule": "Planification",
+          "updates": "Mises à jour automatiques",
+          "schedule": "Vérification de version",
           "source": "Source"
         },
         "license": {

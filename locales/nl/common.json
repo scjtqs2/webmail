@@ -9225,7 +9225,8 @@
         },
         "version": {
           "status": "Status",
-          "schedule": "Planning",
+          "updates": "Automatische updates",
+          "schedule": "Versiecontrole",
           "source": "Bron"
         },
         "license": {

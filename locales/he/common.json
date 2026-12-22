@@ -9224,7 +9224,8 @@
         },
         "version": {
           "status": "מצב",
-          "schedule": "תזמון",
+          "updates": "עדכונים אוטומטיים",
+          "schedule": "בדיקת גרסה",
           "source": "מקור"
         },
         "license": {

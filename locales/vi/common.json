@@ -9227,7 +9227,8 @@
         },
         "version": {
           "status": "Trạng thái",
-          "schedule": "Lịch trình",
+          "updates": "Cập nhật tự động",
+          "schedule": "Kiểm tra phiên bản",
           "source": "Nguồn"
         },
         "license": {

@@ -9224,7 +9224,8 @@
         },
         "version": {
           "status": "Stav",
-          "schedule": "Plán",
+          "updates": "Automatické aktualizácie",
+          "schedule": "Kontrola verzie",
           "source": "Zdroj"
         },
         "license": {

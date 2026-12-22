@@ -9228,7 +9228,8 @@
         },
         "version": {
           "status": "Status",
-          "schedule": "Agendamento",
+          "updates": "Atualizações automáticas",
+          "schedule": "Verificação de versão",
           "source": "Origem"
         },
         "license": {

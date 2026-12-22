@@ -9224,7 +9224,8 @@
         },
         "version": {
           "status": "狀態",
-          "schedule": "排程",
+          "updates": "自動更新",
+          "schedule": "版本檢查",
           "source": "來源"
         },
         "license": {
