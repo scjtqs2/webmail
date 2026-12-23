@@ -28,7 +28,7 @@ import { nextSendTime, scheduledShownTotal, withoutHeldSend } from "@/lib/held-s
 import { resumeHeldAnswers } from "@/lib/outgoing/held-answers";
 
 import { MobileHeader } from "@/components/layout/mobile-header";
-import { ThreadGroup, Email, Mailbox, UNIFIED_MAILBOX_IDS, UNIFIED_ROLE_BY_ID, CROSS_VIEW_BY_ID } from "@/lib/jmap/types";
+import { ThreadGroup, Email, Mailbox, UNIFIED_MAILBOX_IDS, UNIFIED_ROLE_BY_ID, crossViewForId, customViewName, isCustomView } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { useShallow } from "zustand/react/shallow";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -389,7 +389,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     resetEmailListHeight: state.resetEmailListHeight,
   })));
   const {
-    showComposer, setShowComposer, composerMode, setComposerMode, composerDraftText, setComposerDraftText,
+    showComposer, setShowComposer, composerMode, setComposerMode, composerDraftText, setComposerDraftText, composerAttachOriginals, setComposerAttachOriginals,
     pendingDraft, setPendingDraft, composerSessionId, setComposerSessionId, composerSessionRef,
     composerRemount, setComposerRemount, composerRemountRef, handedOffSource, setHandedOffSource,
     composerHostRef, dockedSession, setDockedSession, paneSession, setPaneSession,
@@ -724,7 +724,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   const { replyHandlersRef, openEmailInWindow } = useMailShortcuts({
     activeEmails, activeView, archiveActionEnabled, client, composerRequestCloseRef, confirmDialog,
     cursorOnly, deepLinkPane, disableThreading, interfaceLayout, isAuthenticated, isEmbedded,
-    isMobile, isScheduledView, isUnifiedView, mailboxes, mvShell, openFailure,
+    isMobile, isScheduledView, isUnifiedView, mailboxes, viewMailboxes, mvShell, openFailure,
     openMoveDialogFor, paneConversationView, searchFilters, searchQuery, selectedEmail, selectedEmailKeys,
     selectedMailbox, selectedRowEmails, setActiveView, setCursorOnly, setMobileSearchOpen, setOpenFailure,
     setShowShortcutsModal, setSidebarOpen, showComposer, showCrossStarred, sidebarOpen, stepFrom,
@@ -854,7 +854,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
     // Mailbox view
     let mailboxLine: string | null = null;
-    const mailbox = selectedMailbox ? mailboxes.find(mb => mb.id === selectedMailbox) : undefined;
+    const mailbox = selectedMailbox ? viewMailboxes.find(mb => mb.id === selectedMailbox) : undefined;
     if (mailbox) {
       const mailboxName = localizeMailboxName(mailbox.role, mailbox.name, (k) => t(`sidebar.mailboxes.${k}`));
       // The open account's own Inbox also counts the other accounts' (mail-6).
@@ -871,13 +871,13 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     const inDesktopApp = !!getDesktopBridge()?.windows;
     return mailTitleContext({ composer, subject, mailbox: mailboxLine }, { showSubject: subjectInTabTitle, desktopWindow: inDesktopApp })
       ?? (inDesktopApp ? t('sidebar.mail') : null);
-  }, [showComposer, composerMode, selectedEmail, selectedMailbox, mailboxes, t, subjectInTabTitle, otherAccountsUnread, isUnifiedView, badgeInTitle]);
+  }, [showComposer, composerMode, selectedEmail, selectedMailbox, viewMailboxes, t, subjectInTabTitle, otherAccountsUnread, isUnifiedView, badgeInTitle]);
   useDocumentTitle(titleContext);
   // The Window menu names this window by its folder, never by the open message (desktop-p2-5).
   const windowView = useMemo(() => {
-    const mailbox = selectedMailbox ? mailboxes.find(mb => mb.id === selectedMailbox) : undefined;
+    const mailbox = selectedMailbox ? viewMailboxes.find(mb => mb.id === selectedMailbox) : undefined;
     return mailbox ? localizeMailboxName(mailbox.role, mailbox.name, (k) => t(`sidebar.mailboxes.${k}`)) : t('sidebar.mail');
-  }, [selectedMailbox, mailboxes, t]);
+  }, [selectedMailbox, viewMailboxes, t]);
   useDesktopWindowName(windowView, { withAccount: true });
 
   // When this page is rendered inside the Pro shell as the Mail tab body,
@@ -909,10 +909,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
       // The login that holds the message, so the reply defaults to that
       // account's identity (#1104). Same resolution as the invitation banner.
       accountId: selectedEmail.sourceClientAccountId ?? viewingAccountId ?? undefined,
-      ...(composerMode === 'forward' ? {
+      ...(composerMode === 'forward' || composerAttachOriginals ? {
         sourceAccountId: selectedSource?.accountId,
         sourceClientAccountId: selectedSource?.clientAccountId,
       } : {}),
+      ...(composerAttachOriginals ? { attachOriginals: true } : {}),
       attachments: selectedEmail.attachments,
       messageId: selectedEmail.messageId,
       inReplyTo: selectedEmail.inReplyTo,
@@ -1007,7 +1008,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
 
   const {
-    handleBatchForwardAsAttachment, handleCompose, handleEditAsNew, handleEditDraft, handleForward, handleForwardAsAttachment, handleReply, handleReplyAll, openMailtoForAccount, proTakingOver, reportEditAsNewFailure, viewTrashIds,
+    handleBatchForwardAsAttachment, handleCompose, handleEditAsNew, handleEditDraft, handleForward, handleForwardAsAttachment, handleReply, handleReplyAll, handleReplyWithAttachments, openMailtoForAccount, proTakingOver, reportEditAsNewFailure, viewTrashIds,
   } = useComposeEntries({
     activeAccountId, client, closeOpenComposer, composerRequestCloseRef, composerSessionId, composerSessionRef, composerStaysHereRef, conversationEmails, discardingDraftIdsRef, getMailtoProtocolAccounts, identities, isAuthenticated, isEmbedded, isMobile, isScheduledView, multiAccountIdentities, openFreshComposer, pendingDraft, pendingMailtoAccountChoice, proInterfaceActive, replyDraft, revealComposer, selectedEmail, selectedMailbox, setComposerInitialFiles, setComposerPrefill, setComposerQuoteHeader, setComposerSessionId, setHandedOffSource, setIsProtocolAccountSwitching, setPendingDraft, setPendingMailtoAccountChoice, setResumedReplySession, showComposer, suppressComposerStateSaveSessionRef, viewMailboxes, viewingAccountId,
   });
@@ -1142,7 +1143,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
 
   // The phone conversation's Report spam / Not spam, as in the list: not on
   // your own outgoing mail.
-  const conversationRole = mailboxes.find(m => m.id === selectedMailbox)?.role ?? (isUnifiedView ? (unifiedRole ?? undefined) : undefined);
+  const conversationRole = viewMailboxes.find(m => m.id === selectedMailbox)?.role ?? (isUnifiedView ? (unifiedRole ?? undefined) : undefined);
   const conversationInJunk = conversationRole === 'junk';
   const conversationSpamApplicable = !['sent', 'drafts', 'scheduled'].includes(conversationRole || '');
   // Emptying is offered where it is the usual thing to do: Spam and Trash.
@@ -1157,7 +1158,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   };
   const folderMenuMarkRead = useCallback(() => folderMenuLatest.current.markRead(), []);
   // "Mark folder as read" is greyed out with nothing unread in the open folder.
-  const selectedFolderHasUnread = mailboxes.find((m) => m.id === selectedMailbox)?.unreadEmails !== 0;
+  const selectedFolderHasUnread = viewMailboxes.find((m) => m.id === selectedMailbox)?.unreadEmails !== 0;
   const folderMenuMarkAllRead = useCallback(() => folderMenuLatest.current.markAllRead(), []);
   const folderMenuEmpty = useCallback(() => folderMenuLatest.current.empty(), []);
 
@@ -1303,6 +1304,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   const popoutsOn = usePopoutsAvailable();
 
   // What the composer answers: the draft's own, or the message it was opened on.
+  const takesOverFiles = composerMode === 'forward' || composerAttachOriginals;
   const inlineComposerReplyTo = pendingDraft !== null ? pendingDraft.replyTo : (composerSourceEmail ? {
     from: composerSourceEmail.from,
     replyToAddresses: composerSourceEmail.replyTo,
@@ -1318,8 +1320,9 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     // The login that holds the message, so the reply
     // defaults to that account's identity (#1104).
     accountId: composerSourceEmail.sourceClientAccountId ?? viewingAccountId ?? undefined,
-    sourceAccountId: composerSourceEmail.sourceAccountId ?? (composerMode === 'forward' ? composerSource?.accountId : undefined),
-    sourceClientAccountId: composerSourceEmail.sourceClientAccountId ?? (composerMode === 'forward' ? composerSource?.clientAccountId : undefined),
+    sourceAccountId: composerSourceEmail.sourceAccountId ?? (takesOverFiles ? composerSource?.accountId : undefined),
+    sourceClientAccountId: composerSourceEmail.sourceClientAccountId ?? (takesOverFiles ? composerSource?.clientAccountId : undefined),
+    ...(composerAttachOriginals ? { attachOriginals: true } : {}),
     attachments: composerSourceEmail.attachments,
     messageId: composerSourceEmail.messageId,
     inReplyTo: composerSourceEmail.inReplyTo,
@@ -1351,6 +1354,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     const kept = {
       mode: composerMode,
       draftText: composerDraftText,
+      attachOriginals: composerAttachOriginals,
       draft: pendingDraft,
       prefill: composerPrefill,
       files: composerInitialFiles,
@@ -1383,6 +1387,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
         composerHereSessionRef.current = session;
         setComposerMode(kept.mode);
         setComposerDraftText(kept.draftText);
+        setComposerAttachOriginals(kept.attachOriginals);
         setPendingDraft(kept.draft);
         setComposerPrefill(kept.prefill);
         setComposerInitialFiles(kept.files);
@@ -1722,7 +1727,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
   const currentMailboxName = isScheduledView
     ? t('sidebar.scheduled')
     : (() => {
-        const mb = mailboxes.find(m => m.id === selectedMailbox);
+        const mb = viewMailboxes.find(m => m.id === selectedMailbox);
         if (mb) return localizeMailboxName(mb.role, mb.name, (k) => t(`sidebar.mailboxes.${k}`));
         // The merged folders and the views across accounts, named as the sidebar
         // names them: under "All accounts" (the account menu's choice, as the
@@ -1732,7 +1737,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           return t(`sidebar.mailboxes.${unified === 'junk' ? 'spam' : unified}`);
         }
         if (unified) return t(`sidebar.unified_${unified}`);
-        const cross = CROSS_VIEW_BY_ID[selectedMailbox];
+        const cross = crossViewForId(selectedMailbox);
+        if (cross && isCustomView(cross)) return customViewName(cross);
         if (cross) return t(cross === 'all' ? 'sidebar.unified_all_mail' : `sidebar.unified_all_${cross}`);
         return t('sidebar.mailboxes.inbox');
       })();
@@ -2061,8 +2067,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
           <section
             ref={listPaneRef}
             aria-labelledby={listHeadingId}
-            // Collapsed to no width under the reading pane: Tab must not walk
-            // through its toolbar and rows, which nobody can see.
+            // Invisible under the reading pane: Tab must not walk through its
+            // toolbar and rows, which nobody can see.
             inert={shouldCollapseListPane}
             className={cn(
               "relative flex flex-col bg-background min-w-0",
@@ -2082,8 +2088,11 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               isHorizontalMailLayout && (shouldHideHorizontalViewerPane ? "desk:flex-1" : "desk:flex-shrink-0"),
               isHorizontalMailLayout && !shouldHideHorizontalViewerPane && "desk:shadow-[0_8px_12px_-6px_rgba(0,0,0,0.18)] dark:desk:shadow-[0_8px_14px_-6px_rgba(0,0,0,0.55)]",
               !isHorizontalMailLayout && "desk:shadow-sm",
-              !isResizing && "transition-all duration-200 ease-out",
-              shouldCollapseListPane && "desk:w-0 desk:opacity-0 desk:overflow-hidden desk:border-e-0",
+              !isResizing && !isFocusedMailLayout && "transition-all duration-200 ease-out",
+              // The focused layout shows the list or the message. Behind the
+              // message the list keeps its size: squeezed to no width it lost
+              // its scroll position and measured every row anew (#2259).
+              shouldCollapseListPane && "desk:absolute desk:inset-0 desk:invisible desk:border-e-0",
               fullscreenReading && "hidden"
             )}
             style={
@@ -2176,7 +2185,7 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               handleBatchForwardAsAttachment, handleCancelScheduledSend, handleClearSearch, handleCompose,
               handleDelete: handleDeleteRow, handleEditAsNew, handleEditDraft, handleEmailPrefetch, handleEmailSelect,
               handleForward, handleForwardAsAttachment, handleMarkAsSpam: handleSpamRow, handleMoveToMailbox: handleMoveRow,
-              handleOpenConversation, handleOpenListAttachment, handleReply, handleReplyAll,
+              handleOpenConversation, handleOpenListAttachment, handleReply, handleReplyAll, handleReplyWithAttachments,
               handleSelectContactSuggestion, handleSetTag: setTagRow, handleTogglePinned: handleTogglePinnedRow,
               handleUndoSpam: handleUndoSpamRow,
               initialMailLoadDone, isEmbedded, isLoadingScheduled, isScheduledView, loadListAttachments,
@@ -2273,8 +2282,8 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                 handleDeleteConversationMessage, handleMoveConversation,
                 handleDiscardDraft, handleDownloadConversationAttachment, handleEditDraft, handleForward,
                 handleForwardAsAttachment, handleMarkAsSpam, handleSpamRow, handleUndoSpamRow, handleMobileBack, handleMoveToMailbox,
-                handleReply, handleReplyAll, handleSetTag, handleTogglePinned, handleUndoSpam,
-                isLoadingConversation, isUnifiedView, mailboxes, markAsRead, markReadWithUndo,
+                handleReply, handleReplyAll, handleReplyWithAttachments, handleSetTag, handleTogglePinned, handleUndoSpam,
+                isLoadingConversation, isUnifiedView, mailboxes: viewMailboxes, markAsRead, markReadWithUndo,
                 reportDraftOpenFailure, selectedMailbox, setConversationEmails, tComposeUx, toastUpdateFailure,
                 toggleStarWithUndo, unifiedRole,
               })
@@ -2284,14 +2293,14 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
                   activeAccountId, activeEmails, announceRescheduled, archiveActionEnabled,
                   cancelScheduledForEdit, client, composerNode, currentMailboxName, cursorOnly, deepLinkPane,
                   discardReplyDraft, discardingDraftIds, dockedReply, emptyPaneBesideList, fullscreenReading,
-                  handleArchive, handleCancelScheduledSend, handleDelete, handleDeleteConversation, handleMoveConversation,
+                  handleArchive, handleCancelScheduledSend, handleCompose, handleDelete, handleDeleteConversation, handleMoveConversation,
                   deleteReaderConversationEmail, handleDownloadAttachment, handleEditAsNew, handleEditDraft, handleEmailSelect, handleForward,
                   handleForwardAsAttachment, handleLoadConversationEmail, handleMarkAsSpam, handleSpamRow, handleUndoSpamRow,
                   handleMarkConversationEmailRead, handleMobileBack, handleMoveToMailbox, handleMvPopOut,
-                  handleNavigateNext, handleNavigatePrev, handleQuickReply, handleReply, handleReplyAll,
+                  handleNavigateNext, handleNavigatePrev, handleQuickReply, handleReply, handleReplyAll, handleReplyWithAttachments,
                   handleSaveQuickReplyDraft, handleSetTag, handleTogglePinned, handleToggleStar,
                   handleUndoSpam, isEmbedded, isLoadingEmail, isMobile, isScheduledView, isUnifiedView,
-                  leaveIfOpen, listQueryTotal, mailboxes, markAsRead, moveUnavailableHint, mvConversation,
+                  leaveIfOpen, listQueryTotal, mailboxes: viewMailboxes, markAsRead, moveUnavailableHint, mvConversation,
                   mvConversationLoading, mvInlineReply, mvShell, openEmailCanLeaveFolder, openEmailInWindow,
                   openFailure, paneConversationView, readerConversationView, readerMove, removeFromFolder,
                   reopenAfterUndo, replyDraft, reportDraftOpenFailure, reportEditAsNewFailure,

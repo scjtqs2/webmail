@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Folder, Loader2, Paperclip, RefreshCw, Star } from "@/components/icons";
 import { TeamRowBadges } from "@/components/team-mailboxes/team-row-badges";
 import { cn } from "@/lib/cn";
+import { flagColorOf, flagStarClass } from "@/lib/flag-colors";
 import { formatDate } from "@/lib/date-format";
 import { cleanMailListPreview } from "@/lib/mail-list-preview";
 import { emailListDate } from "@/lib/email-date";
@@ -30,6 +31,7 @@ import { toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-to
 import { emailKeyFor } from "@/lib/thread-utils";
 import { rememberTrashOrigins } from "@/lib/trash-origin";
 import { emailHooks } from "@/lib/plugin-hooks";
+import { noteDraftsDeleted } from "@/lib/compose/deleted-drafts";
 import { scheduleAutoMarkAsRead } from "@/lib/mark-as-read-delay";
 import { isArchiveActionEnabled } from "@/lib/archive-gate";
 import { archiveInboxTarget } from "@/lib/archive-inbox";
@@ -377,6 +379,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
         setSelectedEmailId(null);
       }
       void emailHooks.onAfterEmailDelete.emit(event);
+      noteDraftsDeleted({ ids: event.emailIds });
       offerUndo(t('mail_list_extra.moved_to_trash'), restore);
     } catch (error) {
       console.error('Delete failed:', error);
@@ -609,7 +612,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
                       <Paperclip className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                     )}
                     {isStarred && (
-                      <Star className="h-3.5 w-3.5 flex-shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
+                      <Star className={cn("h-3.5 w-3.5 flex-shrink-0", flagStarClass(flagColorOf(email.keywords)))} aria-hidden="true" />
                     )}
                   </div>
                   {preview && (

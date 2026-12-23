@@ -30,6 +30,7 @@ import { buildReplySubject, buildForwardSubject } from "@/lib/subject-prefix";
 import { getQuoteBodies } from "@/lib/email-composer-utils";
 import { buildForwardAsAttachmentPayload } from "@/lib/forward-as-attachment";
 import { KEYWORD_PREFIX, KEYWORD_PREFIX_LEGACY, emailKeyFor } from "@/lib/thread-utils";
+import { withStar } from "@/lib/flag-colors";
 import { emailInMailbox } from "@/lib/move-targets";
 import { archiveInboxTarget } from "@/lib/archive-inbox";
 import { cn } from "@/lib/cn";
@@ -176,6 +177,14 @@ export function buildReplyContext(email: Email, source: EmailWriteSource): ProRe
     inReplyTo: email.inReplyTo,
     references: email.references,
     headers: labelSourceHeaders(email.headers),
+  };
+}
+
+/** Where the parts live a forward or a reply with attachments takes over. */
+function partsSource(target: Email, source: EmailWriteSource) {
+  return {
+    sourceAccountId: target.sourceAccountId ?? source.accountId,
+    sourceClientAccountId: replyLogin(target, source),
   };
 }
 
@@ -398,6 +407,17 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
     replyAllToMessage(email);
   }, [email, replyAllToMessage]);
 
+  const handleReplyWithAttachments = useCallback((all: boolean) => {
+    if (!email) return;
+    openComposeTab({
+      mode: all ? 'replyAll' : 'reply',
+      replyTo: { ...buildReplyContext(email, writeSource), ...partsSource(email, writeSource), attachOriginals: true },
+      sourceEmailId: email.id,
+      sourceEmailSource: writeSource,
+      title: buildReplySubject(email.subject || t('email_composer.new_message'), t('email_composer.prefix.reply')),
+    }, { source: email });
+  }, [email, openComposeTab, t, writeSource]);
+
   // A message window reads the message in its conversation (mail-p2-5).
   const disableThreading = useSettingsStore((s) => s.disableThreading);
   const showConversationInReader = useSettingsStore((s) => s.showConversationInReader);
@@ -409,8 +429,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
       mode: 'forward',
       replyTo: {
         ...buildReplyContext(target, writeSource),
-        sourceAccountId: target.sourceAccountId ?? writeSource.accountId,
-        sourceClientAccountId: replyLogin(target, writeSource),
+        ...partsSource(target, writeSource),
       },
       sourceEmailId: target.id,
       sourceEmailSource: writeSource,
@@ -565,10 +584,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
       // moved on to another one meanwhile).
       setEmail((prev) => prev && prev.id === email.id ? {
         ...prev,
-        keywords: {
-          ...prev.keywords,
-          $flagged: !prev.keywords?.$flagged,
-        },
+        keywords: withStar(prev.keywords, !prev.keywords?.$flagged),
       } : prev);
     } catch (err) {
       console.error('Toggle star failed:', err);
@@ -838,6 +854,7 @@ export function ProEmailView({ emailId, client: clientOverride, clientAccountId,
           onReply={handleReply}
           onReplyAll={handleReplyAll}
           onForward={handleForward}
+          onReplyWithAttachments={handleReplyWithAttachments}
           onForwardAsAttachment={handleForwardAsAttachment}
           onDelete={handleDelete}
           onArchive={archiveActionEnabled ? handleArchive : undefined}

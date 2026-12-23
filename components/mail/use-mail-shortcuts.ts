@@ -21,6 +21,7 @@ import { guardOfflineMailChanges } from "@/lib/offline-key-guard";
 import { useAppCommands } from "@/lib/app-commands";
 import { useMailSearchRequests } from "@/lib/mail-search-request";
 import { useDesktopCommands } from "@/lib/desktop/commands";
+import { usePolicyStore } from "@/stores/policy-store";
 import { refreshMailView } from "@/lib/manual-mail-refresh";
 import { markSelectionReadWithUndo, runBatchEmailAction, setSelectionStarredWithUndo, toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
 import { batchToastTitle, selectionRowCount } from "@/lib/selection-toast";
@@ -112,6 +113,8 @@ interface MailShortcutsOptions {
   isScheduledView: boolean;
   isUnifiedView: boolean;
   mailboxes: Mailbox[];
+  /** The folders of the login on screen, for what the open folder is: ids repeat across logins. */
+  viewMailboxes: Mailbox[];
   mvShell: boolean;
   openFailure: { target: { id: string } } | null;
   openMoveDialogFor: (email: Email) => void;
@@ -146,7 +149,7 @@ interface MailShortcutsOptions {
 export function useMailShortcuts({
     activeEmails, activeView, archiveActionEnabled, client, composerRequestCloseRef, confirmDialog,
     cursorOnly, deepLinkPane, disableThreading, interfaceLayout, isAuthenticated, isEmbedded,
-    isMobile, isScheduledView, isUnifiedView, mailboxes, mvShell, openFailure,
+    isMobile, isScheduledView, isUnifiedView, mailboxes, viewMailboxes, mvShell, openFailure,
     openMoveDialogFor, paneConversationView, searchFilters, searchQuery, selectedEmail, selectedEmailKeys,
     selectedMailbox, selectedRowEmails, setActiveView, setCursorOnly, setMobileSearchOpen, setOpenFailure,
     setShowShortcutsModal, setSidebarOpen, showComposer, showCrossStarred, sidebarOpen, stepFrom,
@@ -318,7 +321,7 @@ export function useMailShortcuts({
       if (isScheduledView) return;
       // An aggregate role view ("All Junk") selects a virtual folder: its
       // role decides, as for the list's batch actions.
-      const currentRole = mailboxes.find(m => m.id === selectedMailbox)?.role
+      const currentRole = viewMailboxes.find(m => m.id === selectedMailbox)?.role
         ?? (isUnifiedView ? (unifiedRole ?? undefined) : undefined);
       // Marking your own outgoing mail as spam makes no sense - the toolbar
       // and menus hide the action in Sent/Drafts/Scheduled, so the shortcut
@@ -460,7 +463,7 @@ export function useMailShortcuts({
       }
     },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [activeEmails, selectedEmail, selectedRowEmails, client, selectedMailbox, isMobile, selectedEmailKeys, mailboxes, isScheduledView, mvShell, cursorOnly, showCrossStarred, isUnifiedView, unifiedRole, archiveActionEnabled, deepLinkPane, disableThreading]);
+  }), [activeEmails, selectedEmail, selectedRowEmails, client, selectedMailbox, isMobile, selectedEmailKeys, mailboxes, viewMailboxes, isScheduledView, mvShell, cursorOnly, showCrossStarred, isUnifiedView, unifiedRole, archiveActionEnabled, deepLinkPane, disableThreading]);
 
   // Initialize keyboard shortcuts
   // Mountain View keeps the ticked rows while a message is read (#1231). The
@@ -594,7 +597,11 @@ export function useMailShortcuts({
     });
   };
   const mailLayoutSetting = useSettingsStore((s) => s.mailLayout);
-  const layoutFixed = interfaceLayout === 'mountain-view';
+  // Mountain View draws its own layout. An admin who locks or hides the
+  // layout keeps it as set, so View > Reading pane can't switch it either,
+  // as the list menus do with sorting and grouping by date.
+  const layoutByPolicy = usePolicyStore((s) => s.isSettingLocked('mailLayout') || s.isSettingHidden('mailLayout'));
+  const layoutFixed = interfaceLayout === 'mountain-view' || layoutByPolicy;
   // File > Save as…: the message on screen, or every one selected, as .eml files. One
   // message is then archived or deleted as "After export" says, as its ⋮ menu's Save as does.
   const saveEmails = useSaveEmails();
@@ -611,7 +618,7 @@ export function useMailShortcuts({
     } : undefined);
   };
   // A shared folder you may only read from: nothing can leave it.
-  const desktopMayRemove = mailboxes.find((m) => m.id === selectedMailbox)?.myRights?.mayRemoveItems !== false;
+  const desktopMayRemove = viewMailboxes.find((m) => m.id === selectedMailbox)?.myRights?.mayRemoveItems !== false;
   useDesktopCommands({
     'file.newMessage': keyboardHandlers.onCompose,
     'file.saveAs': saveSelectionFromMenu,

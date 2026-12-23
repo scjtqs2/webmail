@@ -36,6 +36,7 @@ export const SERVER_STATE_ALLOWLIST: AllowedState[] = [
   { site: 'app/api/dev-jmap/_mock/protocol.ts#stateCounter', class: 'per-process', why: 'dev mock JMAP server' },
   { site: 'app/api/dev-jmap/_mock/contacts.ts#samplePhotos', class: 'per-process', why: 'dev mock JMAP server' },
   { site: 'app/api/dev-jmap/_mock/files.ts#uploadedBlobs', class: 'per-process', why: 'dev mock JMAP server' },
+  { site: 'lib/admin/login-server.ts#reported', class: 'per-process', why: 'which DOMAIN_BRANDING entries with an unusable sign-in server were logged, once per process' },
   { site: 'lib/admin/plugin-signature-backfill.ts#pendingRetry', class: 'per-process', why: 'the wait of this process before the start pass tries once more, so it can be ended' },
   { site: 'lib/oauth/slot-renewal.ts#redemptions', class: 'per-process', why: 'refresh token redemptions in flight or just done, 60 s, so a retry of this process gets the same tokens' },
   { site: 'lib/oauth/slot-renewal.ts#signedOut', class: 'per-process', why: 'refresh tokens this process signed out, 10 min, so its own renewing push preview does not write them back' },
@@ -96,5 +97,6 @@ export const SERVER_STATE_ALLOWLIST: AllowedState[] = [
   { site: 'lib/third-party-mode.ts#listeners', class: 'per-process', why: 'browser-side state; the server only uses its parse helpers' },
   { site: 'lib/third-party-mode.ts#lastMode', class: 'per-process', why: 'browser-side state, read from localStorage; the server only uses its parse helpers' },
   { site: 'lib/trusted-authserv.ts#trusted', class: 'per-process', why: 'browser-side copy of /api/config; the server only uses its parse helpers' },
+  { site: 'lib/trusted-authserv.ts#spamBlockTrusted', class: 'per-process', why: 'browser-side copy of /api/config; the server never sets or reads it' },
   { site: 'lib/wopi/files.ts#blobUrlCache', class: 'cache', why: 'JMAP blob URL templates per server, 5 min' },
 ];

@@ -58,8 +58,9 @@ import { ReaderSelectionMenu, useReaderSelectionMenu, watchElementSelection } fr
 import { QuickReplyBox } from "./quick-reply-box";
 import { DraftBanner, ReaderNotice, RemoteContentNotice, ScheduledBanner } from "./reader-banners";
 import { useQuickReply } from "@/hooks/use-quick-reply";
-import { resolveSharedMailboxEmail } from "@/lib/reply-identity";
+import { deliveryAddresses, findReplyIdentityId, resolveSharedMailboxEmail } from "@/lib/reply-identity";
 import { cn } from "@/lib/cn";
+import { flagColorOf, flagStarClass } from "@/lib/flag-colors";
 import { rememberBodyHeight, rememberedBodyHeight } from "@/lib/reader-body-height";
 import { formatDateTime } from "@/lib/date-format";
 
@@ -208,6 +209,8 @@ export interface EmailViewerProps {
   onReply?: (draftText?: string) => void;
   onReplyAll?: () => void;
   onForward?: () => void;
+  /** Reply, or Reply all, that starts with the message's attached files. */
+  onReplyWithAttachments?: (all: boolean) => void;
   onForwardAsAttachment?: () => void;
   onDelete?: () => void;
   /** Delete every message of the open conversation the list holds; only while it has more than one (#1885). */
@@ -303,6 +306,8 @@ export interface EmailViewerProps {
   emptyPaneContent?: React.ReactNode;
   /** Shown under the empty reading pane's text (the first-run tips, mail-15). */
   emptyPaneFooter?: React.ReactNode;
+  /** Opens a new message from the empty reading pane's Compose button. */
+  onCompose?: () => void;
   /**
    * Fullscreen reading toggle (standard interface only - Pro email tabs are
    * fullscreen by construction). When set, the toolbar shows a maximize /
@@ -350,6 +355,7 @@ export function EmailViewer({
   onReply,
   onReplyAll,
   onForward,
+  onReplyWithAttachments,
   onForwardAsAttachment,
   onDelete,
   onDeleteConversation,
@@ -393,6 +399,7 @@ export function EmailViewer({
   onRescheduleScheduled,
   emptyPaneContent,
   emptyPaneFooter,
+  onCompose,
   onToggleFullscreen,
   onOpenInWindow,
   noAutomaticActions = false,
@@ -625,21 +632,24 @@ export function EmailViewer({
   // List-Unsubscribe mailto: send the message ourselves - this is a webmail
   // client, handing a mailto: URL to the OS mail handler goes nowhere for
   // most users. Route to the email's own account in unified views and prefer
-  // the identity that received the newsletter, so the list can match the
-  // subscriber; sendEmail resolves the identity (with its own fallback to
-  // the account default) from the address we pass.
+  // the identity that received the newsletter, looked up as for a reply, so
+  // the list can match the subscriber: list mail has the list in To, and the
+  // alias only in Delivered-To. Without a match sendEmail falls back to the
+  // account default.
   const handleSendMailtoUnsubscribe = async (fields: { to: string[]; subject?: string; body?: string }) => {
     const sendClient = messageSourceRef.current?.client;
     if (!sendClient) throw new Error(tNotifications('not_connected'));
 
-    const recipientAddresses = [...(email?.to ?? []), ...(email?.cc ?? [])].map(r => r.email?.toLowerCase());
-    // Another login's identities are not loaded here - pass nothing and let
-    // its client fall back to its default identity.
-    const fromIdentity = sendClient !== client
-      ? undefined
-      : identities.find(i => i.email && recipientAddresses.includes(i.email.toLowerCase()));
-
     try {
+      // The store holds the active login's identities only.
+      const own = sendClient === client ? identities : await sendClient.getIdentities();
+      const identityId = findReplyIdentityId(own, {
+        to: email?.to,
+        cc: email?.cc,
+        bcc: email?.bcc,
+        deliveredTo: deliveryAddresses(email?.headers),
+      });
+      const fromIdentity = own.find((identity) => identity.id === identityId);
       await sendClient.sendEmail(fields.to, fields.subject ?? '', fields.body ?? '', undefined, undefined, fromIdentity?.id, fromIdentity?.email, undefined, fromIdentity?.name);
     } catch (error) {
       // The banner only says the unsubscribe did not work. A full submission
@@ -1536,7 +1546,7 @@ export function EmailViewer({
 
   if (!email) {
     if (isDemoMode) return shell(renderDemoWelcome({ tDemoWelcome, tWelcome, resolvedTheme, startTour }));
-    return shell(renderEmptyReader({ t, emptyPaneContent, emptyPaneFooter }));
+    return shell(renderEmptyReader({ t, emptyPaneContent, emptyPaneFooter, onCompose }));
   }
 
   const sender = pluginSender ?? email.from?.[0];
@@ -1581,6 +1591,7 @@ export function EmailViewer({
     // With no arguments: the mail page's handlers read an optional draft text first.
     onReplyAll: onReplyAll ? () => onReplyAll() : undefined,
     onForward: onForward ? () => onForward() : undefined,
+    onReplyWithAttachments,
     onForwardAsAttachment: onForwardAsAttachment ? () => onForwardAsAttachment() : undefined,
     onEditDraft,
     onEditAsNew,
@@ -1740,7 +1751,7 @@ export function EmailViewer({
                   >
                     <Star className={cn(
                       "w-4 h-4 lg:w-5 lg:h-5 transition-colors",
-                      isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
+                      isStarred ? flagStarClass(flagColorOf(email.keywords)) : "text-muted-foreground/40"
                     )} />
                   </IconButton>
                 )}

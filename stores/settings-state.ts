@@ -3,6 +3,7 @@ import type { SettingsPolicy } from '@/lib/admin/types';
 import type { NotificationSoundChoice } from '@/lib/notification-sound';
 import { EMPTY_NOTIFICATION_MUTES, type NotificationMutes } from '@/lib/notification-mutes';
 import type { CalendarVisibilityChoices } from '@/lib/calendar-visibility';
+import type { BirthdayAddressBookChoices } from '@/lib/birthday-address-books';
 import { DEFAULT_EVENT_LENGTH, type EventLength } from '@/lib/calendar-event-length';
 import type { MapsProvider } from '@/lib/event-links';
 import type { FolderCountMode } from '@/lib/folder-counts';
@@ -14,6 +15,7 @@ import { EMPTY_SIGNATURE_DETAILS, type SignatureDetails } from '@/lib/org-signat
 import { ACCESSIBILITY_DEFAULTS, type AccessibilitySettings, type FontSize } from '@/lib/accessibility-settings';
 import { DEFAULT_SUB_ADDRESS_DELIMITER } from '@/lib/sub-addressing';
 import type { SavedSearch } from '@/lib/jmap/search-utils';
+import type { CustomFolders } from '@/lib/custom-unified';
 import { DEFAULT_KEYWORDS, DEV_KEYWORDS, type KeywordDefinition } from './settings-keywords';
 
 // The settings: their types, the state shape and the built-in defaults.
@@ -117,6 +119,9 @@ export function undoSendOptions(current: SendDelaySeconds): SendDelaySeconds[] {
   return SEND_DELAY_SECONDS.filter((seconds) => seconds !== 60 || current === 60);
 }
 export type ProtocolOpenMode = 'active-session' | 'new-tab';
+/** The apps Settings > General > Open at start offers (#2164). */
+export const START_APPS = ['mail', 'calendar', 'contacts', 'tasks'] as const;
+export type StartApp = typeof START_APPS[number];
 
 /**
  * Settings that must never round-trip through the cross-device sync API.
@@ -130,7 +135,7 @@ export const DEVICE_LOCAL_SETTING_KEYS = new Set<string>(['proInterface']);
  * Maps keyed by account id. Every account's server copy carries one, and a
  * server load takes only the loading account's entry.
  */
-export const PER_ACCOUNT_MAP_KEYS = new Set<string>(['preferredIdentityIds', 'signatureSources', 'replyOnlyIdentities', 'allMailFolderIds', 'hiddenSharedMailAccounts', 'sharedMailAccountOrder', 'unifiedExcludedSharedAccounts', 'calendarVisibility', 'savedSearches', 'favoriteFolders', 'favoriteFolderNames']);
+export const PER_ACCOUNT_MAP_KEYS = new Set<string>(['preferredIdentityIds', 'signatureSources', 'replyOnlyIdentities', 'customUnifiedFolders', 'allMailFolderIds', 'hiddenSharedMailAccounts', 'sharedMailAccountOrder', 'unifiedExcludedSharedAccounts', 'calendarVisibility', 'birthdayAddressBooks', 'savedSearches', 'favoriteFolders', 'favoriteFolderNames']);
 
 /** A map of plugin id → boolean, whatever came in (sync, import, storage). */
 export function booleanRecord(value: unknown): Record<string, boolean> {
@@ -164,6 +169,12 @@ export const CROSS_ACCOUNT_VIEW_KEYS = new Set<string>([
 ]);
 
 export type HoverAction = 'delete' | 'star' | 'markRead' | 'archive' | 'tag' | 'spam';
+/**
+ * One place on a message row's hover bar (#2136): an app action, the team
+ * mailbox buttons as one block ('team'), or a plugin's button
+ * (`plugin:<plugin id>:<action id>`). See lib/hover-actions.ts.
+ */
+export type HoverEntry = HoverAction | 'team' | `plugin:${string}`;
 /** Action fired by a mobile list-row swipe. 'none' disables that direction. */
 export type SwipeAction = 'none' | 'archive' | 'delete' | 'markRead' | 'star' | 'spam';
 type HoverActionsMode = 'inline' | 'floating';
@@ -260,7 +271,7 @@ export interface SettingsState extends AccessibilitySettings {
   mailAttachmentAction: MailAttachmentAction;
   emailAlwaysLightMode: boolean; // Always render email content in light mode
   archiveMode: ArchiveMode; // How to organize archived emails: single folder, by year, or by year+month
-  hoverActions: HoverAction[]; // Quick actions shown on hover in mail list
+  hoverActions: HoverEntry[]; // Quick actions shown on hover in mail list, and where the team and plugin buttons go
   hoverActionsMode: HoverActionsMode; // Display mode: inline (current) or floating corner
   hoverActionsCorner: HoverActionsCorner; // Corner for floating mode
   swipeRightAction: SwipeAction; // Mobile: action when a list row is swiped right
@@ -297,6 +308,7 @@ export interface SettingsState extends AccessibilitySettings {
   signatureDetails: SignatureDetails; // Titles around the name, job title, department, phone, mobile for the organisation signature (lib/org-signature.ts)
   requestReadReceiptDefault: boolean; // Pre-check "request read receipt" in the composer
   requestDsnDefault: boolean; // Pre-check "delivery notification" in the composer where the server takes DSN (#1883)
+  requireTlsDefault: boolean; // Deliver every message over TLS only (REQUIRETLS), where the server takes it (#2265)
   archiveAfterReply: boolean; // Archive an Inbox message once a reply to it or a forward of it is sent
   readReceiptResponse: ReadReceiptResponse; // How to respond to incoming read-receipt requests
 
@@ -350,6 +362,9 @@ export interface SettingsState extends AccessibilitySettings {
 
   // Contact Birthday Calendar
   showBirthdayCalendar: boolean;
+  // Per-login overrides for which address books feed the birthday calendar
+  // (omitted books are included).
+  birthdayAddressBooks: BirthdayAddressBookChoices;
   // Calendars shared with the user that they haven't subscribed to (JMAP
   // isSubscribed) leave the calendar. Off by default: Stalwart makes a new
   // share unsubscribed, so every shared calendar would disappear. (#1731)
@@ -393,6 +408,9 @@ export interface SettingsState extends AccessibilitySettings {
   // Protocol Handlers
   protocolOpenMode: ProtocolOpenMode;
 
+  /** Settings > General > Open at start; Mail when the chosen app is not shown. */
+  startApp: StartApp;
+
   // Calendar Notifications
   calendarNotificationsEnabled: boolean;
   calendarNotificationSound: boolean;
@@ -433,6 +451,7 @@ export interface SettingsState extends AccessibilitySettings {
   // Per-account folder selection narrowing the unified All mail / Unread /
   // Starred lists, keyed by AccountEntry.id. A missing entry = "not configured"
   // -> defaults to inbox + custom folders; an explicit [] = "no own folders".
+  customUnifiedFolders: CustomFolders;
   allMailFolderIds: Record<string, string[]>;
 
   // Per-account default sender identity, keyed by AccountEntry.id -> JMAP
@@ -708,7 +727,7 @@ export const DEFAULT_SETTINGS = {
   mailAttachmentAction: 'preview' as MailAttachmentAction,
   emailAlwaysLightMode: false,
   archiveMode: 'single' as ArchiveMode,
-  hoverActions: ['delete', 'star', 'markRead', 'archive'] as HoverAction[],
+  hoverActions: ['delete', 'star', 'markRead', 'archive'] as HoverEntry[],
   hoverActionsMode: 'inline' as HoverActionsMode,
   hoverActionsCorner: 'top-right' as HoverActionsCorner,
   swipeRightAction: 'archive' as SwipeAction,
@@ -740,6 +759,7 @@ export const DEFAULT_SETTINGS = {
   signatureDetails: EMPTY_SIGNATURE_DETAILS,
   requestReadReceiptDefault: false,
   requestDsnDefault: false,
+  requireTlsDefault: false,
   archiveAfterReply: false,
   readReceiptResponse: 'ask' as ReadReceiptResponse,
 
@@ -777,6 +797,7 @@ export const DEFAULT_SETTINGS = {
 
   // Contact Birthday Calendar
   showBirthdayCalendar: false,
+  birthdayAddressBooks: {} as BirthdayAddressBookChoices,
   hideUnsubscribedCalendars: false,
   birthdayCalendarColor: '#eab308',
 
@@ -803,6 +824,8 @@ export const DEFAULT_SETTINGS = {
   // Protocol Handlers
   protocolOpenMode: 'new-tab' as ProtocolOpenMode,
 
+  startApp: 'mail' as StartApp,
+
   // Calendar Notifications
   calendarNotificationsEnabled: true,
   calendarNotificationSound: true,
@@ -822,6 +845,7 @@ export const DEFAULT_SETTINGS = {
   includeGroupInUnified: true,
   unifiedCrossAccount: true,
 
+  customUnifiedFolders: {},
   allMailFolderIds: {} as Record<string, string[]>,
   preferredIdentityIds: {} as Record<string, string>,
   signatureSources: {} as Record<string, Record<string, string>>,
