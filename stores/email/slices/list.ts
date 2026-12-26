@@ -1,7 +1,6 @@
 import type { Mailbox , Email} from "@/lib/jmap/types";
 import type { SortLevel } from "@/lib/message-list-order";
 import type { FolderList } from "@/lib/folder-list-cache";
-import { setForThisLogin } from "@/stores/email/list-requests";
 import { withNewRows } from "@/stores/email/row-patches";
 import type { StoreApi } from "zustand";
 import { isUnifiedMailboxId, isCrossViewId } from "@/lib/jmap/types";
@@ -22,17 +21,15 @@ import { loadAggregatePage } from "@/stores/email/aggregate-pages";
 import { applyEmailDeltaNow, seedNewMailBaseline } from "@/stores/email/delta-sync";
 import { countsGivenBefore, type TagCounts } from "@/lib/jmap/tag-counts";
 import { applyUnreadSection, draftThreadsPatch, folderListFilter, folderListState, listRowKey, loadUnreadSection, runInitialDataLoad, threadCountsPatch, unreadFirstFor } from "@/stores/email/folder-list";
-import { beginEmailListRequest, captureEmailListQuery } from "@/stores/email/list-requests";
-import { mockEmailData } from "@/stores/email/mock-data";
+import { beginEmailListRequest, captureEmailListQuery, setForThisLogin, withoutListLeft } from "@/stores/email/list-requests";
 import { coalesceRefresh } from "@/stores/email/refresh-coalescing";
-import { isClientOnScreen, resolveActionClient, resolveActionMailboxes, resolveEmailBlobContext } from "@/stores/email/routing";
+import { isClientOnScreen, mailboxesInView, resolveActionClient, resolveEmailBlobContext } from "@/stores/email/routing";
 import { VIRTUAL_SCHEDULED_MAILBOX_ID, annotateScheduledEmail, annotateScheduledEmails, prepareFetchedRows } from "@/stores/email/scheduled";
 import { acrossAccountsSearchOptions } from "@/stores/email/search-helpers";
 import { cancelEmailSearch } from "@/stores/email/search-results";
 import type { EmailListSync, EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
+import { getEffectiveTimeZone } from "@/lib/timezone";
 
-// List requests can finish after navigation. Never apply an old folder/tag
-// response (or error) to the view the user has since selected.
 /**
  * The plain folder list on screen and the key it is remembered under (see
  * lib/folder-list-cache). Null while the rows showing belong to no folder
@@ -109,7 +106,7 @@ async function fetchTagFirstPage(client: IJMAPClient, selectedKeyword: string, i
   const { searchQuery: tagQuery } = get();
   const tagFilters = askedFilters(get, get().searchFilters);
   const tagFilter = !isFilterEmpty(tagFilters)
-    ? buildJMAPFilter(tagQuery, tagFilters, undefined, knownTagIds())
+    ? buildJMAPFilter(tagQuery, tagFilters, undefined, knownTagIds(), getEffectiveTimeZone())
     : tagQuery
       ? textFilter(tagQuery)
       : undefined;
@@ -161,7 +158,7 @@ function startFolderLoad(client: IJMAPClient, mailboxId: string, isCurrentView: 
   const effectiveClient = resolveActionClient(get, client);
 
   // Find the mailbox to get its accountId (for shared folder support)
-  const mailboxes = resolveActionMailboxes(get);
+  const mailboxes = mailboxesInView(get());
   const mailbox = mailboxes.find(mb => mb.id === mailboxId);
   // Only pass accountId for shared mailboxes, not for primary account
   const accountId = mailbox?.isShared ? mailbox.accountId : undefined;
@@ -269,8 +266,12 @@ async function catchUpShownRows(load: FolderLoad, remembered: FolderList | undef
   await load.showSection();
   if (!isCurrentView()) return undefined;
   rememberFolderList(listKey, folderListState(get()), emailsPerPage);
-  // The boot snapshot carries no conversation sizes.
-  if (get().threadEmailCounts.size === 0) void get().fetchThreadEmailCounts(client);
+  // Any listed conversation whose size the remembered page lacks (a boot
+  // snapshot carries none).
+  const counts = get().threadEmailCounts;
+  if (get().emails.some((e) => e.threadId && !counts.has(threadKeyFor(e)))) {
+    void get().fetchThreadEmailCounts(client);
+  }
   // Nor the drafts' conversations (#1798).
   if (!remembered?.draftThreads) {
     void effectiveClient.getDraftThreads(accountId).then((drafts) => {
@@ -348,13 +349,13 @@ async function fetchFolderList(client: IJMAPClient, mailboxId: string, progress:
   await fetchFolderFirstPage(load, set, get);
 }
 
-/** What loadMoreEmails knew about the list when it was asked for. */
 /**
  * The tag counts last shown per login and account ('' for the login's own),
  * so a count the server refuses keeps its badge instead of dropping it.
  */
 const lastTagCounts = new WeakMap<IJMAPClient, Map<string, TagCounts>>();
 
+/** What loadMoreEmails knew about the list when it was asked for. */
 type ListSnapshot = Pick<EmailStore, 'emails' | 'selectedMailbox' | 'searchQuery' | 'selectedKeyword' | 'isUnifiedView' | 'unifiedRole' | 'crossView'>;
 
 /**
@@ -411,7 +412,7 @@ async function nextSearchPage(client: IJMAPClient, effectiveClient: IJMAPClient,
     const result = await fetchTagEmails(
       tagViewAccounts(get, client), `$label:${selectedKeyword}`, emailsPerPage, positionsByAccount(emails), getMessageListOrderFor(null),
       hasFilters
-        ? buildJMAPFilter(searchQuery, searchFilters, undefined, knownTagIds())
+        ? buildJMAPFilter(searchQuery, searchFilters, undefined, knownTagIds(), getEffectiveTimeZone())
         : textFilter(searchQuery),
     );
     if (!isCurrentView()) return undefined;
@@ -425,17 +426,17 @@ async function nextSearchPage(client: IJMAPClient, effectiveClient: IJMAPClient,
     const built = tagViewAccounts(get, client);
     const scope = acrossAccountsSearchOptions(searchMailboxId);
     const result = hasFilters
-      ? await advancedSearchAcrossAccounts(built, buildJMAPFilter(searchQuery, searchFilters, undefined, knownTagIds()), emailsPerPage, positionsByAccount(emails), scope)
+      ? await advancedSearchAcrossAccounts(built, buildJMAPFilter(searchQuery, searchFilters, undefined, knownTagIds(), getEffectiveTimeZone()), emailsPerPage, positionsByAccount(emails), scope)
       : await searchAcrossAccounts(built, searchQuery, emailsPerPage, positionsByAccount(emails), scope);
     if (!isCurrentView()) return undefined;
     set({ unifiedErrors: result.errors });
     return result;
   }
-  const mailbox = resolveActionMailboxes(get).find(mb => mb.id === searchMailboxId);
+  const mailbox = mailboxesInView(get()).find(mb => mb.id === searchMailboxId);
   const jmapMailboxId = mailbox?.originalId || searchMailboxId;
   const accountId = mailbox?.isShared ? mailbox.accountId : undefined;
   if (hasFilters) {
-    const filter = buildJMAPFilter(searchQuery, searchFilters, jmapMailboxId, knownTagIds());
+    const filter = buildJMAPFilter(searchQuery, searchFilters, jmapMailboxId, knownTagIds(), getEffectiveTimeZone());
     return await effectiveClient.advancedSearchEmails(filter, accountId, emailsPerPage, emails.length);
   }
   return await effectiveClient.searchEmails(searchQuery, jmapMailboxId, accountId, emailsPerPage, emails.length);
@@ -450,14 +451,14 @@ async function nextSearchPage(client: IJMAPClient, effectiveClient: IJMAPClient,
  */
 async function nextFolderPage(effectiveClient: IJMAPClient, view: ListSnapshot, emailsPerPage: number, isCurrentView: () => boolean, set: StoreSet, get: StoreGet): Promise<ListPage | undefined> {
   const { emails, selectedMailbox } = view;
-  const mailbox = resolveActionMailboxes(get).find(mb => mb.id === selectedMailbox);
+  const mailbox = mailboxesInView(get()).find(mb => mb.id === selectedMailbox);
   // Only pass accountId for shared mailboxes, not for primary account
   const accountId = mailbox?.isShared ? mailbox.accountId : undefined;
   // Use originalId for JMAP queries (shared mailboxes use namespaced IDs in the store)
   const jmapMailboxId = mailbox?.originalId || selectedMailbox;
   const categoryFilter = folderListFilter(get, mailbox, get());
   const retained = get().retainedInViewIds;
-  const outOfOrder = emails.filter(e => retained.has(e.id)).length
+  const outOfOrder = emails.filter(e => retained.has(emailKeyFor(e))).length
     + unreadSectionRowCount(emails, get().unreadSection);
   const result = await effectiveClient.getEmails(
     jmapMailboxId,
@@ -474,8 +475,9 @@ async function nextFolderPage(effectiveClient: IJMAPClient, view: ListSnapshot, 
   // of the Unread section that was read since, but for the open
   // conversation's (openSectionRows).
   const reached = new Set(result.emails.map(e => e.id));
-  if (outOfOrder > 0 && [...retained].some(id => reached.has(id))) {
-    set({ retainedInViewIds: new Set([...get().retainedInViewIds].filter(id => !reached.has(id))) });
+  const reachedKeys = new Set(result.emails.map(emailKeyFor));
+  if (outOfOrder > 0 && [...retained].some(key => reachedKeys.has(key))) {
+    set({ retainedInViewIds: new Set([...get().retainedInViewIds].filter(key => !reachedKeys.has(key))) });
   }
   const open = get().selectedEmail;
   const unreadSection = withoutReached(
@@ -535,15 +537,9 @@ async function appendNextPage(client: IJMAPClient, result: ListPage, isCurrentVi
   }
 }
 
-export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 'setEmails' | 'setLoading' | 'setLoadingEmail' | 'setError' | 'holdListRow' | 'selectKeyword' | 'fetchTagCounts' | 'prefetchInitialData' | 'fetchEmails' | 'loadMoreEmails' | 'fetchEmailContent' | 'loadMockData'> {
+export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 'setLoadingEmail' | 'holdListRow' | 'selectKeyword' | 'fetchTagCounts' | 'prefetchInitialData' | 'fetchEmails' | 'loadMoreEmails' | 'fetchEmailContent'> {
   return {
-    setEmails: (emails) => set({ emails }),
-
-    setLoading: (loading) => set({ isLoading: loading }),
-
     setLoadingEmail: (loading) => set({ isLoadingEmail: loading }),
-
-    setError: (error) => set({ error }),
 
     holdListRow: (rowKey) => {
       const { listHold, emails, isScheduledView } = get();
@@ -559,18 +555,7 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       ...cancelEmailSearch(get, state),
       selectedKeyword: keyword,
       selectedKeywordAccountId: keyword ? accountId : null,
-      isLoadingMore: false,
-      listError: null,
-      selectedEmail: null,
-      selectedEmailKeys: new Set(),
-      expandedThreadIds: new Set(),
-      threadEmailsCache: new Map(),
-      threadEmailCounts: new Map(),
-      draftThreads: new Map(),
-      viewToken: state.viewToken + 1,
-      isUnifiedView: false,
-      unifiedRole: null,
-      crossView: null,
+      ...withoutListLeft(state),
     })),
 
     fetchTagCounts: (client) => coalesceRefresh(client, 'tagCounts', async () => {
@@ -631,12 +616,7 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       if (!quotaFetched) {
         void get().fetchQuota(client);
       }
-      const { selectedMailbox } = get();
-      if (selectedMailbox) {
-        await get().fetchEmails(client, selectedMailbox);
-      } else {
-        await get().fetchEmails(client);
-      }
+      await get().fetchEmails(client);
       const loaded = get().mailboxes.length > 0;
       // Tag counts can finish whenever; don't block the prefetch on them.
       void get().fetchTagCounts(client);
@@ -784,8 +764,6 @@ export function createListSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         return null;
       }
     },
-
-    loadMockData: () => set(mockEmailData()),
   };
 }
 
@@ -801,7 +779,11 @@ export function followShownFolderList(store: StoreApi<EmailStore>): void {
       return;
     }
     const shownFolderList = shownFolderLists.get(store.getState);
-    if (state.emails === prev.emails || !shownFolderList) return;
+    if (
+      (state.emails === prev.emails && state.threadEmailCounts === prev.threadEmailCounts) ||
+      !shownFolderList
+    )
+      return;
     if (
       state.selectedMailbox !== shownFolderList.mailboxId ||
       state.searchQuery ||

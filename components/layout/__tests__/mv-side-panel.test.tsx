@@ -1,13 +1,22 @@
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MvSidePanel } from '../mv-side-panel';
 import { SidePanelToggle } from '../side-panel-toggle';
 import { runLayoutCommand } from '@/lib/layout-commands';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useCalendarStore } from '@/stores/calendar-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useTaskStore } from '@/stores/task-store';
+import { useToastStore } from '@/stores/toast-store';
 import type { CalendarTask } from '@/lib/jmap/types';
+import { INTERNAL_MAILTO_EVENT, type ParsedMailto } from '@/lib/protocol-handlers/mailto';
+import { useContactStore } from '@/stores/contact-store';
+
+// The app's language, whatever the browser's is.
+vi.mock('@/hooks/use-display-date-formatter', () => ({
+  useDisplayDateFormatter: () => ({ dateTime: (date: Date, options?: Intl.DateTimeFormatOptions) => date.toLocaleString('de-DE', options) }),
+}));
 
 describe('MvSidePanel', () => {
   beforeEach(() => {
@@ -30,12 +39,6 @@ describe('MvSidePanel', () => {
     expect(container.querySelector('[data-mv-side-panel]')).toBeNull();
   });
 
-  it('adds Tasks when tasks are turned on', () => {
-    useSettingsStore.setState({ enableCalendarTasks: true } as never);
-    render(<MvSidePanel />);
-    expect(screen.getByRole('button', { name: 'mv_tasks' })).toBeInTheDocument();
-  });
-
   it('shows date-only task due dates on their local calendar day', () => {
     useSettingsStore.setState({ enableCalendarTasks: true } as never);
     useTaskStore.setState({
@@ -52,7 +55,73 @@ describe('MvSidePanel', () => {
     } as never);
     render(<MvSidePanel />);
     fireEvent.click(screen.getByRole('button', { name: 'mv_tasks' }));
-    expect(screen.getByText('Oct 30, 2031')).toBeInTheDocument();
+    expect(screen.getByText('30. Okt. 2031')).toBeInTheDocument();
+  });
+
+  it('keeps the typed task and says so when it cannot be saved', async () => {
+    useSettingsStore.setState({ enableCalendarTasks: true } as never);
+    useAuthStore.setState({ client: { supportsContacts: () => false } as never });
+    useCalendarStore.setState({ calendars: [{ id: 'cal', name: 'Work' }] } as never);
+    const before = useTaskStore.getState();
+    useTaskStore.setState({ createTask: vi.fn().mockRejectedValue(new Error('offline')), fetchTasks: vi.fn().mockResolvedValue(undefined) });
+    render(<MvSidePanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'mv_tasks' }));
+    const field = screen.getByPlaceholderText('tasks.create');
+    fireEvent.change(field, { target: { value: 'Buy milk' } });
+    fireEvent.submit(field.closest('form')!);
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.title).toBe('notifications.task_save_error'));
+    expect(field).toHaveValue('Buy milk');
+    useTaskStore.setState(before, true);
+    useAuthStore.setState({ client: null });
+  });
+
+  it('writes to the whole address of a contact, also with a question mark in it', () => {
+    const before = useContactStore.getState();
+    useContactStore.setState({ contacts: [{ id: 'c1', name: { full: 'Sam Lee' }, emails: { e: { address: 'sam?bcc=kim@example.org' } } }] as never });
+    useAuthStore.setState({ client: { supportsContacts: () => true } as never });
+    const seen: ParsedMailto[] = [];
+    const take = (event: Event) => { seen.push((event as CustomEvent<ParsedMailto>).detail); event.preventDefault(); };
+    window.addEventListener(INTERNAL_MAILTO_EVENT, take);
+    try {
+      const { container } = render(<MvSidePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'contacts' }));
+      fireEvent.click(container.querySelector('[data-mv-panel-contact]')!);
+      expect(seen).toMatchObject([{ to: ['sam?bcc=kim@example.org'], bcc: [] }]);
+    } finally {
+      window.removeEventListener(INTERNAL_MAILTO_EVENT, take);
+      useContactStore.setState(before, true);
+      useAuthStore.setState({ client: null });
+    }
+  });
+
+  it("draws the calendar's now line at the time in the zone set in Settings", () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 14, 23, 0) });
+    try {
+      useSettingsStore.setState({ timeZone: 'Asia/Tokyo' });
+      const { container } = render(<MvSidePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'calendar' }));
+      // 08:00 on the 15th in Tokyo: a third of the way down that day.
+      const line = container.querySelector<HTMLElement>('[data-mv-day-grid] .bg-red-500');
+      const grid = container.querySelector<HTMLElement>('[data-mv-day-grid] > div');
+      expect(parseFloat(line!.style.top) / parseFloat(grid!.style.height)).toBeCloseTo(8 / 24);
+      expect(container.querySelector('[data-side-panel-subtitle]')).toHaveTextContent('15');
+    } finally {
+      vi.useRealTimers();
+      useSettingsStore.setState({ timeZone: 'auto' });
+    }
+  });
+
+  it('says that the events of the day could not be loaded, and loads them again', async () => {
+    const queryAllCalendarEvents = vi.fn().mockRejectedValue(new Error('offline'));
+    useAuthStore.setState({ client: { supportsContacts: () => false, queryAllCalendarEvents } as never });
+    useCalendarStore.setState({ calendars: [{ id: 'cal', name: 'Work' }] } as never);
+    render(<MvSidePanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'calendar' }));
+    expect(await screen.findByText('status.events_load_failed')).toBeInTheDocument();
+    queryAllCalendarEvents.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'status.retry' }));
+    await waitFor(() => expect(screen.queryByText('status.events_load_failed')).toBeNull());
+    useAuthStore.setState({ client: null });
   });
 
   it('leaves the apps out with pluginsOnly', () => {

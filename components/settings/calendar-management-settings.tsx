@@ -4,9 +4,11 @@ import { useCollectionDefaults } from '@/stores/collection-defaults';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCalendarStore } from '@/stores/calendar-store';
+import { CalendarPartlyClearedError } from '@/stores/calendar/event-removal';
 import { useEscapeKey, useOutsidePress } from '@/hooks/use-dismiss';
 import { CALENDAR_KIND_COMPONENTS, CalendarKindPicker, type CalendarKind } from '@/components/calendar/calendar-kind-picker';
 import type { Calendar, CalendarComponentType } from '@/lib/jmap/types';
+import { isComposingKey } from '@/lib/composing-key';
 import { useAuthStore } from '@/stores/auth-store';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { toast } from '@/stores/toast-store';
@@ -17,6 +19,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
 import { AlertListEditor } from '@/components/calendar/alert-list-editor';
+import { CalendarAvailabilityMenu } from '@/components/calendar/calendar-availability-menu';
 import { alertsToRows, rowsToAlerts, type AlertRow } from '@/lib/calendar-alerts';
 import { ShareCollectionDialog } from './share-collection-dialog';
 import type { CalendarRights } from '@/lib/jmap/types';
@@ -37,13 +40,13 @@ import { CALENDAR_COLORS, sharedCalendarColorKey } from '@/lib/shared-calendar-c
 import { IS_LITE } from '@/lib/lite';
 import { shareRecipientNames, useShareRecipientLabels } from '@/hooks/use-share-recipient-labels';
 import { calendarAccountKey, moveCalendar } from '@/lib/calendar-sort';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useAskForAccount } from '@/components/ui/use-ask-for-account';
 import { TOUCH_HIT_AREA } from '@/components/ui/button';
 import { TermInfo } from '@/components/ui/term';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useConfig } from '@/hooks/use-config';
 
-function CalendarColorPicker({
+export function CalendarColorPicker({
   value,
   onChange,
   allowCustom,
@@ -52,6 +55,7 @@ function CalendarColorPicker({
   onChange: (color: string) => void;
   allowCustom?: boolean;
 }) {
+  const t = useTranslations('settings.keywords');
   const selectedIsPreset = CALENDAR_COLORS.includes(value);
   const customRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
@@ -93,7 +97,7 @@ function CalendarColorPicker({
             !selectedIsPreset && value && "ring-2 ring-offset-2 ring-offset-background ring-foreground"
           )}
           style={!selectedIsPreset && value ? { backgroundColor: value } : undefined}
-          title="Custom color"
+          title={t('custom_color')}
         >
           <input
             ref={customRef}
@@ -156,6 +160,7 @@ export function CalendarEditForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
+            if (isComposingKey(e)) return;
             if (e.key === 'Enter' && isValid) submit();
             if (e.key === 'Escape') onCancel();
           }}
@@ -198,8 +203,6 @@ export function CalendarEditForm({
     </div>
   );
 }
-
-export { CalendarColorPicker, CALENDAR_COLORS };
 
 type DefaultAlertsUpdate = Pick<Calendar, 'defaultAlertsWithTime' | 'defaultAlertsWithoutTime'>;
 
@@ -311,8 +314,6 @@ export function CalendarManagementSettings() {
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [alertsEditingId, setAlertsEditingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [clearingId, setClearingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [colorPickerId, setColorPickerId] = useState<string | null>(null);
   const [sharingId, setSharingId] = useState<string | null>(null);
@@ -321,11 +322,13 @@ export function CalendarManagementSettings() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState<typeof icalSubscriptions[0] | null>(null);
-  const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
   const [refreshingSubId, setRefreshingSubId] = useState<string | null>(null);
   const tImport = useTranslations('calendar.import');
   const tSub = useTranslations('calendar.subscription');
   const tConfirm = useTranslations('settings.calendar_management');
+  const tDialog = useTranslations('confirm_dialog');
+  const ask = useAskForAccount();
+  const tNotifications = useTranslations('notifications');
   const timeFormat = useSettingsStore((s) => s.timeFormat);
   const sharedCalendarColors = useSettingsStore((s) => s.sharedCalendarColors);
   const setSharedCalendarColor = useSettingsStore((s) => s.setSharedCalendarColor);
@@ -478,12 +481,20 @@ export function CalendarManagementSettings() {
     }
   };
 
-  const handleDeleteSubscription = async (subId: string) => {
+  const handleDeleteSubscription = async (sub: { id: string; name: string }) => {
     if (!client) return;
+    const ok = await ask.confirm({
+      at: `sub:${sub.id}`,
+      title: tConfirm('unsubscribe_title'),
+      message: tSub('confirm_delete', { name: sub.name }),
+      messageOnly: true,
+      confirmText: tSub('unsubscribe'),
+      variant: 'destructive',
+    });
+    if (!ok) return;
     setIsLoading(true);
     try {
-      await removeICalSubscription(client, subId);
-      setDeletingSubId(null);
+      await removeICalSubscription(client, sub.id);
       toast.success(tSub('deleted'));
     } catch {
       toast.error(tSub('delete_error'));
@@ -591,12 +602,21 @@ export function CalendarManagementSettings() {
     }
   };
 
-  const handleDelete = async (calendarId: string) => {
+  // Not reversible, so each asks first (R3).
+  const handleDelete = async (cal: Calendar) => {
     if (!client) return;
+    const ok = await ask.confirm({
+      at: cal.id,
+      title: tConfirm('delete_title'),
+      message: `${t('confirm_delete', { name: calName(cal) })} ${tDialog('cannot_undo')}`,
+      messageOnly: true,
+      confirmText: t('delete_calendar'),
+      variant: 'destructive',
+    });
+    if (!ok) return;
     setIsLoading(true);
     try {
-      await removeCalendar(client, calendarId);
-      setDeletingId(null);
+      await removeCalendar(client, cal.id);
       toast.success(t('calendar_deleted'));
     } catch {
       toast.error(t('error_delete'));
@@ -605,15 +625,23 @@ export function CalendarManagementSettings() {
     }
   };
 
-  const handleClear = async (calendarId: string) => {
+  const handleClear = async (cal: Calendar) => {
     if (!client) return;
+    const ok = await ask.confirm({
+      at: cal.id,
+      title: tConfirm('clear_title'),
+      message: t('confirm_clear', { name: calName(cal) }),
+      messageOnly: true,
+      confirmText: t('clear_events'),
+      variant: 'destructive',
+    });
+    if (!ok) return;
     setIsLoading(true);
     try {
-      const count = await clearCalendarEvents(client, calendarId);
-      setClearingId(null);
+      const count = await clearCalendarEvents(client, cal.id);
       toast.success(t('events_cleared', { count }));
-    } catch {
-      toast.error(t('error_clear'));
+    } catch (err) {
+      toast.error(t('error_clear'), err instanceof CalendarPartlyClearedError ? t('events_cleared', { count: err.removed }) : undefined);
     } finally {
       setIsLoading(false);
     }
@@ -649,9 +677,15 @@ export function CalendarManagementSettings() {
       textArea.style.opacity = '0';
       document.body.appendChild(textArea);
       textArea.select();
-      document.execCommand('copy');
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        // Reported below.
+      }
       document.body.removeChild(textArea);
-      toast.success(t('url_copied'));
+      if (copied) toast.success(t('url_copied'));
+      else toast.error(tNotifications('copy_failed'));
     }
   };
 
@@ -672,10 +706,10 @@ export function CalendarManagementSettings() {
   const canShareCalendar = (cal: Calendar) => cal.myRights?.mayShare === true && !isSubscriptionCalendar(cal.id);
   const calendarActions = (cal: Calendar) => {
     const actions: Array<{ id: string; label: string; icon: typeof Pencil; run: () => void; destructive?: boolean }> = [
-      { id: 'clear', label: tUx('clear_all_events'), icon: TrashX, run: () => setClearingId(cal.id), destructive: true },
+      { id: 'clear', label: tUx('clear_all_events'), icon: TrashX, run: () => void handleClear(cal), destructive: true },
     ];
     if (!cal.isDefault) {
-      actions.push({ id: 'delete', label: tUx('delete_calendar'), icon: Trash2, run: () => setDeletingId(cal.id), destructive: true });
+      actions.push({ id: 'delete', label: tUx('delete_calendar'), icon: Trash2, run: () => void handleDelete(cal), destructive: true });
     }
     return actions;
   };
@@ -699,6 +733,7 @@ export function CalendarManagementSettings() {
             onClick={run(() => toggleSubscribed(cal))}
           />
         )}
+        <CalendarAvailabilityMenu calendar={cal} client={client} onDone={closeContextMenu} />
         {/* Without a mouse there is no drag: the order changes from here. */}
         {siblings.length > 1 && (
           <>
@@ -800,8 +835,8 @@ export function CalendarManagementSettings() {
           }
 
           return (
+            <div key={cal.id}>{ask.place(cal.id, (
             <div
-              key={cal.id}
               data-testid="calendar-settings-item"
               data-calendar-name={cal.name}
               draggable={isOrderable}
@@ -923,6 +958,7 @@ export function CalendarManagementSettings() {
                 <MoreVertical />
               </IconButton>
             </div>
+            ))}</div>
           );
         })}
           </div>
@@ -1022,8 +1058,8 @@ export function CalendarManagementSettings() {
           </div>
           {icalSubscriptions.map((sub) => {
             return (
+              <div key={sub.id}>{ask.place(`sub:${sub.id}`, (
               <div
-                key={sub.id}
                 className="flex items-center gap-3 py-2.5 px-3 rounded-md border border-border bg-background group"
               >
                 <span
@@ -1061,46 +1097,20 @@ export function CalendarManagementSettings() {
                   </IconButton>
                   <IconButton
                     label={tSub('unsubscribe')}
-                    onClick={() => setDeletingSubId(sub.id)}
+                    onClick={() => void handleDeleteSubscription(sub)}
                     className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 />
                   </IconButton>
                 </div>
               </div>
+              ))}</div>
             );
           })}
         </div>
       )}
 
-      {/* Not reversible, so each asks first (R3). */}
-      <ConfirmDialog
-        isOpen={!!deletingId}
-        onClose={() => setDeletingId(null)}
-        onConfirm={() => { if (deletingId) void handleDelete(deletingId); }}
-        title={tConfirm('delete_title')}
-        message={t('confirm_delete', { name: calName(calendars.find((cal) => cal.id === deletingId) ?? { name: '' }) })}
-        confirmText={t('delete')}
-        variant="destructive"
-      />
-      <ConfirmDialog
-        isOpen={!!clearingId}
-        onClose={() => setClearingId(null)}
-        onConfirm={() => { if (clearingId) void handleClear(clearingId); }}
-        title={tConfirm('clear_title')}
-        message={t('confirm_clear', { name: calName(calendars.find((cal) => cal.id === clearingId) ?? { name: '' }) })}
-        confirmText={t('clear_events')}
-        variant="destructive"
-      />
-      <ConfirmDialog
-        isOpen={!!deletingSubId}
-        onClose={() => setDeletingSubId(null)}
-        onConfirm={() => { if (deletingSubId) void handleDeleteSubscription(deletingSubId); }}
-        title={tConfirm('unsubscribe_title')}
-        message={tSub('confirm_delete', { name: icalSubscriptions.find((sub) => sub.id === deletingSubId)?.name ?? '' })}
-        confirmText={tSub('unsubscribe')}
-        variant="destructive"
-      />
+      {ask.fallback}
 
       {showImportModal && client && (
         <ICalImportModal

@@ -21,18 +21,23 @@ import { useContactStore, getContactDisplayName, getContactPrimaryEmail } from "
 import { usePolicyStore } from "@/stores/policy-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useTaskStore } from "@/stores/task-store";
+import { toast } from "@/stores/toast-store";
 import { getTimedEventBoundsForDay } from "@/lib/calendar-utils";
-import { requestInternalMailto } from "@/lib/protocol-handlers/mailto";
-import { formatDateTime } from "@/lib/date-format";
+import { requestComposeTo } from "@/lib/protocol-handlers/mailto";
+import { soleRecipient } from "@/lib/email-composer-utils";
+import { mentionHref } from "@/lib/recipient-mentions";
 import { cn } from "@/lib/cn";
 import { readableTextOn } from "@/lib/color-transform";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import type { CalendarEvent } from "@/lib/jmap/types";
 import { writeSideStripHint } from "@/lib/boot-skeleton/hints";
 import { onLayoutCommand } from "@/lib/layout-commands";
 import { openAppLink } from "@/lib/open-from-panel";
 import { navigateInApp } from "@/lib/plugin-sandbox/page-navigation";
 import { savePendingMailto } from "@/lib/protocol-handlers/session";
+import { useCalendarErrorMessage } from "@/hooks/use-calendar-error-message";
+import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { usePanelAccounts, usePanelEventColor, usePanelEvents } from "@/hooks/use-panel-events";
 import { usePersistedState, type StoredFormat } from "@/hooks/use-persisted-state";
 import { usePanelEventMenu } from "@/components/layout/panel-event-menu";
@@ -42,6 +47,8 @@ import { useSidePanelState } from "@/components/layout/side-panel-toggle";
 import { TodayView } from "@/components/layout/today-view";
 import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 import { PluginSidePanelBody, SidePanelButton, usePluginSidePanel, useSidePanelWidth } from "@/components/plugins/plugin-side-panels";
+import { useNow } from "@/hooks/use-now";
+import { displayNow, isDisplayToday } from "@/lib/timezone";
 
 const PANEL_IDS = ["today", "calendar", "tasks", "contacts"] as const;
 export type MvSidePanelId = (typeof PANEL_IDS)[number];
@@ -331,23 +338,19 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
   const t = useTranslations("sidebar");
   const tCal = useTranslations("calendar");
   const timeFormat = useSettingsStore((s) => s.timeFormat);
-  const [day, setDay] = useState(() => startOfDay(new Date()));
-  const [now, setNow] = useState(() => new Date());
+  const { dateTime } = useDisplayDateFormatter();
+  const [day, setDay] = useState(() => startOfDay(displayNow()));
+  const now = useNow();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const accounts = usePanelAccounts();
-  const { events: visible } = usePanelEvents(accounts, day, day);
+  const { events: visible, failed, reload } = usePanelEvents(accounts, day, day);
   const colorOf = usePanelEventColor();
   const eventMenu = usePanelEventMenu();
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   // Open on the working part of the day: an hour before now, or 8:00.
   useEffect(() => {
-    const hour = isSameDay(day, new Date()) ? Math.max(0, new Date().getHours() - 1) : 8;
+    const hour = isDisplayToday(day) ? Math.max(0, displayNow().getHours() - 1) : 8;
     if (scrollRef.current) scrollRef.current.scrollTop = hour * HOUR_PX;
   }, [day]);
 
@@ -362,11 +365,11 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <PanelHeader title={t("calendar")} subtitle={formatDateTime(day, timeFormat, { weekday: "short", month: "short", day: "numeric", dateOnly: true })} href="/calendar" onClose={onClose} />
+      <PanelHeader title={t("calendar")} subtitle={dateTime(day, { weekday: "short", month: "short", day: "numeric" })} href="/calendar" onClose={onClose} />
       <div data-side-panel-bar="" className="flex items-center gap-1 px-3 pb-2">
         <button
           type="button"
-          onClick={() => setDay(startOfDay(new Date()))}
+          onClick={() => setDay(startOfDay(displayNow()))}
           data-button="outline"
           data-button-size="sm"
           className="h-9 rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
@@ -380,6 +383,12 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
+      {failed && (
+        <p role="alert" className="flex items-center gap-2 px-4 pb-2 text-xs text-muted-foreground">
+          <span className="min-w-0 flex-1">{tCal("status.events_load_failed")}</span>
+          <Button variant="ghost" size="sm" onClick={() => { void reload(); }}>{tCal("status.retry")}</Button>
+        </p>
+      )}
       {allDay.length > 0 && (
         <div className="space-y-1 border-b border-border px-3 pb-2">
           {allDay.map((e) => (
@@ -394,7 +403,7 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
           {Array.from({ length: 24 }, (_, h) => (
             <div key={h} className="absolute inset-x-0 flex" style={{ top: h * HOUR_PX }}>
               <span className="w-14 shrink-0 -translate-y-2 pe-2 text-end text-3xs text-muted-foreground">
-                {h === 0 ? "" : new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric", hour12: timeFormat === "12h" })}
+                {h === 0 ? "" : dateTime(new Date(2000, 0, 1, h), { hour: "numeric", hour12: timeFormat === "12h" })}
               </span>
               <span className="flex-1 border-t border-border" />
             </div>
@@ -425,7 +434,7 @@ function CalendarPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </div>
-        {timed.length === 0 && allDay.length === 0 && (
+        {!failed && timed.length === 0 && allDay.length === 0 && (
           <p className="sr-only">{tCal("events.no_events")}</p>
         )}
         {eventMenu.menu}
@@ -450,6 +459,7 @@ function TasksPanel({ onClose }: { onClose: () => void }) {
   const calendars = useCalendarStore((s) => s.calendars);
   const fetchCalendars = useCalendarStore((s) => s.fetchCalendars);
   const createTask = useTaskStore((s) => s.createTask);
+  const describeError = useCalendarErrorMessage();
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
@@ -470,9 +480,14 @@ function TasksPanel({ onClose }: { onClose: () => void }) {
             const title = draft.trim();
             if (!title) return;
             setDraft("");
-            // null: a plugin stopped it; give the user their text back.
-            const created = await createTask(client, { "@type": "Task", title, progress: "needs-action", calendarIds: { [taskCalendar.id]: true } });
-            if (!created) setDraft(title);
+            const created = await createTask(client, { "@type": "Task", title, progress: "needs-action", calendarIds: { [taskCalendar.id]: true } })
+              .catch((error: unknown) => {
+                toast.error(describeError(error, tCal("notifications.task_save_error")));
+                return null;
+              });
+            // null: it failed, or a plugin stopped it. Give the user their text
+            // back, before whatever they typed meanwhile.
+            if (!created) setDraft((typed) => [title, typed.trim()].filter(Boolean).join(" "));
           }}
         >
           <label data-side-panel-add="" className="flex items-center gap-3 rounded-full px-1 py-1.5 text-sm text-primary hover:bg-muted/60">
@@ -495,8 +510,8 @@ function TasksPanel({ onClose }: { onClose: () => void }) {
 
 /** A new message to `email`, by the mail page, or once that has loaded in its tab. */
 function writeTo(email: string): void {
-  if (!email || requestInternalMailto(`mailto:${email}`)) return;
-  savePendingMailto({ to: [email], cc: [], bcc: [], subject: "", body: "", inApp: true });
+  if (!email || requestComposeTo(email, mentionHref(email))) return;
+  savePendingMailto({ to: [soleRecipient(email)], cc: [], bcc: [], subject: "", body: "", inApp: true });
   navigateInApp("/");
 }
 
@@ -530,7 +545,7 @@ function ContactsPanel({ onClose }: { onClose: () => void }) {
       <PanelHeader title={t("contacts")} href="/contacts" onClose={onClose}>
         <button
           type="button"
-          onClick={() => setSearching((v) => !v)}
+          onClick={() => { setSearching(!searching); setQuery(""); }}
           data-button="ghost"
           data-button-size="icon-sm"
           className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"

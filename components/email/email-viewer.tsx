@@ -2,7 +2,7 @@
 
 import { useConversationDrag } from "@/hooks/use-email-file-drag";
 import "./email-content.css";
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type ComponentProps, type CSSProperties } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { useReaderShapeHint } from "./use-reader-shape-hint";
 import { stringSetFormat, usePersistedState } from "@/hooks/use-persisted-state";
 import { spamApplicableIn } from "@/lib/spam-applicable";
@@ -58,7 +58,7 @@ import { openEmailPrintWindow, useEmailExport, usePrintRequestStore, useSourceRe
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { ReaderSelectionMenu, useReaderSelectionMenu, watchElementSelection } from "./reader-selection-menu";
 import { QuickReplyBox } from "./quick-reply-box";
-import { DraftBanner, RemoteContentNotice, ScheduledBanner } from "./reader-banners";
+import { DraftBanner, PartlySignedNotice, RemoteContentNotice, ScheduledBanner } from "./reader-banners";
 import { useQuickReply } from "@/hooks/use-quick-reply";
 import { deliveryAddresses, findReplyIdentityId, resolveSharedMailboxEmail } from "@/lib/reply-identity";
 import { ownReplyAddresses, replyAllReachesMore } from "@/lib/reply-recipients";
@@ -81,6 +81,7 @@ import { EmailSourceView } from "./email-source-view";
 import { SourceViewContext, useSourceViewState } from "@/hooks/use-source-view";
 import { moveMenuIsEmpty, useMoveMenu } from "./move-target-list";
 import { useChooseMoveFolder } from "./move-to-dialog";
+import { readerPlace, useMailAsk } from "./mail-ask";
 import { SaveToFilesDialog, type SaveableAttachment } from "./save-to-files-dialog";
 import { RenameAttachmentDialog } from "./rename-attachment-dialog";
 import { usePolicyStore } from "@/stores/policy-store";
@@ -122,6 +123,7 @@ import { useContactStore } from "@/stores/contact-store";
 import { toast } from "@/stores/toast-store";
 import { rescheduleFailureToast, sendFailureMessage } from "@/lib/send-failure-message";
 import { senderCheckFailed } from "@/lib/sender-doubt";
+import { domainToTrust } from "@/lib/trust-domain";
 import { shownSender } from "@/lib/sender-name";
 import { SubmissionQuotaError } from "@/lib/jmap/email-submission";
 import { useDeviceDetection } from "@/hooks/use-media-query";
@@ -233,7 +235,7 @@ export interface EmailViewerProps {
    */
   onMarkAsRead?: (emailId: string, read: boolean, opts?: { automatic?: boolean }) => void;
   onSetTag?: (emailId: string, tagId: string | null) => void;
-  onDownloadAttachment?: (blobId: string, name: string, type?: string, forceDownload?: boolean, source?: EmailBlobContext, place?: DocumentPlaceEntry['options']) => void;
+  onDownloadAttachment?: (blobId: string, name: string, type?: string, forceDownload?: boolean, source?: EmailBlobContext, place?: DocumentPlaceEntry['options']) => void | Promise<boolean>;
   /** The host opens a document, a PDF or an image where a menu says (`place` above). */
   attachmentPlaces?: boolean;
   /** Resolves false when nothing was sent (the user went back), so the text stays. */
@@ -241,7 +243,9 @@ export interface EmailViewerProps {
   /** `identityId`: the identity a plugin picked for it (onSelectReplyIdentity). */
   onQuickReply?: (body: string, extra?: { composerId?: string; identityId?: string; quickReplyKey?: string }) => Promise<boolean | void>;
   /** Keeps the typed quick reply as a draft before an automatic sign-out (lib/compose-flush-registry.ts). */
-  onSaveQuickReplyDraft?: (body: string, extra?: { identityId?: string; email?: Email; login?: string }) => Promise<string | void>;
+  onSaveQuickReplyDraft?: (body: string, extra?: { identityId?: string; email?: Email; login?: string; draftId?: string }) => Promise<string | void>;
+  /** Hands the quick reply's text to another window as this one closes (useQuickReply). */
+  onHandOverQuickReply?: (body: string, extra?: { identityId?: string; draftId?: string }) => boolean;
   /** Opens a reply draft saved from a quick reply that did not go out. */
   onOpenQuickReplyDraft?: (draftId: string, login: string) => void;
   onMarkAsSpam?: () => void;
@@ -380,6 +384,7 @@ export function EmailViewer({
   attachmentPlaces = false,
   onQuickReply,
   onSaveQuickReplyDraft,
+  onHandOverQuickReply,
   onOpenQuickReplyDraft,
   onMarkAsSpam,
   onUndoSpam,
@@ -580,6 +585,9 @@ export function EmailViewer({
   // none). Hold the message back instead of drawing it alone and then pushing
   // it down under the earlier messages.
   const mvAwaitingConversation = !!mvConversationPending && conversationViewer && mvOpenIndex < 0;
+  // Folded, or held back for its conversation, the open message shows its
+  // header only: its body and footer stay mounted but hidden.
+  const openBodyHidden = mvOpenFolded || mvAwaitingConversation;
   const conversationSource = (target: Email) => (target.sourceClientAccountId || target.sourceAccountId
     ? resolveEmailBlobContext(emailStore.getState, target, client)
     : blobSource ?? resolveEmailBlobContext(emailStore.getState, target, client));
@@ -714,7 +722,7 @@ export function EmailViewer({
     () => resolveSharedMailboxEmail(mailboxes, { selectedMailbox, ownerAccountId: blobSource?.accountId, email }),
     [mailboxes, selectedMailbox, blobSource?.accountId, email],
   );
-  const quickReply = useQuickReply({ email, source: blobSource, identities, activeAccountId, sharedMailboxEmail: quickReplySharedEmail, onQuickReply, onSaveQuickReplyDraft, onOpenQuickReplyDraft });
+  const quickReply = useQuickReply({ email, source: blobSource, identities, activeAccountId, sharedMailboxEmail: quickReplySharedEmail, onQuickReply, onSaveQuickReplyDraft, onHandOverQuickReply, onOpenQuickReplyDraft });
   const {
     setText: setQuickReplyText, setFocused: setIsQuickReplyFocused, boxRef: quickReplyBoxRef,
   } = quickReply;
@@ -858,6 +866,7 @@ export function EmailViewer({
   });
   const canMoveAnywhere = !moveMenuIsEmpty(moveModel);
   const chooseMoveFolder = useChooseMoveFolder();
+  const ask = useMailAsk();
 
   // Where this device saw it come from, else a guess by what the message is.
   const restoreTarget = isInTrashFolder && email
@@ -929,7 +938,9 @@ export function EmailViewer({
   const { contactSidebarEmail, setContactSidebarEmail, isMobileDevice, router, contactsEnabled, viewContact, sidebarContact, bodyMention, setBodyMention } = useReaderContactCards({ email });
 
   const [dismissedUnsubBanners, setDismissedUnsubBanners] = usePersistedState('dismissed-unsub-banners', () => new Set<string>(), stringSetFormat);
-  const dismissUnsubBanner = () => setDismissedUnsubBanners((prev) => new Set(prev).add(email?.messageId || ''));
+  // Without a Message-ID the message goes by its own key.
+  const unsubBannerKey = email ? email.messageId || emailKeyFor(email) : '';
+  const dismissUnsubBanner = () => setDismissedUnsubBanners((prev) => new Set(prev).add(unsubBannerKey));
 
   // Mark as read when the message is shown, respecting the delay setting.
   useMarkReadWhenShown(email, true, noAutomaticActions || openForSource ? undefined : onMarkAsRead);
@@ -981,6 +992,7 @@ export function EmailViewer({
     plainView,
     blobClient,
     blobAccountId,
+    cidUrls: cidBlobUrls,
   });
   const [renameTarget, setRenameTarget] = useState<EffectiveAttachment | null>(null);
 
@@ -1037,7 +1049,7 @@ export function EmailViewer({
   // own, or a crypto plugin's, a winmail.dat's or an attached message's in
   // its place. HTML mail as plain text with the per-message switch or
   // Settings > Accessibility; its links off when reported as phishing.
-  const { body: decodedEmailContent, shown: effectiveEmailContent, readableText } = useEmailBodyHtml({
+  const { body: decodedEmailContent, shown: effectiveEmailContent, readableText, partlySigned } = useEmailBodyHtml({
     email,
     cidUrls: cidBlobUrls,
     blockExternal: shouldBlockExternal,
@@ -1189,6 +1201,7 @@ export function EmailViewer({
       lang: bodyLanguage,
       readingKey: reading.frameKey,
       readingCss: reading.frameCss,
+      ownText: reading.ownText,
       recolorDark,
       ownDarkStyles: emailHasNativeDarkMode,
       surfaceId: activeThemeId,
@@ -1196,7 +1209,7 @@ export function EmailViewer({
       noPrint: devices.noPrint,
       noDownloads: devices.noDownloads,
     });
-  }, [effectiveEmailContent.html, effectiveEmailContent.isHtml, effectiveEmailContent.hasStyleTag, effectiveEmailContent.externalBlocked, recolorDark, activeThemeId, emailHasNativeDarkMode, messageSpacing, bodyLanguage, reading.frameKey, reading.frameCss, appFontSources, remoteProxyBase, devices.noPrint, devices.noDownloads]);
+  }, [effectiveEmailContent.html, effectiveEmailContent.isHtml, effectiveEmailContent.hasStyleTag, effectiveEmailContent.externalBlocked, recolorDark, activeThemeId, emailHasNativeDarkMode, messageSpacing, bodyLanguage, reading.frameKey, reading.frameCss, reading.ownText, appFontSources, remoteProxyBase, devices.noPrint, devices.noDownloads]);
 
   // Unblocking external content is handled by rebuilding the iframe srcDoc:
   // toggling allowExternalContent (both "Load images" and "Trust sender" set
@@ -1226,7 +1239,8 @@ export function EmailViewer({
   // quick reply / body don't flicker through a partial render.
   // An empty bodyValues with no referenced parts means the email has no body
   // (e.g. calendar-only invites) - not "still loading".
-  const hasBodyParts = (email?.textBody?.length ?? 0) > 0 || (email?.htmlBody?.length ?? 0) > 0;
+  // Nor does one of pictures only wait for text.
+  const hasBodyParts = [...(email?.textBody ?? []), ...(email?.htmlBody ?? [])].some((part) => !/^(?:image|audio|video)\//i.test(part.type || ''));
   const hasBody = !!email?.bodyValues && Object.keys(email.bodyValues).length > 0;
   // A message that is loaded stays on screen while the next one loads: the host hands that one
   // over once it is in.
@@ -1390,7 +1404,7 @@ export function EmailViewer({
 
   // What a printout of the message shows, for the Print action's window and
   // for the page's print copy (Ctrl+P). Text fields are unescaped.
-  const printFieldOptions = () => ({ timeFormat, noSubject: t('no_subject'), unknownSender: t('unknown_sender') });
+  const printFieldOptions = () => ({ timeFormat, noSubject: t('no_subject'), unknownSender: t('unknown_sender'), partlySigned: t('partly_signed') });
   const messagePrintFields = (email: Email): MessagePrintFields => buildMessagePrintFields({
     email,
     html: effectiveEmailContent.html,
@@ -1454,6 +1468,7 @@ export function EmailViewer({
         externalBlocked, remoteProxyBase, plainView, hideInlineImages: hideInlineImageAttachments,
         ...printFieldOptions(),
         linksOffText: { title: tPhishing('link_off'), note: tPhishing('link_off_note') },
+        cutShortText: (size) => t('source_truncated', { size }),
       });
       if (conversationPrintWindow.current !== win || win.closed) return;
       if (!canPrint(subject)) {
@@ -1538,7 +1553,7 @@ export function EmailViewer({
   // Not for a reported message: its unsubscribe link is the phisher's.
   const shouldShowUnsubBanner = !phishingMarked &&
     listHeaders?.listUnsubscribe?.preferred &&
-    !dismissedUnsubBanners.has(email?.messageId || '');
+    !dismissedUnsubBanners.has(unsubBannerKey);
 
   const hasCalendarInvitation = email
     ? calendarInvitationParsingEnabled && !!findCalendarAttachment(email)
@@ -1635,11 +1650,12 @@ export function EmailViewer({
   const { verification: senderVerification, label: senderVerificationLabel } = senderCheck;
   // Not an address the reader warns about, nor for a body the message carries in an attachment.
   const canTrustSender = !!email.from?.[0]?.email && !senderVerification && !decodedBodyShown;
+  const senderDomain = canTrustSender ? domainToTrust(email.from?.[0]?.email) : undefined;
   const isStarred = email.keywords?.$flagged;
   const isUnread = !email.keywords?.$seen;
   const isImportant = email.keywords?.["$important"];
 
-  const toggleViewMode = () => setEmailViewDarkOverride(emailViewDarkOverride === null ? !(resolvedTheme === 'dark') : !emailViewDarkOverride);
+  const toggleViewMode = () => setEmailViewDarkOverride(!isDark);
   // How the reader shows the message, a group of the ⋮ menu of its own. Import
   // and the keyboard shortcuts are no message's: Import is in the folder's menu,
   // Settings and the command palette, the shortcuts behind ?, the rail and Help.
@@ -1732,12 +1748,14 @@ export function EmailViewer({
     archiveActionEnabled, onArchive, onDelete, deleteIsPermanent, onMoveToMailbox, moveUnavailableHint, canMoveAnywhere,
     moveMenu, moveMenuOpen, closeMoveMenu, moveModel, chooseMoveFolder, moveEmails, mailboxes, selectedMailbox, moveHeading,
     tagMenu, tagMenuOpen, closeTagMenu, currentTagIds, tagScope, onSetTag, onMarkAsRead, devices, handlePrint,
-    effectiveEmailContent, isDark, resolvedTheme, emailViewDarkOverride, setEmailViewDarkOverride, onOpenInWindow,
+    effectiveEmailContent, isDark, toggleViewMode, onOpenInWindow,
     onToggleFullscreen, moreMenuRef, moreButtonRef, moreMenuOpen, moreMenuId, setMoreMenuOpen, setMoreMenuSlideEnabled,
     setMoreMenuSub, readerMenu, closeReaderMenu, readerActionOptions, readerMenuPluginKeys, setReaderMenuOmit: openReaderMenuWith,
     setReaderMenuPluginKeys, panelToggle,
   };
-  const topToolbar = toolbarPosition === 'top' ? renderReaderTopToolbar(toolbarProps) : null;
+  // What is asked about the open message takes the toolbar's place, or a line above the message where the header has the buttons.
+  const askInToolbar = (toolbar: ReactNode) => (ask ? ask.place(readerPlace(email), toolbar, "border-b border-border px-4 lg:px-6") : toolbar);
+  const topToolbar = toolbarPosition === 'top' ? askInToolbar(renderReaderTopToolbar(toolbarProps)) : null;
   // With its buttons the header stands above the subject and stays while the message scrolls. A
   // conversation has a header per message, below the subject they share.
   const headerAboveSubject = headerButtons && !inConversation;
@@ -1783,6 +1801,7 @@ export function EmailViewer({
     <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
       {/* === TOOLBAR (top position) === */}
       {toolbarPosition === 'top' && !liftToolbar && topToolbar}
+      {toolbarPosition === 'header' && askInToolbar(null)}
 
       <PluginSlot name="reader-header" className="w-full bg-background" extraProps={pluginEmailProps} />
 
@@ -1939,7 +1958,7 @@ export function EmailViewer({
       </div>
 
       {/* === TOOLBAR (below-subject position) === */}
-      {toolbarPosition === 'below-subject' && (
+      {toolbarPosition === 'below-subject' && askInToolbar(
         <div className="bg-background border-b border-border">
           <div className="px-2 sm:px-4 lg:px-6 py-1 sm:py-1.5">
             <div ref={toolbarRef} data-plugin-list-avoid="" className="@container/reader-toolbar flex items-center justify-between gap-0.5 sm:gap-2">
@@ -2081,12 +2100,15 @@ export function EmailViewer({
 
         {/* Unified Notification Banner - External Content + Calendar Invitation + Read Receipt */}
         {((!plainView && !pluginBlocksExternal && hasBlockedContent && (remoteBlockedByOrg || !allowExternalContent)) ||
+          (partlySigned && !isBodyLoading) ||
           hasCalendarInvitation ||
           (askForReadReceipt && shouldOfferReadReceipt) ||
           structuredCards.length > 0) && (
           <div className="border-b border-border bg-muted/30 isolate" data-notice-bar="" data-reader-notices="" data-plugin-list-avoid="">
             <div className="px-6 py-1.5">
               <div className="flex flex-col gap-3 isolate">
+                {partlySigned && !isBodyLoading && <PartlySignedNotice onShowAll={partlySigned.showAll} />}
+
                 {/* External Content Controls */}
                 {/* externalBlocked: gone once trust applies (e.g. the
                     policy finished loading after the first paint). */}
@@ -2105,6 +2127,11 @@ export function EmailViewer({
                         }
                         loadExternalContent();
                       }
+                    } : undefined}
+                    domain={senderDomain}
+                    onTrustDomain={senderDomain ? () => {
+                      addTrustedSender(`@${senderDomain}`);
+                      loadExternalContent();
                     } : undefined}
                   />
                 )}
@@ -2159,7 +2186,7 @@ export function EmailViewer({
           <div ref={bodyWrapRef} data-reader-body="" className={cn(
             "email-content-wrapper overflow-x-auto relative",
             // Folded, the body stays mounted so unfolding does not reload it.
-            (mvOpenFolded || mvAwaitingConversation || openSource) && "hidden",
+            (openBodyHidden || openSource) && "hidden",
             // Mountain View indents the body under the sender's name, as Gmail does.
             mvViewer && "lg:ps-[60px]",
             !isDark && resolvedTheme === 'dark' ? "bg-white email-content-light" : "bg-background",
@@ -2263,7 +2290,7 @@ export function EmailViewer({
             )}
           </div>
 
-          <PluginSlot name="email-footer" extraProps={pluginFooterProps} />
+          <PluginSlot name="email-footer" className={openBodyHidden ? "hidden" : undefined} extraProps={pluginFooterProps} />
 
           {/* Where the open message ends: a reply docked under it scrolls to here. */}
           <div data-open-message-end="" aria-hidden="true" />
@@ -2271,9 +2298,14 @@ export function EmailViewer({
           {/* Team notes written after the open message, before the next one. */}
           <NotesAfter emailId={email.id} />
 
-          {/* Mountain View: the conversation's later messages, folded. */}
+          {/* Mountain View: the conversation's later messages, folded. Mountain
+              View reads them on one plain sheet and the reading card on its
+              card, and there they keep some air below an unfolded body. On the
+              tinted pane of the default layout that air would show as a strip,
+              so there they follow with their line, as the earlier messages lead
+              to the open one. */}
           {mvAfter.length > 0 && (
-            <div className="mt-4 border-b border-border bg-background" data-mv-conversation-after="">
+            <div className={cn("border-b border-border bg-background", (mvViewer || mvMobileViewer || readingCard) && !openBodyHidden && "mt-4")} data-mv-conversation-after="">
               <MvConversationRun sourceFor={conversationSource} emails={mvAfter} onOpen={toggleMvExpanded} expandedIds={mvExpandedIds} renderExpanded={renderMvExpanded} timeFormat={timeFormat} compact={mvMobileViewer} shortDates={!mvViewer} />
             </div>
           )}

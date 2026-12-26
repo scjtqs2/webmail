@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useDragDropContext } from "@/contexts/drag-drop-context";
 import { useUIStore } from "@/stores/ui-store";
 import { HOVER_PREFETCH_MAX_BYTES, isDragOutSupported } from "@/hooks/use-attachment-drag";
+import { setTextDragImage } from "@/lib/drag-image";
 import { keepDragBlob, keptDragBlob, startNativeFileDrag } from "@/lib/desktop/file-drag";
 import { canExport, deviceSubjectOf } from "@/lib/device-policy";
 import { appUrl, buildMailPath } from "@/lib/deep-links";
@@ -48,33 +49,6 @@ interface UseEmailDragReturn {
   isDragging: boolean;
 }
 
-function createDragPreview(count: number): HTMLElement {
-  const preview = document.createElement("div");
-  preview.className = "drag-preview";
-  preview.style.cssText = `
-    position: fixed;
-    top: -9999px;
-    left: 0;
-    padding: 8px 16px;
-    background-color: var(--color-primary, #3b82f6);
-    color: var(--color-primary-foreground, #ffffff);
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    font-size: 14px;
-    font-weight: 500;
-    z-index: 9999;
-    white-space: nowrap;
-    pointer-events: none;
-  `;
-  preview.textContent = count === 1 ? "1 email" : `${count} emails`;
-  document.body.appendChild(preview);
-  return preview;
-}
-
-function bundleFilename(count: number, options: EmailFilenameOptions): string {
-  return bundleExportFilename(count, options);
-}
-
 // Rows in the same selection share a bundle. Scope cached bytes to the actual
 // authenticated client, owner and message, since raw email/blob IDs can collide.
 type EmailBundleEntry = FileEntry & { onError?: () => void };
@@ -101,7 +75,7 @@ async function buildEmailZip(emails: RoutedEmail[]): Promise<string> {
       // characters (Stalwart packs the thread id into the high bits), and a
       // prefix collision here used to spin the main thread forever (#1039).
       const name = uniqueFilename(used, base, ".eml", em.id);
-      used.add(name);
+      used.add(name.toLowerCase());
       const blob = await client!.fetchBlob(em.blobId!, name, "message/rfc822", accountId);
       zip.file(name, blob);
     }),
@@ -128,7 +102,7 @@ function prefetchEmailBundle(
   }
   const entry: EmailBundleEntry = {
     key,
-    name: bundleFilename(emails.length, bundleOptions),
+    name: bundleExportFilename(emails.length, bundleOptions),
     url: null,
     promise: null,
     onError,
@@ -164,6 +138,8 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails, rowFor }: U
   const emailStore = useEmailStoreApi();
   const isFolderTab = useIsFolderTab();
   const tNotifications = useTranslations("notifications");
+  const tViewer = useTranslations("email_viewer");
+  const tThreads = useTranslations("threads");
   // The selection and the list are read when a drag starts, not subscribed
   // to: every message row runs this hook, and a subscription to the list
   // re-rendered every row on each list update (new results, a snippet, a
@@ -235,7 +211,7 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails, rowFor }: U
     e.dataTransfer.setData(EMAIL_SOURCES_DRAG_MIME, JSON.stringify(sources));
     e.dataTransfer.setData(
       "text/plain",
-      emailsToDrag.map(em => em.subject || "(no subject)").join(", ")
+      emailsToDrag.map(em => em.subject || tViewer("no_subject")).join(", ")
     );
     // Dropped on the browser's tab strip or address bar, text/uri-list wins
     // over text/plain - the message permalink opens instead of a search for
@@ -276,19 +252,12 @@ export function useEmailDrag({ email, sourceMailboxId, threadEmails, rowFor }: U
       }
     }
 
-    // Create custom drag image
-    const dragPreview = createDragPreview(emailsToDrag.length);
-    e.dataTransfer.setDragImage(dragPreview, 0, 0);
-
-    // Clean up preview after drag starts (browser keeps a snapshot)
-    requestAnimationFrame(() => {
-      dragPreview.remove();
-    });
+    setTextDragImage(e.dataTransfer, tThreads("messages_count", { count: emailsToDrag.length }));
 
     if (isFolderTab) startDrag(emailsToDrag, sourceMailboxId, dragRow, emailStore);
     else if (dragRow) startDrag(emailsToDrag, sourceMailboxId, dragRow);
     else startDrag(emailsToDrag, sourceMailboxId);
-  }, [email, sourceMailboxId, isFolderTab, emailStore, startDrag, threadEmails, rowFor, dragOutEnabled, client, dragSingle, filenameOptions, bundleOptions, tNotifications]);
+  }, [email, sourceMailboxId, isFolderTab, emailStore, startDrag, threadEmails, rowFor, dragOutEnabled, client, dragSingle, filenameOptions, bundleOptions, tNotifications, tViewer, tThreads]);
 
   const handleDragEnd = useCallback(() => {
     endDrag();

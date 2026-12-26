@@ -13,7 +13,7 @@ import { usePhishingReport } from "@/hooks/use-phishing-report";
 import type { Email } from "@/lib/jmap/types";
 import { collectReferencedCids } from "@/lib/attachment-visibility";
 import { getQuoteBodies } from "@/lib/email-composer-utils";
-import { buildReplyRecipients, ownReplyAddresses } from "@/lib/reply-recipients";
+import { ownReplyAddresses, replyAllReachesMore } from "@/lib/reply-recipients";
 import { useIdentityStore } from "@/stores/identity-store";
 import { attachedFiles } from "./composer-attachments";
 import { nativeSaveAvailable } from "@/lib/desktop/save-as";
@@ -204,11 +204,7 @@ function hasAttachedFiles(email: Email): boolean {
 function replyAllAddsPeople(email: Email): boolean {
   const source = { from: email.from, replyToAddresses: email.replyTo, to: email.to, cc: email.cc };
   const own = ownReplyAddresses(useIdentityStore.getState().identities.map((identity) => identity.email));
-  const count = (mode: "reply" | "replyAll") => {
-    const { to, cc } = buildReplyRecipients(source, mode, own);
-    return to.length + cc.length;
-  };
-  return count("replyAll") > count("reply");
+  return replyAllReachesMore(source, own);
 }
 
 /** No separator first, last or twice in a row. */
@@ -322,8 +318,8 @@ export function useMessageActionList(o: MessageActionOptions): MessageActionEntr
       item("forward_as_attachment", MailForward, tViewer("forward_as_attachment"), o.onForwardAsAttachment, {
         disabled: !o.onForwardAsAttachment || !email.blobId,
       }),
-      // Sent mail: send it again, changed (#1781).
-      ...(o.onEditAsNew && o.currentMailboxRole === "sent" && !isDraft
+      // Reuse any message as a new one (#1781, #2327).
+      ...(o.onEditAsNew && !isDraft
         ? [item("edit_as_new", Pencil, t("edit_as_new"), o.onEditAsNew, { testId: "ctx-edit-as-new" })]
         : []),
       SEPARATOR,

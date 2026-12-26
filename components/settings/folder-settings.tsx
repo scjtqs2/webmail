@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { useEmailStore } from '@/stores/email-store';
 import { useEscapeKey, useOutsidePress } from '@/hooks/use-dismiss';
@@ -11,7 +11,7 @@ import { toast } from '@/stores/toast-store';
 import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-section';
 import {
   Plus, Trash2, Check, X, FolderPlus, Folder,
-  Inbox, Send, FileText, Trash, ShieldAlert, Archive,
+  Inbox, Send, FileText, ShieldAlert, Archive,
   Star, Heart, Bookmark, Tag, Flag, Briefcase, Users,
   Bell, Zap, Globe, Lock, Eye, MessageSquare, Mail,
   NotebookPen, CalendarClock, CheckSquare, Square,
@@ -19,12 +19,12 @@ import {
   type AppIcon, AlarmSnooze, FilePen, LabelImportant, CursorText, Icons,
 } from '@/components/icons';
 import { IconButton } from '@/components/ui/icon-button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { useAskForAccount } from '@/components/ui/use-ask-for-account';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
 import { cn } from '@/lib/cn';
-import { buildMailboxTree, flattenMailboxTree, type MailboxNode } from '@/lib/mailbox-tree';
+import { isComposingKey } from '@/lib/composing-key';
+import { buildMailboxTree, flattenMailboxTree, getMailboxPath, type MailboxNode } from '@/lib/mailbox-tree';
 import { jmapErrorType } from '@/lib/jmap/core/errors';
 import {
   flattenVisibleTree, removeSubtree, getProjection, getDropPlan,
@@ -58,7 +58,7 @@ const ROLE_ICONS: Record<string, AppIcon> = {
   inbox: Inbox,
   drafts: FilePen,
   sent: Send,
-  trash: Trash,
+  trash: Trash2,
   junk: ShieldAlert,
   archive: Archive,
   shared: Users,
@@ -93,14 +93,16 @@ const ICON_CHOICES: { name: string; icon: AppIcon }[] = [
  * The small menu of folder icons a folder row opens. Not the searchable
  * IconPicker of the sidebar apps: folders keep their own short set of names.
  */
-function FolderIconMenu({ currentIcon, onSelect, onClose }: {
+function FolderIconMenu({ buttonRef, currentIcon, onSelect, onClose }: {
+  /** The button that opened the menu: a press on it is not outside. */
+  buttonRef: RefObject<HTMLButtonElement | null>;
   currentIcon: string;
   onSelect: (iconName: string) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useOutsidePress(true, [ref], onClose);
+  useOutsidePress(true, [ref, buttonRef], onClose);
   useEscapeKey(true, onClose);
 
   return (
@@ -158,9 +160,16 @@ function SortableFolderRow({ id, title, children }: { id: string; title: string;
   );
 }
 
+/** What is typed, ticked or unfolded here belongs to one account: the next one has other folders, with the same ids. */
 export function FolderSettings() {
+  const activeAccountId = useAuthStore((s) => s.activeAccountId);
+  return <FoldersOfAccount key={activeAccountId ?? ''} />;
+}
+
+function FoldersOfAccount() {
   const t = useTranslations('settings.folders');
   const tSidebar = useTranslations('sidebar');
+  const tDelete = useTranslations('mailbox_context_menu');
   // Folders with a role read as in the sidebar (Sent, Spam, Trash), never
   // by the server's name ("Sent Items", "Junk Mail").
   const folderName = (mb: { role?: string | null; name: string }): string =>
@@ -189,6 +198,7 @@ export function FolderSettings() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [iconPickerId, setIconPickerId] = useState<string | null>(null);
+  const iconButtonRef = useRef<HTMLButtonElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
 
@@ -313,23 +323,9 @@ export function FolderSettings() {
   };
   moveRoots.forEach(blockSubtree);
 
-  const getFolderPath = (mb: { parentId?: string; name: string; role?: string | null }): string => {
-    const parts = [folderName(mb)];
-    const seen = new Set<string>();
-    let parentId = mb.parentId;
-    while (parentId && !seen.has(parentId)) {
-      seen.add(parentId);
-      const parent = ownMailboxes.find(p => p.id === parentId);
-      if (!parent) break;
-      parts.unshift(folderName(parent));
-      parentId = parent.parentId;
-    }
-    return parts.join(' / ');
-  };
-
   const moveTargetOptions = flattenMailboxTree(folderTree)
     .filter(mb => !blockedTargets.has(mb.id) && !(mb.myRights && !mb.myRights.mayCreateChild))
-    .map(mb => ({ value: mb.id, label: getFolderPath(mb) }));
+    .map(mb => ({ value: mb.id, label: getMailboxPath(mb, ownMailboxes, ' / ', folderName) }));
 
   const handleSelectClick = (id: string, e: React.MouseEvent) => {
     const tick = !selectedIds.has(id);
@@ -403,12 +399,10 @@ export function FolderSettings() {
 
   const getIconName = (mb: { id: string; role?: string }): string => {
     if (folderIcons[mb.id]) return folderIcons[mb.id];
-    if (mb.role && ROLE_ICONS[mb.role]) {
-      const entry = Object.entries(ROLE_ICONS).find(([r]) => r === mb.role);
-      if (entry) {
-        const found = ICON_CHOICES.find(c => c.icon === entry[1]);
-        if (found) return found.name;
-      }
+    const roleIcon = mb.role && ROLE_ICONS[mb.role];
+    if (roleIcon) {
+      const found = ICON_CHOICES.find(c => c.icon === roleIcon);
+      if (found) return found.name;
     }
     return 'Folder';
   };
@@ -429,14 +423,18 @@ export function FolderSettings() {
     setExpandedFolders(prev => new Set(prev).add(parentId));
   };
 
+  const closeCreate = () => {
+    setIsCreating(false);
+    setNewFolderName('');
+    setCreatingParentId(null);
+  };
+
   const handleCreate = async () => {
     if (!client || !newFolderName.trim()) return;
     setIsLoading(true);
     try {
       if (!(await createMailbox(client, newFolderName.trim(), creatingParentId ?? undefined))) return;
-      setNewFolderName('');
-      setIsCreating(false);
-      setCreatingParentId(null);
+      closeCreate();
       toast.success(t('folder_created'));
     } catch {
       toast.error(t('error_create'));
@@ -460,21 +458,31 @@ export function FolderSettings() {
     }
   };
 
-  const { dialogProps: confirmProps, confirm } = useConfirmDialog();
+  const ask = useAskForAccount();
 
-  // Not reversible, so it asks first (R3).
-  const handleDelete = async (mailbox: { id: string; name: string }) => {
+  // Not reversible, so it asks first (R3). The server keeps a folder that still has mail
+  // unless it is told to take the messages along, so the question says how many go.
+  const handleDelete = async (mailbox: MailboxNode) => {
     if (!client) return;
-    const ok = await confirm({
-      title: t('delete_title'),
-      message: t('confirm_delete', { name: mailbox.name }),
-      confirmText: t('delete'),
+    // The server keeps a folder that has subfolders: say so before asking anything.
+    if (ownMailboxes.some((mb) => mb.parentId === mailbox.id)) {
+      toast.error(t('error_delete_has_children'));
+      return;
+    }
+    const name = folderName(mailbox);
+    const count = mailbox.totalEmails;
+    const ok = await ask.confirm({
+      at: mailbox.id,
+      title: tDelete('delete_confirm_title'),
+      message: count > 0 ? tDelete('delete_with_contents_message', { name, count }) : tDelete('delete_confirm_message', { name }),
+      messageOnly: true,
+      confirmText: count > 0 ? tDelete('delete_with_contents_confirm') : tDelete('delete_folder'),
       variant: 'destructive',
     });
     if (!ok) return;
     setIsLoading(true);
     try {
-      if (!(await deleteMailbox(client, mailbox.id))) return;
+      if (!(await deleteMailbox(client, mailbox.id, count > 0 ? { removeEmails: true } : undefined))) return;
       toast.success(t('folder_deleted'));
     } catch (err: unknown) {
       switch (jmapErrorType(err)) {
@@ -483,6 +491,8 @@ export function FolderSettings() {
           break;
         case 'mailboxHasEmail':
           toast.error(t('error_delete_has_email'));
+          // Mail came in since the list was read: the next question counts it.
+          void fetchMailboxes(client);
           break;
         default:
           toast.error(t('error_delete'));
@@ -544,12 +554,9 @@ export function FolderSettings() {
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
             onKeyDown={(e) => {
+              if (isComposingKey(e)) return;
               if (e.key === 'Enter') handleCreate();
-              if (e.key === 'Escape') {
-                setIsCreating(false);
-                setNewFolderName('');
-                setCreatingParentId(null);
-              }
+              if (e.key === 'Escape') closeCreate();
             }}
             placeholder={parentId ? t('subfolder_name') : t('new_folder_name')}
             className="flex-1 min-w-0 px-2 py-1 text-sm rounded border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden"
@@ -565,11 +572,7 @@ export function FolderSettings() {
           {t('create')}
         </button>
         <button
-          onClick={() => {
-            setIsCreating(false);
-            setNewFolderName('');
-            setCreatingParentId(null);
-          }}
+          onClick={closeCreate}
           className="px-3 py-1 text-xs bg-muted text-foreground rounded-md hover:bg-accent"
         >
           {t('cancel')}
@@ -599,6 +602,7 @@ export function FolderSettings() {
             value={editingName}
             onChange={(e) => setEditingName(e.target.value)}
             onKeyDown={(e) => {
+              if (isComposingKey(e)) return;
               if (e.key === 'Enter') handleRename(mb.id);
               if (e.key === 'Escape') cancelEdit();
             }}
@@ -629,6 +633,7 @@ export function FolderSettings() {
 
     return (
       <div key={mb.id}>
+        {ask.place(mb.id, (
         <SortableFolderRow id={mb.id} title={t('reorder')}>
         <div
           className={cn(
@@ -684,6 +689,7 @@ export function FolderSettings() {
             <div className="relative flex-shrink-0">
               {folderIconsAllowed ? (
                 <button
+                  ref={iconPickerId === mb.id ? iconButtonRef : undefined}
                   onClick={() => setIconPickerId(iconPickerId === mb.id ? null : mb.id)}
                   className={cn(
                     "p-1 rounded-md transition-colors",
@@ -708,6 +714,7 @@ export function FolderSettings() {
               )}
               {folderIconsAllowed && iconPickerId === mb.id && (
                 <FolderIconMenu
+                  buttonRef={iconButtonRef}
                   currentIcon={getIconName(mb)}
                   onSelect={(iconName) => {
                     setFolderIcon(mb.id, iconName);
@@ -792,6 +799,7 @@ export function FolderSettings() {
           </div>
         </div>
         </SortableFolderRow>
+        ))}
         {/* Inline subfolder creation (children follow as flattened rows) */}
         {renderCreateInline(mb.id, depth + 1)}
       </div>
@@ -867,7 +875,7 @@ export function FolderSettings() {
   return (
     <div className="space-y-8">
       {renderRowMenu()}
-      <ConfirmDialog {...confirmProps} />
+      {ask.fallback}
       {/* Folder List - primary section */}
       <SettingsSection id="folders" title={t('folder_list')} description={t('folder_list_description')}>
         {!isSettingHidden('hideUnsubscribedFolders') && (

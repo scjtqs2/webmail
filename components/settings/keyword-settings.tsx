@@ -1,7 +1,7 @@
 "use client";
 
 import { MoveButtons } from "@/components/ui/move-buttons";
-import { moveItem, useListReorder, type ListRowDragProps } from "@/hooks/use-list-reorder";
+import { useListReorder, type ListRowDragProps } from "@/hooks/use-list-reorder";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/stores/toast-store";
@@ -22,6 +22,7 @@ import { Plus, Pencil, Trash2, GripVertical, Check, X, Loader2, Search } from "@
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/cn";
+import { isComposingKey } from '@/lib/composing-key';
 import { KEYWORD_PREFIX } from "@/lib/thread-utils";
 import { findUnrecognizedKeywords, type UnrecognizedKeyword } from "@/lib/keyword-discovery";
 import {
@@ -38,6 +39,7 @@ import {
 import { formatKeyword } from "@/lib/keyword-format";
 import { TagBadge } from "@/components/email/tag-badge";
 import { isHexTagColor, parseHexColor } from "@/lib/tag-hex-color";
+import { moveItem } from "@/lib/move-item";
 
 /**
  * Lighter, base and darker shade of each hue, one row per shade. With
@@ -296,6 +298,7 @@ function KeywordEditForm({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isComposingKey(e)) return;
     if (e.key === "Enter") handleSave();
     // Like folders, calendars and address books: Escape cancels.
     if (e.key === "Escape") {
@@ -433,7 +436,7 @@ function UnrecognizedKeywordRow({
           placeholder={t("label_placeholder")}
           maxLength={30}
           aria-label={t("label_field")}
-          onKeyDown={(e) => e.key === "Enter" && canAdd && onAdd()}
+          onKeyDown={(e) => e.key === "Enter" && !isComposingKey(e) && canAdd && onAdd()}
         />
         <button
           type="button"
@@ -512,6 +515,11 @@ function UnrecognizedKeywords() {
         },
       });
       if (controller.signal.aborted) return;
+      // Not one message read: the scan failed, there is no part to show.
+      if (!result.complete && result.scanned === 0) {
+        setError(true);
+        return;
+      }
       setScan({
         found: findUnrecognizedKeywords(result.keywords, emailKeywords, nestedTags),
         complete: result.complete,
@@ -751,10 +759,6 @@ export function KeywordSettings() {
     });
   };
 
-  const handleVisibilityChange = (id: string, visibility: KeywordVisibility) => {
-    updateKeyword(id, { visibility });
-  };
-
   return (
     <SettingsSection id="tags" title={t("title")} description={t("description")}>
       {!nestingHidden && (
@@ -797,7 +801,7 @@ export function KeywordSettings() {
                 setIsAdding(false);
               }}
               onDelete={() => handleDelete(keyword.id)}
-              onVisibilityChange={(visibility) => handleVisibilityChange(keyword.id, visibility)}
+              onVisibilityChange={(visibility) => updateKeyword(keyword.id, { visibility })}
               dragProps={reorder.rowProps(index)}
               isDragOver={reorder.dragOverIndex === index && reorder.dragIndex !== index}
               isDragging={reorder.dragIndex === index}

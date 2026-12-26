@@ -11,7 +11,7 @@ import { emailKeyFor } from "@/lib/thread-utils";
 import { jmapIdOf } from "@/lib/unified-mailbox";
 import { isArchiveActionEnabled } from "@/lib/archive-gate";
 import { moveSourceMailboxId } from "@/stores/email/moves";
-import { isClientOnScreen, loginClient, resolveActionClient, resolveActionMailboxes } from "@/stores/email/routing";
+import { isClientOnScreen, loginClient, mailboxesInView, resolveActionClient } from "@/stores/email/routing";
 import { dropFromSelection } from "@/stores/email/row-patches";
 import type { BatchFailure, SourceBatch } from "@/stores/email/source-batches";
 import { batchFailureMessage, groupBySource, isOneOfRows, notFoundFailures, sourceBatchClient, sourceRowKey } from "@/stores/email/source-batches";
@@ -39,6 +39,8 @@ export class ArchiveMailboxNotFoundError extends Error {
  * folder to non-shared mailboxes. The user's own Archive is listed first in the
  * merged own+shared list, so an unscoped `find` would pair the shared owner's
  * accountId with a foreign mailbox id and Stalwart rejects the move. (#889)
+ *
+ * The folder with the archive role; one merely named "Archive" only without it.
  */
 export function findArchiveMailbox(
   mailboxes: Mailbox[],
@@ -47,10 +49,8 @@ export function findArchiveMailbox(
 ): Mailbox | undefined {
   const viewMailbox = mailboxes.find(m => m.id === selectedMailboxId);
   const scopeId = accountId ?? (viewMailbox?.isShared ? viewMailbox.accountId : undefined);
-  const isArchive = (m: Mailbox) => m.role === 'archive' || m.name.toLowerCase() === 'archive';
-  return mailboxes.find(m =>
-    isArchive(m) && (scopeId ? m.accountId === scopeId : !m.isShared)
-  );
+  const inScope = mailboxes.filter(m => (scopeId ? m.accountId === scopeId : !m.isShared));
+  return inScope.find(m => m.role === 'archive') ?? inScope.find(m => m.name.toLowerCase() === 'archive');
 }
 
 /**
@@ -168,7 +168,7 @@ async function archiveBatch(get: StoreGet, set: StoreSet, batch: SourceBatch<Ema
     const folders = async (refresh: boolean): Promise<Mailbox[]> => {
       if (!batch.accountId) {
         if (refresh) await refreshMailboxesForViewingAccount(get, set, passedClient);
-        return resolveActionMailboxes(get);
+        return mailboxesInView(get());
       }
       return (await client.getMailboxes(batch.accountId)).map((m) => (m.originalId && m.accountId ? {
         ...m, id: m.originalId,

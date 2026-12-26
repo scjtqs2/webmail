@@ -13,10 +13,11 @@
 import type { ComposerDraftData } from '@/components/email/email-composer';
 import { getDesktopBridge } from '@/lib/desktop/bridge';
 import type { OpenDraft } from '@/lib/desktop/window-restore';
+import { createListeners } from './listeners';
 
 export type ComposeFlush = () => Promise<void>;
 
-const openedListeners = new Set<() => void>();
+const openedListeners = createListeners();
 
 /** A composer is open in this window. */
 export function composerIsOpen(): boolean {
@@ -24,12 +25,7 @@ export function composerIsOpen(): boolean {
 }
 
 /** Calls `listener` as a composer opens. Returns the unsubscribe. */
-export function onComposerOpened(listener: () => void): () => void {
-  openedListeners.add(listener);
-  return () => {
-    openedListeners.delete(listener);
-  };
-}
+export const onComposerOpened = openedListeners.subscribe;
 
 /** Less than the desktop shell waits for a closing window. */
 const DESKTOP_FLUSH_MS = 3000;
@@ -63,7 +59,7 @@ export function registerComposeFlush(flush: ComposeFlush): () => void {
   flushes.set(id, flush);
   for (const waiter of [...waiters]) waiter(flush);
   syncDesktopFlush();
-  for (const listener of [...openedListeners]) listener();
+  openedListeners.notify();
   return () => {
     flushes.delete(id);
     syncDesktopFlush();
@@ -113,7 +109,7 @@ export interface FlushResult {
   /** Flushes that reported a save the server didn't take (threw). */
   failed: number;
   timedOut: boolean;
-  /** The documents among those that failed or took too long, by name. */
+  /** The documents among those that failed or took too long, by name: one entry each, so a name can repeat. */
   documents?: string[];
 }
 
@@ -122,14 +118,13 @@ export interface FlushResult {
  * can stay out of it where the page goes on: their frames live through a change of layout.
  */
 export async function flushComposers(timeoutMs: number, { keepDocuments = false } = {}): Promise<FlushResult> {
-  const unconfirmed = new Set<string>();
+  const unconfirmed = new Map<number, string>();
   const pending = [
     ...flushes.values(),
-    ...(keepDocuments ? [] : [...documents.values()]).map(({ name, flush }) => async () => {
-      const shown = name();
-      unconfirmed.add(shown);
+    ...(keepDocuments ? [] : [...documents]).map(([id, { name, flush }]) => async () => {
+      unconfirmed.set(id, name());
       await flush();
-      unconfirmed.delete(shown);
+      unconfirmed.delete(id);
     }),
   ];
   if (pending.length === 0) return { total: 0, settled: 0, failed: 0, timedOut: false };
@@ -150,7 +145,7 @@ export async function flushComposers(timeoutMs: number, { keepDocuments = false 
     new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), timeoutMs); }),
   ]);
   clearTimeout(timer);
-  return { total: pending.length, settled, failed, timedOut, ...(unconfirmed.size > 0 ? { documents: [...unconfirmed] } : {}) };
+  return { total: pending.length, settled, failed, timedOut, ...(unconfirmed.size > 0 ? { documents: [...unconfirmed.values()] } : {}) };
 }
 
 /** What an open composer holds, for the app lock: where its text is, and the text if it's nowhere else. */

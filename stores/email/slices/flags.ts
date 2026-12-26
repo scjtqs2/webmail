@@ -6,7 +6,7 @@ import { jmapErrorFailedIds } from "@/lib/jmap/core/errors";
 import { useSettingsStore } from "@/stores/settings-store";
 import { emailHooks } from "@/lib/plugin-hooks";
 import { keywordChangeLists } from "@/lib/plugin-mail-hooks";
-import { emailKeyFor, KEYWORD_PREFIX, KEYWORD_PREFIX_LEGACY } from "@/lib/thread-utils";
+import { emailKeyFor, tagKeywords } from "@/lib/thread-utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { currentStoreEpoch } from "@/lib/store-epoch";
 import { KEYWORD_FLAGGED, KEYWORD_SEEN, keywordPointer } from "@/lib/jmap/patch-pointer";
@@ -16,7 +16,7 @@ import { refillAfterKeywordChange } from "@/stores/email/folder-list";
 import { retainingCrossView, updateRetainedForView } from "@/stores/email/retained-rows";
 import { ruleKeys } from "@/stores/email/row-where";
 import { accountFolders, isAggregateListView, listRowSource, loginClient, resolveActionClient, resolveEmailActionContext, resolveEmailBlobContext, resolveKeywordActionContext, resolveSourceActionContext, resolveViewAccountId, sourceRowMatcher } from "@/stores/email/routing";
-import { setKeyword, singleEmailMatcher, withCachedKeyword, withRowKeywords } from "@/stores/email/row-patches";
+import { setKeyword, singleEmailMatcher, withCachedKeyword, withCachedKeywords, withRowKeywords } from "@/stores/email/row-patches";
 import { NOT_IN_LIST, groupByOwner, groupBySource, resolveSelectedEmails, resolveSelectionRows, sourceBatchClient, sourceRowKey } from "@/stores/email/source-batches";
 import type { EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
 
@@ -127,7 +127,7 @@ function readStatePatch(
   if (retainingCrossView(get()) === 'unread') {
     const op = read ? 'add' : 'remove';
     for (const e of affectedEmails) {
-      retainedInViewIds = updateRetainedForView(retainedInViewIds, op, e.id);
+      retainedInViewIds = updateRetainedForView(retainedInViewIds, op, emailKeyFor(e));
     }
   }
 
@@ -180,7 +180,7 @@ function readRowPatch(state: EmailStore, target: (email: Email) => boolean, emai
     retainedInViewIds: updateRetainedForView(
       state.retainedInViewIds,
       retainingCrossView(state) === 'unread' ? (read ? 'add' : 'remove') : 'none',
-      emailId,
+      emailKeyFor(emailInState),
     ),
     ...applyMailboxCounterUpdate(state, emailInState, readCounts([emailInState], read, knownMessages(state))),
     tagCounts: applyTagCountReadDelta(state.tagCounts, [{ keywords: emailInState.keywords, delta }]),
@@ -289,6 +289,7 @@ export function createFlagsSlice(set: StoreSet, get: StoreGet): Pick<EmailStore,
         // Update local state: the rows that are the message in the list as it is now.
         setHere((state) => {
           const target = context ? context.matcherFor(state) : isTarget;
+          const row = state.emails.find(target);
           return {
             ...withRowKeywords(state, target, restar(!isFlagged)),
             // An unfolded conversation's messages show their own star (#1985).
@@ -298,8 +299,8 @@ export function createFlagsSlice(set: StoreSet, get: StoreGet): Pick<EmailStore,
             // view is re-opened; re-starring makes it match again, so drop retention.
             retainedInViewIds: updateRetainedForView(
               state.retainedInViewIds,
-              retainingCrossView(state) === 'starred' ? (isFlagged ? 'add' : 'remove') : 'none',
-              emailId,
+              row && retainingCrossView(state) === 'starred' ? (isFlagged ? 'add' : 'remove') : 'none',
+              row ? emailKeyFor(row) : emailId,
             ),
           };
         });
@@ -613,7 +614,7 @@ export function createFlagsSlice(set: StoreSet, get: StoreGet): Pick<EmailStore,
 
       // Both prefixes name the same tag when read, so taking one off clears
       // either spelling; putting one on writes the current spelling only.
-      const tagKeys = [KEYWORD_PREFIX + tagId, KEYWORD_PREFIX_LEGACY + tagId];
+      const tagKeys = tagKeywords(tagId);
       const changedKeys = add ? [tagKeys[0]] : tagKeys;
       const patch = Object.fromEntries(changedKeys.map(key => [keywordPointer(key), add ? true : null]));
 
@@ -643,26 +644,27 @@ export function createFlagsSlice(set: StoreSet, get: StoreGet): Pick<EmailStore,
       );
       const settled = await Promise.allSettled(writes);
       const writtenEmails = settled.flatMap(result => result.status === 'fulfilled' ? result.value : []);
-      const results = settled.map(result => result.status === 'fulfilled'
-        ? { status: 'fulfilled' as const, value: result.value.map(emailKeyFor) }
-        : result);
-
       // Only the accounts whose write went through are patched locally.
-      const written = new Set(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
+      const written = new Set(writtenEmails.map(emailKeyFor));
       const retag = (keywords: Record<string, boolean> | undefined) => {
         const next = { ...keywords };
         if (add) next[tagKeys[0]] = true;
         else for (const key of tagKeys) delete next[key];
         return next;
       };
-      setHere((state) => withRowKeywords(state, (e) => written.has(emailKeyFor(e)), retag));
+      const isWritten = (e: Email) => written.has(emailKeyFor(e));
+      setHere((state) => ({
+        ...withRowKeywords(state, isWritten, retag),
+        // An unfolded conversation's messages show their own tags.
+        threadEmailsCache: withCachedKeywords(state.threadEmailsCache, isWritten, retag),
+      }));
       if (written.size > 0) {
         void emailHooks.onEmailKeywordChange.emit({ emailIds: [...new Set(writtenEmails.map(e => e.id))], ...tagChange });
         void get().fetchTagCounts(client);
         refillAfterKeywordChange(get, client, changedKeys);
       }
 
-      const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      const failed = settled.find((result): result is PromiseRejectedResult => result.status === 'rejected');
       if (failed) throw failed.reason;
       return true;
     },
@@ -696,7 +698,7 @@ export function createFlagsSlice(set: StoreSet, get: StoreGet): Pick<EmailStore,
         // In the starred cross view an un-starred row stays until the view is opened again.
         if (retainingCrossView(state) === 'starred') {
           for (const e of state.emails) {
-            if (written.has(emailKeyFor(e))) retained = updateRetainedForView(retained, starred ? 'remove' : 'add', e.id);
+            if (written.has(emailKeyFor(e))) retained = updateRetainedForView(retained, starred ? 'remove' : 'add', emailKeyFor(e));
           }
         }
         return {

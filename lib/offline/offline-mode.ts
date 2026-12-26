@@ -38,6 +38,7 @@ import { emitStoreEvent } from '@/lib/offline/store-events';
 import { STORAGE_ERROR_AREA, type StoreScope, type StoreUsage } from '@/lib/store/area';
 import type { DraftError } from '@/lib/store/drafts/pending';
 import { configureStore, getStore, type StorePageHooks } from '@/lib/store/client/api';
+import { headerValue, type RawHeader } from '@/lib/store/mail/headers';
 import { purgeStoreFiles } from '@/lib/store/client/purge';
 import type { StoreSession } from '@/lib/store/engine/transport';
 import { onAccountRemoved, useAccountStore } from '@/stores/account-store';
@@ -70,6 +71,7 @@ import {
   onStoreOwnerChanged,
   forgetAccountState,
   forgetAllAccountState,
+  forgetStoreOwners,
   forgetMailSnapshot,
   isEvicted,
   isOfflineNow,
@@ -92,7 +94,8 @@ import {
   type UserChoice,
 } from './state';
 import { effectiveScope, offlineDefaultOn, olderThanCap, platformDefault, userChoiceFor, type EffectiveScope } from './scope';
-import { hasIndexedDb, keptCopyUsable, offlineActive, offlineAllowed, offlineSupported, policyDecided, scopeDecided } from './availability';
+import { keptCopyUsable, offlineActive, offlineAllowed, offlineSupported, policyDecided, scopeDecided } from './availability';
+import { deleteDatabase, hasIndexedDb } from '@/lib/idb';
 import { isStandaloneDisplayMode } from '@/lib/standalone-display';
 import { readPersistence, requestPersistence } from './storage-health';
 import { nextProgress } from './sync-progress';
@@ -134,7 +137,7 @@ let notifier: ((notice: OfflineNotice) => void) | null = null;
 const earlyNotices: OfflineNotice[] = [];
 const MOST_EARLY_NOTICES = 10;
 
-function notify(notice: OfflineNotice): void {
+export function notify(notice: OfflineNotice): void {
   if (notifier) notifier(notice);
   else if (earlyNotices.length < MOST_EARLY_NOTICES) earlyNotices.push(notice);
 }
@@ -143,10 +146,6 @@ function notify(notice: OfflineNotice): void {
 export function setOfflineNotifier(fn: ((notice: OfflineNotice) => void) | null): void {
   notifier = fn;
   if (fn) for (const notice of earlyNotices.splice(0)) fn(notice);
-}
-
-export function offlineNotify(notice: OfflineNotice): void {
-  notify(notice);
 }
 
 // ---- Who may use it ----
@@ -165,11 +164,7 @@ export function scopeForAccount(account: string): EffectiveScope {
 export function accountForClient(client: OfflineClientRef): string | null {
   const auth = useAuthStore.getState();
   if (client === (auth.client as unknown) && auth.activeAccountId) return auth.activeAccountId;
-  try {
-    for (const [id, c] of auth.getAllConnectedClients()) if ((c as unknown) === client) return id;
-  } catch {
-    // A stand-in auth store in tests.
-  }
+  for (const [id, c] of auth.getAllConnectedClients()) if ((c as unknown) === client) return id;
   const server = client.getServerUrl().replace(/\/+$/, '');
   const user = client.getUsername();
   const entry = useAccountStore.getState().accounts.find((a) => a.serverUrl.replace(/\/+$/, '') === server && a.username === user);
@@ -305,8 +300,8 @@ function hasWholeText(email: { bodyValues?: Record<string, { isTruncated?: boole
   return values.length > 0 && !values.some((value) => value?.isTruncated);
 }
 
-/** Mutating calls the device can't take: an import, calendar and contact changes. */
-const NEEDS_SERVER = /^(EmailSubmission|Email\/import|CalendarEvent\/set|ContactCard\/set|AddressBook\/set|Calendar\/set|Mailbox\/set|FileNode\/set|SieveScript\/set|VacationResponse\/set|Identity\/set)/;
+/** Mutating calls the device can't take: a submission, an import, calendar and contact changes. */
+const NEEDS_SERVER = /^(EmailSubmission\/set|Email\/import|CalendarEvent\/set|ContactCard\/set|AddressBook\/set|Calendar\/set|Mailbox\/set|FileNode\/set|SieveScript\/set|VacationResponse\/set|Identity\/set)/;
 let lastRefusalNotice = 0;
 
 function noticeRefused(client: OfflineClientRef, answered: OfflineResponse | null, methodCalls: OfflineMethodCall[]): void {
@@ -612,27 +607,18 @@ const outbox: OutboxHooks = {
 async function rawSummary(raw: Blob): Promise<{ summary: OutboxSummary; labelled: boolean; messageId?: string }> {
   const head = await raw.slice(0, 64 * 1024).text();
   const end = head.search(/\r?\n\r?\n/);
-  const block = (end >= 0 ? head.slice(0, end) : head).replace(/\r?\n[ \t]+/g, ' ');
-  const header = (name: string) => block.split(/\r?\n/).find((line) => line.toLowerCase().startsWith(`${name}:`))?.slice(name.length + 1).trim() ?? '';
-  const to = ['to', 'cc'].flatMap((name) => header(name).split(',')).map((s) => s.trim()).filter(Boolean);
-  return {
-    summary: { subject: decodeMimeWords(header('subject')), to },
-    labelled: header('sio-label') !== '',
-    messageId: header('message-id').match(/<([^>\s]+)>/)?.[1],
-  };
-}
-
-function decodeMimeWords(value: string): string {
-  return value.replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g, (whole, charset: string, encoding: string, text: string) => {
-    try {
-      const bytes = encoding.toUpperCase() === 'B'
-        ? Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
-        : Uint8Array.from(text.replace(/_/g, ' ').replace(/=([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))), (c) => c.charCodeAt(0));
-      return new TextDecoder(charset).decode(bytes);
-    } catch {
-      return whole;
-    }
+  const headers: RawHeader[] = (end >= 0 ? head.slice(0, end) : head).split(/\r?\n(?![ \t])/).map((field) => {
+    const colon = field.indexOf(':');
+    return { name: field.slice(0, colon).trim(), value: field.slice(colon + 1) };
   });
+  const text = (name: string) => (headerValue({ name, form: 'asText', all: false }, headers) as string | null) ?? '';
+  const to = ['to', 'cc'].flatMap((name) => (headerValue({ name, form: 'asAddresses', all: false }, headers) as Array<{ name: string | null; email: string }> | null) ?? [])
+    .map((address) => (address.name ? `${address.name} <${address.email}>` : address.email));
+  return {
+    summary: { subject: text('subject'), to },
+    labelled: text('sio-label') !== '',
+    messageId: text('message-id').match(/<([^>\s]+)>/)?.[1],
+  };
 }
 
 /** Reads the queue into the store, for the outbox view and the banner. */
@@ -744,7 +730,7 @@ export async function refreshUsage(): Promise<void> {
         const result = settled[index];
         if (result.status === 'fulfilled' && result.value) usage[account] = result.value;
       });
-      return { usage, usageBytes: accounts.reduce((sum, account) => sum + (usage[account]?.bytes ?? 0), 0) };
+      return { usage };
     });
   } catch {
     /* deleted meanwhile */
@@ -928,6 +914,8 @@ export async function disableOffline(account: string): Promise<void> {
     // Remembered where the app would turn it on by itself.
     if (offlineDefaultOn()) writeChoice(account, { on: false });
   } finally {
+    // Agreed for this once, also when nothing was waiting.
+    confirmed.delete(account);
     disabling.delete(account);
   }
 }
@@ -946,6 +934,7 @@ export async function clearAccount(account: string): Promise<void> {
   syncTimers.delete(account);
   await nameLost(account, false);
   named.delete(account);
+  confirmed.delete(account);
   try {
     await getStore().remove(account);
   } catch {
@@ -1150,6 +1139,8 @@ export async function wipeAccount(account: string, options: { justSignedOut?: bo
     writeEnabled(useOfflineStore.getState().enabled.filter((id) => id !== account));
   }
   forgetAccountState(account);
+  // Still signed in (switched off in settings), the record goes on saying whose a store kept later is.
+  if (!useAccountStore.getState().accounts.some((entry) => entry.id === account && !entry.awaitingSignIn)) forgetStoreOwners((id) => id === account);
   // Nobody keeps mail here any more: everything goes (and isn't opened
   // again, which would create it anew).
   if (useOfflineStore.getState().enabled.length === 0) {
@@ -1175,17 +1166,13 @@ export async function wipeEverything(): Promise<void> {
   forgetAllAccountState(signedInAccountIds());
   getStore().stop();
   await purgeStoreFiles();
-  try {
-    indexedDB.deleteDatabase(LEGACY_DB_NAME);
-  } catch {
-    /* no IndexedDB */
-  }
+  void deleteDatabase(LEGACY_DB_NAME);
   await tellServiceWorker(false);
   await deleteShellCaches();
   clearHandoffs();
   confirmed.clear();
   named.clear();
-  useOfflineStore.setState({ outbox: [], pendingChanges: 0, conflicts: [], areaConflicts: [], localDrafts: [], usageBytes: 0, syncing: [], lastSyncedAt: {} });
+  useOfflineStore.setState({ outbox: [], pendingChanges: 0, conflicts: [], areaConflicts: [], localDrafts: [], syncing: [], lastSyncedAt: {} });
 }
 
 /** The organisation forbids it for an account that has it on: wipe that account. */
@@ -1355,7 +1342,9 @@ function followPolicy(): void {
  */
 function followAccountsGone(): void {
   cleanups.push(onAccountRemoved((id, reason) => {
-    if (reason === 'explicit') void wipeAccount(id);
+    if (reason !== 'explicit') return;
+    forgetStoreOwners((account) => account === id);
+    void wipeAccount(id);
   }));
   void sweepAccountsGone();
   // Also for an app that stays open past the 30 days.
@@ -1519,7 +1508,7 @@ onFullSignOut(({ keepLocalStore }) => {
     enabled: keepLocalStore ? s.enabled : [],
     choices: keepLocalStore ? s.choices : {},
     health: keepLocalStore ? s.health : {},
-    outbox: [], pendingChanges: 0, conflicts: [], areaConflicts: [], localDrafts: [], usageBytes: 0, usage: {},
+    outbox: [], pendingChanges: 0, conflicts: [], areaConflicts: [], localDrafts: [], usage: {},
     storageFull: {}, progress: {}, syncing: [], lastSyncedAt: {}, startedOffline: false,
     keyUnprotected: false, rekey: {},
   }));

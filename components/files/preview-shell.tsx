@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Download, Puzzle, X } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { useCornerInUse } from "@/hooks/use-corner-in-use";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 
@@ -41,8 +42,6 @@ interface PreviewShellProps {
   /** Extra header buttons before Download (e.g. "Open in new tab"). */
   actions?: ReactNode;
   neighbours?: PreviewNeighbours;
-  /** Click on the dark area around the content closes the preview. */
-  closeOnBackdrop?: boolean;
   /**
    * Who opened the file, when it wasn't the user ("Opened by the plugin X"):
    * a line of its own under the name, which stays on one line, so a long name
@@ -75,7 +74,8 @@ const LAYER_CLASS: Record<Exclude<PreviewLayer, "pane">, string> = { page: "z-50
  * same dim backdrop, a header with the name, Download and Close, ←/→ to the
  * previous and next file of the folder, Escape to close.
  */
-export function PreviewShell({ name, onClose, onDownload, actions, neighbours, closeOnBackdrop = true, source, layer = "page", nested = false, children }: PreviewShellProps) {
+export function PreviewShell({ name, onClose, onDownload, actions, neighbours, source, layer = "page", nested = false, children }: PreviewShellProps) {
+  useCornerInUse();
   const inPane = layer === "pane";
   const t = useTranslations("files");
   const sourceId = useId();
@@ -94,13 +94,16 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
 
   useEffect(() => {
     if (inPane) return;
+    // A dialog opened from the preview (Import to a mail folder…) sits on top:
+    // the keys are its own.
+    const inDialogAbove = (e: KeyboardEvent) => {
+      const above = e.target instanceof Element ? e.target.closest('[role="dialog"], [role="alertdialog"]') : null;
+      return !!above && !!shellRef.current && !shellRef.current.contains(above);
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // A dialog opened from the preview (Import to a mail folder…) sits on top
-        // and closes first; the preview stays.
-        const target = e.target instanceof Element ? e.target : null;
-        const above = target?.closest('[role="dialog"], [role="alertdialog"]');
-        if (above && shellRef.current && !shellRef.current.contains(above)) return;
+        // The dialog closes first; the preview stays.
+        if (inDialogAbove(e)) return;
         e.stopPropagation();
         onClose();
         return;
@@ -109,7 +112,7 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
     // The arrows after the content's own keys: a zoomed image pans with them
     // and takes the key (preventDefault), the frame goes to the next file.
     const onArrow = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !neighbours || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.defaultPrevented || !neighbours || e.ctrlKey || e.metaKey || e.altKey || inDialogAbove(e)) return;
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest("input, textarea, [contenteditable=true]")) return;
       const rtl = document.dir === "rtl";
@@ -153,7 +156,7 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
       aria-label={name}
       aria-describedby={source ? sourceId : undefined}
       className={`fixed inset-0 ${LAYER_CLASS[layer]} flex flex-col bg-black/80`}
-      onClick={closeOnBackdrop ? closeFromBackdrop : undefined}
+      onClick={closeFromBackdrop}
     >
       {/* Full-screen under `viewport-fit=cover`: the bar pads itself out of
           the iOS status bar (#936). The insets are physical, so pl/pr. */}

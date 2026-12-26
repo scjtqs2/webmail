@@ -16,6 +16,7 @@ import {
 import { onPluginSyncChange, setPluginSyncAccount } from '@/lib/plugin-sandbox/synced-prefs';
 import { nextStamp } from '@/lib/settings-metadata-sync';
 import { getDesktopBridge } from '@/lib/desktop/bridge';
+import { writeStoredRecord } from '@/lib/stored-record';
 import { forgetSignedOutChoices, signedOutChoices } from '@/lib/signed-out-choices';
 import { ownSettings } from './settings-layer';
 import { readSettingsOwner, settleSettingsLoad, writeSettingsOwner, type SettingsLoadOutcome } from './settings-owner';
@@ -24,13 +25,12 @@ import {
   DEFAULT_SETTINGS,
   DEVICE_LOCAL_SETTING_KEYS,
   builtInDefault,
-  hasOwn,
-  isPlainRecord,
   type GetSettings,
   type SetSettings,
   type SettingsActionDeps,
   type SettingsState,
 } from './settings-state';
+import { isRecord } from '@/lib/is-record';
 
 type SettingsStoreApi = Pick<StoreApi<SettingsState>, 'getState' | 'setState' | 'subscribe'> & {
   persist: { hasHydrated: () => boolean };
@@ -180,13 +180,7 @@ function readSeenSettingStamps(): Record<string, number> {
 }
 
 function writeSeenSettingStamps(seen: Record<string, number>): void {
-  try {
-    if (typeof window === 'undefined') return;
-    if (Object.keys(seen).length > 0) window.localStorage.setItem(SETTINGS_SEEN_KEY, JSON.stringify(seen));
-    else window.localStorage.removeItem(SETTINGS_SEEN_KEY);
-  } catch {
-    /* storage unavailable */
-  }
+  writeStoredRecord(SETTINGS_SEEN_KEY, seen);
 }
 
 /** Note account stamps this browser saw but didn't take; drop the ones a taken stamp has passed. */
@@ -295,7 +289,7 @@ const SYNC_DEBOUNCE_MS = 2000;
 
 /** The picked theme in a settings blob; null when the blob doesn't carry one. */
 export function readThemePick(settings: unknown): { activeThemeId: string | null; themeChoiceMade: boolean } | null {
-  if (!isPlainRecord(settings) || typeof settings.themeChoiceMade !== 'boolean') return null;
+  if (!isRecord(settings) || typeof settings.themeChoiceMade !== 'boolean') return null;
   const id = settings.activeThemeId;
   return {
     activeThemeId: typeof id === 'string' && id.length > 0 && id.length <= 200 ? id : null,
@@ -400,7 +394,7 @@ function templateStateKey(templates: unknown, deletedTemplateIds: unknown): stri
         .map((t) => `${t.id}@${String(t.updatedAt)}`)
         .sort()
     : [];
-  const tombstones = isPlainRecord(deletedTemplateIds) ? Object.keys(deletedTemplateIds).sort() : [];
+  const tombstones = isRecord(deletedTemplateIds) ? Object.keys(deletedTemplateIds).sort() : [];
   return JSON.stringify([list, tombstones]);
 }
 
@@ -494,12 +488,16 @@ async function syncSettingsJob(job: SettingsSyncJob, retries = 1, opts?: { keepa
     syncWarn('Settings sync could not reach the server; the changes stay marked to send:', error);
     return;
   }
+  // An account switched to meanwhile keeps syncing: the answer is not about it.
+  const stopSync = () => {
+    if (syncUsername === job.username && syncServerUrl === job.serverUrl) syncEnabled = false;
+  };
   if (res.status === 404) {
     syncWarn('Settings sync endpoint returned 404, disabling sync');
-    syncEnabled = false;
+    stopSync();
   } else if (res.status === 403) {
     syncWarn('Settings sync rejected (identity mismatch), disabling sync');
-    syncEnabled = false;
+    stopSync();
   } else if (res.status >= 500 && retries > 0) {
     const body = await res.json().catch(() => ({}));
     syncWarn('Settings sync got server error:', body.error || `status ${res.status}`, '- retrying...');
@@ -535,7 +533,7 @@ export function createSettingsSyncActions(set: SetSettings, get: GetSettings, de
     const keptChoices = signedOutChoices();
     for (const key of keptChoices) delete defaults[key];
     // Settings left as they are keep their "chosen by the user" mark.
-    defaults.explicitSettings = get().explicitSettings.filter((key) => !hasOwn(defaults, key));
+    defaults.explicitSettings = get().explicitSettings.filter((key) => !Object.hasOwn(defaults, key));
     const wasLoading = isLoadingFromServer;
     isLoadingFromServer = true;
     try {

@@ -1,6 +1,7 @@
 import { canWopiOpen, knownWopiStatus } from '@/hooks/use-wopi-status';
 import { documentsOpenIn, openDocument, openPreview } from '@/lib/documents/open-document';
 import type { OpenableDocument } from '@/lib/documents/types';
+import { stripLocalAccountPrefix } from '@/lib/cross-account-ids';
 import { splitScopedId } from '@/lib/jmap/scoped-ids';
 import { deliverDeepLink, setPendingDeepLink } from '@/lib/deep-link-handoff';
 import {
@@ -43,10 +44,6 @@ function fileLinkFor(hit: Extract<GlobalSearchHit, { kind: 'files' }>): { segmen
   return { segments: folderSegments, search: `?preview=${encodeURIComponent(hit.node.name)}` };
 }
 
-/**
- * Opens a search hit on its surface, in the right account. Every hit carries
- * login + owner + raw id (#847), so nothing here re-resolves by bare id.
- */
 /** A document, a PDF or an image in a tab or window of its own. False when it opens over the page. */
 function opensFileElsewhere(hit: FileHit, { proShell, pane, blockedText = '' }: OpenHitOptions): boolean {
   const doc: OpenableDocument = {
@@ -60,6 +57,10 @@ function opensFileElsewhere(hit: FileHit, { proShell, pane, blockedText = '' }: 
   return true;
 }
 
+/**
+ * Opens a search hit on its surface, in the right account. Every hit carries
+ * login + owner + raw id (#847), so nothing here re-resolves by bare id.
+ */
 export async function openHit(hit: GlobalSearchHit, options: OpenHitOptions): Promise<void> {
   const { proShell, pane, navigate } = options;
   const auth = useAuthStore.getState();
@@ -123,8 +124,9 @@ export async function openHit(hit: GlobalSearchHit, options: OpenHitOptions): Pr
       return;
     }
     case 'contacts':
-      // Outside the Pro shell the store holds the active login's contacts raw.
-      navigate?.(appPath(buildContactsPath({ contactId: hit.id })));
+      // Outside the Pro shell the store holds the active login's contacts
+      // without the login: a shared one still has its owner in front.
+      navigate?.(appPath(buildContactsPath({ contactId: stripLocalAccountPrefix(hit.storeId, hit.localAccountId) })));
       return;
     case 'calendar':
       navigate?.(appPath(buildCalendarPath({ view: 'month', date: null, eventId: hit.id, accountId: hit.jmapAccountId })));

@@ -15,20 +15,18 @@ import {
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { FOLDER_CHEVRON_SLOT, FOLDER_ROW_PX_BASE } from "@/components/boot-skeleton/mail-skeleton";
-import {
-} from "@/lib/keyword-nesting";
 import { useShortenedText } from "@/hooks/use-shortened-text";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { IconButton } from "@/components/ui/icon-button";
 import { useSettingsStore } from "@/stores/settings-store";
-import {
-} from "@/lib/notification-mutes";
 import { resolveFolderCounts, type FolderCountMode } from "@/lib/folder-counts";
 
-const ROW_PX_BASE = FOLDER_ROW_PX_BASE;
-const CHEVRON_SLOT = FOLDER_CHEVRON_SLOT;
 const INDENT_STEP = 12;
+/** Where a row's name part starts, `depth` deep: the chevron's slot, then the icon (px). */
+const rowPad = (depth: number) => Math.max(2, FOLDER_ROW_PX_BASE - 4) + depth * INDENT_STEP;
+/** The same from the edge of the list, for something that stands between the rows. */
+export const folderRowIndent = (depth: number) => 8 + rowPad(depth);
 /**
  * The folded column with its names shown (default layout): the pointer rests
  * on it, or the keyboard is in it. Every item keeps its place; the name and
@@ -45,11 +43,7 @@ export const getIconForMailbox = (role?: string, hasChildren?: boolean, isExpand
   const roleIcon = mailboxRoleIcon(role);
   if (roleIcon) return roleIcon;
 
-  if (hasChildren) {
-    return isExpanded ? FolderOpen : Folder;
-  }
-
-  return Folder;
+  return hasChildren && isExpanded ? FolderOpen : Folder;
 };
 
 // Role tints from the theme's tokens (R11), so a theme recolours them and
@@ -153,6 +147,7 @@ function SidebarRowCounts({
   return (
     <span
       className="ms-2 flex-shrink-0 flex items-baseline gap-1"
+      data-folder-counts=""
       title={totalCount > 0 ? tShell("folder_counts", { unread: unreadCount, total: totalCount }) : tShell("folder_unread", { count: unreadCount })}
       data-testid="folder-counts"
       data-unread={unreadCount}
@@ -274,7 +269,7 @@ export function SidebarRow({
   const t = useTranslations('sidebar');
   const tShell = useTranslations('shell');
   const tP3 = useTranslations('mail_p3_list');
-  const leftPad = isCollapsed ? 0 : Math.max(2, ROW_PX_BASE - 4) + depth * INDENT_STEP;
+  const leftPad = isCollapsed ? 0 : rowPad(depth);
   const mutedId = useId();
   // The unread count is part of the folder's name ("Inbox, 3 unread"), also
   // with the sidebar collapsed, where no count is drawn. Hidden counts are
@@ -367,7 +362,7 @@ export function SidebarRow({
             ? "text-muted-foreground"
             : isSelected
               ? "bg-primary/12 text-foreground font-semibold"
-              : "hover:bg-muted/70 text-foreground/85 hover:text-foreground",
+              : "hover:bg-pane-hover text-foreground/85 hover:text-foreground",
         // Only a folder that takes the drop lights up. Elsewhere the pointer
         // says no (dropEffect none), as in a native mail client.
         isValidDropTarget && "bg-primary/20 ring-2 ring-primary ring-inset"
@@ -390,10 +385,10 @@ export function SidebarRow({
               data-testid="folder-expand-toggle"
               aria-label={isExpanded ? tShell('collapse_folder', { name: label }) : tShell('expand_folder', { name: label })}
               aria-expanded={isExpanded}
-              className={cn("flex items-center justify-center rounded hover:bg-muted active:bg-accent transition-colors", TOUCH_HIT_AREA)}
+              className={cn("flex items-center justify-center rounded hover:bg-pane-hover active:bg-accent transition-colors", TOUCH_HIT_AREA)}
               // 24px to hit (WCAG 2.5.8) in the 20px slot: the negative
               // margin gives the extra 2px on each side back.
-              style={{ width: 24, height: 24, margin: (CHEVRON_SLOT - 24) / 2 }}
+              style={{ width: 24, height: 24, margin: (FOLDER_CHEVRON_SLOT - 24) / 2 }}
               title={isExpanded ? t('collapse_tooltip') : t('expand_tooltip')}
             >
               {isExpanded ? (
@@ -403,7 +398,7 @@ export function SidebarRow({
               )}
             </button>
           ) : (
-            <div style={{ width: CHEVRON_SLOT }} aria-hidden />
+            <div style={{ width: FOLDER_CHEVRON_SLOT }} aria-hidden />
           )}
         </div>
       )}
@@ -424,7 +419,7 @@ export function SidebarRow({
                 // Padding that puts the icon where centring put it in the folded
                 // square: min(folded width, 40px) less the icon, halved.
                 railLabels ? "justify-start gap-3 ps-[calc((min(100%-13rem,2.5rem)-1rem)/2)] pe-2 text-start" : "justify-center max-w-10",
-                !isVirtual && (isSelected ? "bg-accent" : "hover:bg-muted/60"),
+                !isVirtual && (isSelected ? "bg-accent" : "hover:bg-pane-hover"),
               )
             : isCollapsed ? "relative justify-center w-10 h-8" : "flex-1 text-start",
           isVirtual && "cursor-default select-none"

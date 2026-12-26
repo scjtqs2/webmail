@@ -218,6 +218,44 @@ func cand(v, sev string, after time.Time) versionsrv.Candidate {
 	return versionsrv.Candidate{Version: v, Severity: sev, AutoInstallAfter: after, ReleasedAt: after}
 }
 
+// hangingVS is a version server that answers only once it is let go.
+type hangingVS struct{ asked, release chan struct{} }
+
+func (v hangingVS) Fetch(ctx context.Context, channel, current, commit string) (*versionsrv.Response, error) {
+	v.asked <- struct{}{}
+	<-v.release
+	return &versionsrv.Response{Channel: channel}, nil
+}
+
+func TestOneCheckWaitsForAHangingOne(t *testing.T) {
+	a, c := newAgent(t)
+	vs := hangingVS{asked: make(chan struct{}), release: make(chan struct{})}
+	a.VS = vs
+	a.nextCheck = c.t
+	ctx := context.Background()
+	a.Tick(ctx)
+	<-vs.asked
+
+	s := a.Settings()
+	s.Channel = settings.ChannelBeta
+	if err := a.ApplySettings(s, nil); err != nil {
+		t.Fatal(err)
+	}
+	a.Tick(ctx)
+	a.mu.Lock()
+	again := !a.nextCheck.IsZero()
+	a.mu.Unlock()
+	if again {
+		t.Fatal("the next tick starts another check while one waits")
+	}
+	vs.release <- struct{}{}
+	<-vs.asked
+	vs.release <- struct{}{}
+	// The check is over once it lets go of the lock.
+	a.checkMu.Lock()
+	defer a.checkMu.Unlock()
+}
+
 func TestPlanWindowAndSecurity(t *testing.T) {
 	a, c := newAgent(t)
 	a.settings.Window = settings.Window{Start: "03:00", End: "05:00"}
@@ -505,4 +543,36 @@ type fakeVS struct{ r *versionsrv.Response }
 
 func (f fakeVS) Fetch(ctx context.Context, channel, current, commit string) (*versionsrv.Response, error) {
 	return f.r, nil
+}
+
+func TestMailProxyUpdatesInTheWindow(t *testing.T) {
+	a, c := newAgent(t)
+	a.Install = &layout.Install{MailProxy: true}
+	a.Engine.ProxyProbe = func(context.Context) bool { return true }
+	a.State.Update(func(s *state.State) {
+		s.MailProxy = &state.MailProxy{Current: &state.Image{Version: "1.2.0", Digest: "sha256:aa"}}
+	})
+	a.proxyNewest = state.Image{Version: "1.2.1", Digest: "sha256:bb"}
+	a.planMailProxy()
+	if j := a.drain(); j != nil {
+		t.Fatalf("%s started at noon, outside the window", j.action)
+	}
+	c.t = time.Date(2026, 12, 22, 3, 30, 0, 0, time.UTC)
+	a.settings.Channel = settings.ChannelOff
+	a.planMailProxy()
+	if j := a.drain(); j != nil {
+		t.Fatalf("%s started with updates off", j.action)
+	}
+	a.settings.Channel = settings.ChannelStable
+	a.planMailProxy()
+	if j := a.drain(); j == nil || j.action != engine.RunProxyUpdate || j.proxy.Version != "1.2.1" {
+		t.Fatalf("no update in the window: %+v", j)
+	}
+	if s := a.Status().MailProxy; s == nil || s.Version != "1.2.0" || s.Available != "1.2.1" || !s.Healthy {
+		t.Fatalf("status %+v", s)
+	}
+	a.Install.MailProxy = false
+	if s := a.Status().MailProxy; s != nil {
+		t.Fatalf("status names a mail proxy that isn't there: %+v", s)
+	}
 }

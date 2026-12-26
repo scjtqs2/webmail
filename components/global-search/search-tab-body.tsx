@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useGlobalSearch } from "@/hooks/use-global-search";
 import { usePaneSize } from "@/hooks/use-pane-size";
 import { openHit } from "@/lib/global-search/open-hit";
+import { isComposingKey } from "@/lib/composing-key";
 import type { SearchScope } from "@/lib/global-search/query-parser";
 import { hitKey, SEARCH_KINDS, type GlobalSearchHit, type SearchKind } from "@/lib/global-search/types";
 import { useAccountStore } from "@/stores/account-store";
@@ -104,7 +105,7 @@ export function SearchTabBody({ tabId, data }: SearchTabBodyProps) {
 
   return (
     <div className="flex h-full min-h-0 w-full bg-background">
-      <aside className={cn("shrink-0 bg-secondary border-e border-border overflow-y-auto", wideFacets ? "w-56" : "w-40")}>
+      <aside data-side-pane="" className={cn("shrink-0 bg-secondary border-e border-border overflow-y-auto", wideFacets ? "w-56" : "w-40")}>
         <SearchFacets
           scope={data.scope}
           onScopeChange={setScope}
@@ -125,7 +126,7 @@ export function SearchTabBody({ tabId, data }: SearchTabBodyProps) {
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') submitDraft(); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !isComposingKey(e)) submitDraft(); }}
             onBlur={submitDraft}
             aria-label={t('title')}
             placeholder={t('placeholder')}

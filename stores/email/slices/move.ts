@@ -11,11 +11,12 @@ import { canRemoveFromFolder, moveRowsToMailbox, moveSourceMailboxId, movedEmail
 import { receiptPoint, restoreBatchesFor } from "@/stores/email/restore-points";
 import type { SourceActionContext} from "@/stores/email/routing";
 import { ruleKeys } from "@/stores/email/row-where";
-import { MoveFolderUnavailableError, inAccountFolder, isAggregateListView, listRowSource, moveFoldersFor, resolveActionClient, resolveActionMailboxes, resolveDestLocalAccountId, resolveEmailActionContext, resolveSourceActionContext, resolveViewAccountId, sourceActionFolders } from "@/stores/email/routing";
+import { MoveFolderUnavailableError, inAccountFolder, isAggregateListView, listRowSource, mailboxesInView, moveFoldersFor, resolveActionClient, resolveDestLocalAccountId, resolveEmailActionContext, resolveSourceActionContext, resolveViewAccountId, sourceActionFolders } from "@/stores/email/routing";
 import { dropFromSelection, nextSelectedAfterRemoval, singleEmailMatcher } from "@/stores/email/row-patches";
 import { batchFailureMessage, notFoundFailures, resolveSelectionRows } from "@/stores/email/source-batches";
 import type { BatchActionTarget, CrossAccountMoveReceipt, EmailRestoreBatch, EmailRestorePoint, EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
 import { errorMessage } from "@/lib/error-message";
+import { settleInPool } from "@/lib/settle-in-pool";
 
 /** A move or copy of messages into another account (crossAccountMoveEmails). */
 interface AccountTransfer {
@@ -78,24 +79,6 @@ async function transferEmail(transfer: AccountTransfer, sourceClient: IJMAPClien
  * 1,000 at a limit of 4 lost its tail as not sent.
  */
 const TRANSFERS_AT_A_TIME = 4;
-
-/** `work` for each item, `size` at a time, each settled in its item's place. */
-async function settleInPool<T, R>(items: T[], size: number, work: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      try {
-        results[index] = { status: 'fulfilled', value: await work(items[index]) };
-      } catch (reason) {
-        results[index] = { status: 'rejected', reason };
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
-  return results;
-}
 
 /**
  * Transfers the messages of one source login, a few at a time
@@ -216,16 +199,16 @@ async function threadMembersInSource(get: StoreGet, client: IJMAPClient, email: 
   };
 }
 
-/** The list without a moved conversation's rows (`removedEmailIds`): out of the selection, the viewer moved on, the conversation folded. */
-function withoutMovedThread(state: EmailStore, removedEmailIds: Set<string>, threadKey: string): Partial<EmailStore> {
-  const removedKeys = new Set(state.emails.filter(e => removedEmailIds.has(e.id)).map(emailKeyFor));
+/** The list without a moved conversation's rows (`removedKeys`): out of the selection, the viewer moved on, the conversation folded. */
+function withoutMovedThread(state: EmailStore, removedKeys: Set<string>, threadKey: string): Partial<EmailStore> {
+  const isRemoved = (e: Email) => removedKeys.has(emailKeyFor(e));
   const expandedThreadIds = new Set(state.expandedThreadIds);
   expandedThreadIds.delete(threadKey);
   const threadEmailsCache = new Map(state.threadEmailsCache);
   threadEmailsCache.delete(threadKey);
   return {
-    emails: state.emails.filter(e => !removedEmailIds.has(e.id)),
-    selectedEmail: nextSelectedAfterRemoval(state, (e) => removedEmailIds.has(e.id)),
+    emails: state.emails.filter(e => !isRemoved(e)),
+    selectedEmail: nextSelectedAfterRemoval(state, isRemoved),
     selectedEmailKeys: new Set(Array.from(state.selectedEmailKeys).filter(key => !removedKeys.has(key))),
     expandedThreadIds,
     threadEmailsCache,
@@ -278,7 +261,7 @@ async function writeFolderMove(get: StoreGet, client: IJMAPClient, target: Batch
     return;
   }
   const viewAccountId = resolveViewAccountId(get);
-  const destMailbox = resolveActionMailboxes(get).find(mb => mb.id === toMailboxId);
+  const destMailbox = mailboxesInView(get()).find(mb => mb.id === toMailboxId);
   // Another login browsed: the folder is one of its own, or the move is
   // refused (its list not loaded); the bare id names another folder.
   if (!destMailbox && get().viewingAccountId) throw new MoveFolderUnavailableError('not_connected');
@@ -304,7 +287,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       // A list that mixes accounts: the message may be in any account of its
       // login (moveSourceBatches moves it in place or across accounts).
       if (isAggregateListView(get) && email.sourceAccountId) {
-        const hookMailboxes = resolveActionMailboxes(get);
+        const hookMailboxes = mailboxesInView(get());
         const move = { emailIds: [email.id], fromMailboxId: moveSourceMailboxId(get, [email], hookMailboxes), toMailboxId: destinationMailboxId };
         if (!(await allowEmailMove(move, hookMailboxes))) return false;
         const failures = await moveRowsToMailbox(get, [email], resolveMoveDestination(get, client, destinationMailboxId, offered.login), client, receipts);
@@ -435,7 +418,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         // that could not be moved stay. The rows a drag names, not every listed
         // row with one of their ids: another account's message can share it.
         const moving = rows?.length ? rows.filter(e => idSet.has(e.id)) : get().emails.filter(e => idSet.has(e.id));
-        const hookMailboxes = resolveActionMailboxes(get);
+        const hookMailboxes = mailboxesInView(get());
         const move = { emailIds: [...idSet], fromMailboxId: moveSourceMailboxId(get, moving, hookMailboxes), toMailboxId: destinationMailboxId };
         if (!(await allowEmailMove(move, hookMailboxes))) return false;
         const failures = await moveRowsToMailbox(
@@ -462,7 +445,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
 
       try {
         const { emails, selectedMailbox } = get();
-        const mailboxes = resolveActionMailboxes(get);
+        const mailboxes = mailboxesInView(get());
         const destMailbox = mailboxes.find(mb => mb.id === destinationMailboxId);
         const jmapDestId = destMailbox?.originalId || destinationMailboxId;
         const affected = emails.filter(e => idSet.has(e.id));
@@ -517,7 +500,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       }
       if (removable.size === 0) return false;
 
-      const mailboxes = resolveActionMailboxes(get);
+      const mailboxes = mailboxesInView(get());
       const leaving = [...removable.values()];
       // Plugins see it as a move out of the folder that lands nowhere new.
       const move = { emailIds: [...new Set(leaving.map(e => e.id))], fromMailboxId: folder.id, toMailboxId: null };
@@ -589,7 +572,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       // A copy keeps the original, so there is nothing to take back.
       const receipts = keepOriginal ? undefined : options?.receipts;
       // A copy leaves the messages where they are, so only a move asks plugins.
-      const hookMailboxes = [...resolveActionMailboxes(get), ...(get().accountMailboxes[destAccountId] ?? [])];
+      const hookMailboxes = [...mailboxesInView(get()), ...(get().accountMailboxes[destAccountId] ?? [])];
       const requestedIds = [...new Set([...emailIdsBySource.values()].flat())];
       const move = keepOriginal ? null : {
         emailIds: requestedIds,
@@ -631,7 +614,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       const state = get();
       const auth = useAuthStore.getState();
       const viewLogin = state.viewingAccountId ?? auth.activeAccountId;
-      const currentMailbox = resolveActionMailboxes(get).find((mb) => mb.id === state.selectedMailbox);
+      const currentMailbox = mailboxesInView(get()).find((mb) => mb.id === state.selectedMailbox);
       // One group per (login, JMAP account): crossAccountMoveEmails takes a
       // single source JMAP account per call.
       const groups = new Map<string, { login: string; jmapAccountId?: string; ids: string[] }>();
@@ -772,8 +755,9 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
 
         await effectiveClient.batchMoveEmails(threadEmailIds, jmapDestId, accountId);
 
-        const removedEmailIds = new Set(threadEmailIds);
-        setHere((currentState) => withoutMovedThread(currentState, removedEmailIds, threadKeyFor(email)));
+        const { sourceClientAccountId, sourceAccountId } = email;
+        const removedKeys = new Set(threadEmailIds.map((id) => emailKeyFor({ id, sourceClientAccountId, sourceAccountId })));
+        setHere((currentState) => withoutMovedThread(currentState, removedKeys, threadKeyFor(email)));
         emitEmailMove(move, mailboxes);
         if (onMoved) onMoved([movedThreadRestore(get, email, client, effectiveClient, accountId, restorePoints)]);
       } catch (error) {
@@ -805,7 +789,15 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
       const inPlace = batches
         .map((batch) => ({ ...batch, points: batch.points.filter((point) => !across(batch, point.id)) }))
         .filter((batch) => batch.points.length > 0);
-      for (const batch of inPlace) await batch.client.restoreEmails(batch.points, batch.accountId);
+      // What can't be put back is reported once the rest is back.
+      const failures: unknown[] = [];
+      for (const batch of inPlace) {
+        try {
+          await batch.client.restoreEmails(batch.points, batch.accountId);
+        } catch (error) {
+          failures.push(error);
+        }
+      }
 
       // The others move back the way they came, into their first folder, then
       // get all their folders and read state back. A message whose folders
@@ -828,25 +820,39 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
         const back: CrossAccountMoveReceipt[] = [];
         const sourceClient = auth.getClientForAccount(receipt.sourceLogin);
         const destClient = auth.getClientForAccount(receipt.destLogin);
-        if (!sourceClient || !destClient) throw new Error('Account is not connected');
-        await get().crossAccountMoveEmails(
-          new Map([[receipt.destLogin, items.map((item) => item.receipt.destEmailId)]]),
-          receipt.sourceLogin,
-          folder,
-          receipt.sourceJmapAccountId === sourceClient.getAccountId() ? undefined : receipt.sourceJmapAccountId,
-          receipt.destJmapAccountId === destClient.getAccountId() ? undefined : receipt.destJmapAccountId,
-          { receipts: back },
-        );
+        if (!sourceClient || !destClient) {
+          failures.push(new Error('Account is not connected'));
+          continue;
+        }
+        const sourceJmapAccountId = receipt.sourceJmapAccountId === sourceClient.getAccountId() ? undefined : receipt.sourceJmapAccountId;
+        try {
+          await get().crossAccountMoveEmails(
+            new Map([[receipt.destLogin, items.map((item) => item.receipt.destEmailId)]]),
+            receipt.sourceLogin,
+            folder,
+            sourceJmapAccountId,
+            receipt.destJmapAccountId === destClient.getAccountId() ? undefined : receipt.destJmapAccountId,
+            { receipts: back },
+          );
+        } catch (error) {
+          // `back` names those that did move.
+          failures.push(error);
+        }
         const points = back.flatMap((moved) => {
           const item = items.find((candidate) => candidate.receipt.destEmailId === moved.sourceEmailId);
           return item ? [{ ...item.point, id: moved.destEmailId }] : [];
         });
         if (points.length > 0) {
-          await sourceClient.restoreEmails(points, receipt.sourceJmapAccountId === sourceClient.getAccountId() ? undefined : receipt.sourceJmapAccountId);
+          try {
+            await sourceClient.restoreEmails(points, sourceJmapAccountId);
+          } catch (error) {
+            failures.push(error);
+          }
         }
       }
       await get().refreshCurrentMailbox(client);
       void get().fetchMailboxes(client);
+      if (failures.length > 0) throw failures[0];
       if (unknown > 0) throw new Error(`${unknown} message(s) could not be put back`);
     },
 
@@ -887,7 +893,7 @@ export function createMoveSlice(set: StoreSet, get: StoreGet): Pick<EmailStore, 
           }
         }
       }
-      const hookMailboxes = resolveActionMailboxes(get);
+      const hookMailboxes = mailboxesInView(get());
       const move = {
         emailIds: [...new Set(emailIdsArray)],
         fromMailboxId: moveSourceMailboxId(get, targetIds ? emails.filter(e => targetIds.has(e.id)) : selectedEmails, hookMailboxes),

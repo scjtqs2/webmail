@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { ComposerDraftData } from '@/components/email/email-composer';
+import type { ComposerDraftData, EmailComposerProps } from '@/components/email/email-composer';
 import type { ComposePrefill } from '@/lib/plugin-compose-gate';
 import type { EmailWriteSource } from '@/stores/email/types';
 import type { SearchScope } from '@/lib/global-search/query-parser';
@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import type { OpenDraft } from '@/lib/desktop/window-restore';
 import { documentKey, type DocumentRef, type OpenableDocument } from '@/lib/documents/types';
 import { PRO_TABS_KEY, proTabStorage } from '@/lib/pro-tab-storage';
+import { generateUUID } from '@/lib/uuid';
 
 export type ProTabKind =
   | 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings'
@@ -23,55 +24,9 @@ export type ProPaneId = 'main' | 'split';
 /** Which visual side of the shell the split pane renders on. Persisted, so a reload never flips the layout. */
 export type ProSplitSide = 'left' | 'right';
 
-/**
- * Pro split layout. Only side-by-side is supported - the pane that "splits
- * off" always lives next to the main pane on the horizontal axis. Kept as
- * a type alias to leave room for future layouts without churning callers.
- */
-export type ProSplitOrientation = 'vertical';
-
 export type ProComposerMode = 'compose' | 'reply' | 'replyAll' | 'forward';
 
-/**
- * Mirror of `EmailComposer.replyTo` - kept as a structural type here so the
- * tab store doesn't take a runtime dependency on the composer module.
- */
-export interface ProReplyContext {
-  from?: { email?: string; name?: string }[];
-  replyToAddresses?: { email?: string; name?: string }[];
-  to?: { email?: string; name?: string }[];
-  cc?: { email?: string; name?: string }[];
-  bcc?: { email?: string; name?: string }[];
-  deliveredTo?: string[];
-  sharedMailboxEmail?: string;
-  subject?: string;
-  body?: string;
-  htmlBody?: string;
-  receivedAt?: string;
-  accountId?: string;
-  sourceAccountId?: string;
-  sourceClientAccountId?: string;
-  /** The original carries the phishing mark. */
-  phishingMarked?: boolean;
-  /** A check speaks against the original's From address (lib/sender-doubt.ts). */
-  senderCheckFailed?: boolean;
-  /** Reply with attachments: the reply starts with the original's files. */
-  attachOriginals?: boolean;
-  attachments?: Array<{
-    blobId: string; name?: string; type: string; size: number;
-    cid?: string; disposition?: string;
-  }>;
-  messageId?: string;
-  inReplyTo?: string[];
-  references?: string[];
-  quoteHeaderHtml?: string;
-  quoteHeaderText?: string;
-  quoteWrapInBlockquote?: boolean;
-  /** The original's label headers (lib/outgoing/classification.ts labelSourceHeaders). */
-  headers?: Record<string, string | string[]>;
-  /** The original's From for a forward as attachment, whose `from` stays empty. */
-  originalFrom?: { email?: string; name?: string }[];
-}
+export type ProReplyContext = NonNullable<EmailComposerProps['replyTo']>;
 
 export interface ProComposeTabData {
   sessionId: number;
@@ -255,8 +210,6 @@ export interface ProTabCoreState {
   activeSplitTabId: string | null;
   /** When the user last clicked into a tab/body, which pane was it? */
   focusedPaneId: ProPaneId;
-  /** Derived: non-null exactly when the split pane has tabs. */
-  splitOrientation: ProSplitOrientation | null;
   splitSide: ProSplitSide;
   loadedTabIds: string[];
   /** Most-recently-activated tab ids, newest first (position 0). */
@@ -321,9 +274,6 @@ interface ProTabState extends ProTabCoreState {
    */
   moveTabToPane: (tabId: string, paneId: ProPaneId, opts?: { side?: ProSplitSide }) => void;
 
-  /** Collapse the split: every split-pane tab returns to main. */
-  collapseSplit: () => void;
-
   updateTabTitle: (id: string, title: string) => void;
   /** "Next" in a message's tab: the tab shows that one. */
   showMessageInTab: (id: string, data: ProEmailTabData) => void;
@@ -352,7 +302,7 @@ interface ProTabState extends ProTabCoreState {
   openSidebarAppTab: (appId: string, name: string) => string;
   openPluginPageTab: (page: ProPluginPageTabData, name: string) => string;
   /** A document has one tab: opening it again goes there. */
-  openDocumentTab: (doc: OpenableDocument, opts?: OpenTabOptions) => string;
+  openDocumentTab: (doc: NonNullable<ProTab['documentData']>, opts?: OpenTabOptions) => string;
   /** Its name and type, read again after a reload. */
   nameDocumentTab: (id: string, doc: OpenableDocument) => void;
   /** Closes an app's tab, if it is open: a policy turned the app off. */
@@ -398,19 +348,10 @@ function tabOnDraft(tabs: ProTab[], opening: ComposerDraftData | null | undefine
   });
 }
 
-const TAB_BLUEPRINTS: Record<ProAppTabKind, { labelKey: string }> = {
-  mail:     { labelKey: 'mail' },
-  calendar: { labelKey: 'calendar' },
-  tasks:    { labelKey: 'tasks' },
-  contacts: { labelKey: 'contacts' },
-  files:    { labelKey: 'files' },
-  settings: { labelKey: 'settings' },
-};
-
 const HOME_TAB: ProTab = {
   id: 'home-mail',
   kind: 'mail',
-  labelKey: TAB_BLUEPRINTS.mail.labelKey,
+  labelKey: 'mail',
   closeable: false,
   paneId: 'main',
 };
@@ -474,13 +415,6 @@ export function takeTabLeft(): string | null {
   return left && left.untouched() && useProTabStore.getState().tabs.some((tab) => tab.id === left.id) ? left.id : null;
 }
 
-function makeId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `pro-tab-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
 function neighborInPane(tabs: ProTab[], removedId: string, paneId: ProPaneId): string | null {
   const inPane = tabs.filter((t) => t.paneId === paneId);
   const idx = inPane.findIndex((t) => t.id === removedId);
@@ -540,7 +474,6 @@ export function normalizeProTabState(input: ProTabCoreState): ProTabCoreState {
       activeTabId: HOME_TAB.id,
       activeSplitTabId: null,
       focusedPaneId: 'main',
-      splitOrientation: null,
       splitSide: input.splitSide === 'left' ? 'left' : 'right',
       loadedTabIds: [HOME_TAB.id],
       tabHistory: [HOME_TAB.id],
@@ -577,8 +510,7 @@ export function normalizeProTabState(input: ProTabCoreState): ProTabCoreState {
     activeSplitTabId = splitTabs[0].id;
   }
 
-  // I2 (derived flag) + I5.
-  const splitOrientation: ProSplitOrientation | null = hasSplit ? 'vertical' : null;
+  // I5.
   const focusedPaneId: ProPaneId =
     input.focusedPaneId === 'split' && hasSplit ? 'split' : 'main';
 
@@ -616,7 +548,6 @@ export function normalizeProTabState(input: ProTabCoreState): ProTabCoreState {
     activeTabId,
     activeSplitTabId,
     focusedPaneId,
-    splitOrientation,
     splitSide: input.splitSide === 'left' ? 'left' : 'right',
     loadedTabIds,
     tabHistory,
@@ -642,7 +573,6 @@ function core(state: ProTabState): ProTabCoreState {
     activeTabId: state.activeTabId,
     activeSplitTabId: state.activeSplitTabId,
     focusedPaneId: state.focusedPaneId,
-    splitOrientation: state.splitOrientation,
     splitSide: state.splitSide,
     loadedTabIds: state.loadedTabIds,
     tabHistory: state.tabHistory,
@@ -705,7 +635,6 @@ export const useProTabStore = create<ProTabState>()(
         activeTabId: HOME_TAB.id,
         activeSplitTabId: null,
         focusedPaneId: 'main',
-        splitOrientation: null,
         splitSide: 'right',
         loadedTabIds: [HOME_TAB.id],
         tabHistory: [HOME_TAB.id],
@@ -723,14 +652,11 @@ export const useProTabStore = create<ProTabState>()(
           // that already exists focuses it wherever it lives (fixes the
           // duplicate-Settings-tab bug), it never creates a second copy.
           const existing = state.tabs.find((tab) => tab.kind === kind);
-          if (existing) {
-            commit((s) => withTabActivated(s, existing));
-            return existing.id;
-          }
+          if (existing) return showExisting(existing);
           const newTab: ProTab = {
-            id: makeId(),
+            id: generateUUID(),
             kind,
-            labelKey: TAB_BLUEPRINTS[kind].labelKey,
+            labelKey: kind,
             closeable: true,
             paneId: state.focusedPaneId,
           };
@@ -740,10 +666,7 @@ export const useProTabStore = create<ProTabState>()(
 
         openComposeTab: (data) => {
           const existing = tabOnDraft(get().tabs, data.initialData);
-          if (existing) {
-            commit((s) => withTabActivated(s, existing));
-            return existing.id;
-          }
+          if (existing) return showExisting(existing);
           // "Always write messages in a new window": the window instead of a tab, and the
           // tab after all when the window doesn't show it.
           const addTab = () => get().openComposeTabHere(data);
@@ -753,7 +676,7 @@ export const useProTabStore = create<ProTabState>()(
 
         openComposeTabHere: (data) => {
           const newTab: ProTab = {
-            id: makeId(),
+            id: generateUUID(),
             kind: 'compose',
             labelKey: '',
             title: data.title,
@@ -776,7 +699,7 @@ export const useProTabStore = create<ProTabState>()(
           if (existing) return showExisting(existing, opts);
 
           const newTab: ProTab = {
-            id: makeId(),
+            id: generateUUID(),
             kind: 'email',
             labelKey: '',
             title: data.title,
@@ -800,7 +723,7 @@ export const useProTabStore = create<ProTabState>()(
           if (existing) return showExisting(existing, opts);
 
           const newTab: ProTab = {
-            id: makeId(),
+            id: generateUUID(),
             kind: 'folder',
             labelKey: '',
             title: data.title,
@@ -825,7 +748,7 @@ export const useProTabStore = create<ProTabState>()(
           if (existing) return showExisting(existing, opts);
 
           const newTab: ProTab = {
-            id: makeId(),
+            id: generateUUID(),
             kind: 'search',
             labelKey: '',
             title: data.title,
@@ -915,7 +838,11 @@ export const useProTabStore = create<ProTabState>()(
           else if (closed.folderData) get().openFolderTab(closed.folderData, { pane });
           else if (closed.searchData) get().openSearchTab(closed.searchData, { pane });
           else if (closed.appData) get().openSidebarAppTab(closed.appData.appId, closed.title ?? '');
-          else if (closed.documentData) get().openDocumentTab({ ...closed.documentData, name: closed.documentData.name ?? closed.title ?? '' }, { pane });
+          else if (closed.documentData) {
+            // Closed before its name was read again: it is read now, as after a reload (useRestoredTabTitles).
+            const name = closed.documentData.name ?? (closed.title === TITLE_UNTIL_LOADED ? undefined : closed.title);
+            get().openDocumentTab({ ...closed.documentData, name }, { pane });
+          }
           else if (closed.pageData) get().openPluginPageTab(closed.pageData, closed.title ?? '');
           else get().openTab(closed.kind as ProAppTabKind);
           return true;
@@ -1019,17 +946,6 @@ export const useProTabStore = create<ProTabState>()(
           });
         },
 
-        collapseSplit: () => {
-          const state = core(get());
-          if (!hasSplitPane(state)) return;
-          commit((s) => ({
-            ...s,
-            tabs: s.tabs.map((t) => (t.paneId === 'split' ? { ...t, paneId: 'main' as const } : t)),
-            activeSplitTabId: null,
-            focusedPaneId: 'main',
-          }));
-        },
-
         showMessageInTab: (id, data) => {
           set({ tabs: get().tabs.map((tab) => (tab.id === id && tab.kind === 'email' ? { ...tab, title: data.title, emailData: data } : tab)) });
         },
@@ -1073,11 +989,8 @@ export const useProTabStore = create<ProTabState>()(
 
         openSidebarAppTab: (appId, name) => {
           const existing = get().tabs.find((tab) => tab.appData?.appId === appId);
-          if (existing) {
-            commit((s) => withTabActivated(s, existing));
-            return existing.id;
-          }
-          const newTab: ProTab = { id: makeId(), kind: 'sidebar-app', labelKey: '', title: name, closeable: true, appData: { appId }, paneId: get().focusedPaneId };
+          if (existing) return showExisting(existing);
+          const newTab: ProTab = { id: generateUUID(), kind: 'sidebar-app', labelKey: '', title: name, closeable: true, appData: { appId }, paneId: get().focusedPaneId };
           addTab(newTab);
           return newTab.id;
         },
@@ -1088,10 +1001,9 @@ export const useProTabStore = create<ProTabState>()(
             if (page.path !== undefined && page.path !== existing.pageData?.path) {
               set({ tabs: get().tabs.map((tab) => (tab.id === existing.id ? { ...tab, pageData: page } : tab)) });
             }
-            commit((s) => withTabActivated(s, existing));
-            return existing.id;
+            return showExisting(existing);
           }
-          const newTab: ProTab = { id: makeId(), kind: 'plugin-page', labelKey: '', title: name, closeable: true, pageData: page, paneId: get().focusedPaneId };
+          const newTab: ProTab = { id: generateUUID(), kind: 'plugin-page', labelKey: '', title: name, closeable: true, pageData: page, paneId: get().focusedPaneId };
           addTab(newTab);
           return newTab.id;
         },
@@ -1100,7 +1012,7 @@ export const useProTabStore = create<ProTabState>()(
           const existing = get().tabs.find((tab) => tab.documentData && documentKey(tab.documentData) === documentKey(doc));
           if (existing) return showExisting(existing, opts);
           const newTab: ProTab = {
-            id: makeId(), kind: 'document', labelKey: '', title: doc.name, closeable: true, documentData: doc,
+            id: generateUUID(), kind: 'document', labelKey: '', title: doc.name ?? TITLE_UNTIL_LOADED, closeable: true, documentData: doc,
             paneId: opts?.pane ?? get().focusedPaneId,
           };
           addTab(newTab, opts);
@@ -1184,7 +1096,6 @@ export const useProTabStore = create<ProTabState>()(
         activeTabId: state.activeTabId,
         activeSplitTabId: state.activeSplitTabId,
         focusedPaneId: state.focusedPaneId,
-        splitOrientation: state.splitOrientation,
         splitSide: state.splitSide,
         splitRatio: state.splitRatio,
         tabHistory: state.tabHistory,
@@ -1200,7 +1111,6 @@ export const useProTabStore = create<ProTabState>()(
           activeTabId: state.activeTabId,
           activeSplitTabId: state.activeSplitTabId ?? null,
           focusedPaneId: state.focusedPaneId ?? 'main',
-          splitOrientation: state.splitOrientation ?? null,
           splitSide: state.splitSide ?? 'right',
           loadedTabIds: [],
           tabHistory: Array.isArray(state.tabHistory) ? state.tabHistory : [],
@@ -1209,7 +1119,6 @@ export const useProTabStore = create<ProTabState>()(
         state.activeTabId = normalized.activeTabId;
         state.activeSplitTabId = normalized.activeSplitTabId;
         state.focusedPaneId = normalized.focusedPaneId;
-        state.splitOrientation = normalized.splitOrientation;
         state.splitSide = normalized.splitSide;
         state.splitRatio = splitRatioWithin(state.splitRatio);
         state.loadedTabIds = normalized.loadedTabIds;

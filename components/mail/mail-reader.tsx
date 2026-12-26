@@ -1,5 +1,6 @@
 "use client";
 
+import { loadOnce } from "@/lib/load-once";
 import type { DocumentPlaceEntry } from "@/hooks/use-document-places";
 import { ErrorBoundary, EmailViewerErrorFallback } from "@/components/error";
 import { StableEmailViewer } from "@/components/mail/stable-email-viewer";
@@ -13,7 +14,6 @@ import { type IJMAPClient } from "@/lib/jmap/client-interface";
 import { type EmailBlobContext, type EmailActionSource, type MoveUnavailableReason, type MoveFolders } from "@/stores/email/types";
 import { type DraftSource } from "@/lib/draft-source";
 import { type OpenEmailOutcome } from "@/lib/plugin-sandbox/open-email";
-import { type ComposerMode } from "@/components/mail/use-composer-session";
 import { type useTranslations } from "next-intl";
 import { useEffect, useState, type ComponentType } from "react";
 import type { EmailViewerProps } from "@/components/email/email-viewer";
@@ -28,23 +28,12 @@ import type { StoreGet } from "@/stores/email/types";
 // conversation link (preloadEmailViewer), so an open doesn't wait on a chunk
 // fetch.
 let loadedViewer: ComponentType<EmailViewerProps> | null = null;
-let viewerImport: Promise<ComponentType<EmailViewerProps>> | null = null;
 
 /** Starts loading the viewer's code. Safe to call any number of times. */
-export function preloadEmailViewer(): Promise<ComponentType<EmailViewerProps>> {
-  viewerImport ??= import("@/components/email/email-viewer").then(
-    (m) => {
-      loadedViewer = m.EmailViewer;
-      return m.EmailViewer;
-    },
-    (error: unknown) => {
-      // A failed chunk fetch is tried again on the next call.
-      viewerImport = null;
-      throw error;
-    },
-  );
-  return viewerImport;
-}
+export const preloadEmailViewer = loadOnce(async () => {
+  loadedViewer = (await import("@/components/email/email-viewer")).EmailViewer;
+  return loadedViewer;
+});
 
 /**
  * The viewer, or while its code loads the shape it will have: the message
@@ -92,6 +81,7 @@ export interface MailReaderProps {
   announceRescheduled: (result: SendEmailResult, delayedUntil: string) => void;
   archiveActionEnabled: boolean;
   cancelScheduledForEdit: (email: Email) => Promise<Email | null | undefined>;
+  composeAgain: () => Promise<void>;
   client: IJMAPClient | null;
   composerNode: React.JSX.Element;
   currentMailboxName: string;
@@ -109,7 +99,7 @@ export interface MailReaderProps {
   handleDeleteConversation: (members: Email[], leave: () => void, reopen?: (() => void) | undefined) => Promise<void>;
   deleteReaderConversationEmail: (email: Email, source: EmailBlobContext) => void;
   handleMoveConversation: ((members: Email[], leave: () => void, reopen?: (() => void) | undefined) => void) | undefined;
-  handleDownloadAttachment: (blobId: string, name: string, type?: string | undefined, forceDownload?: boolean | undefined, source?: EmailBlobContext | undefined, place?: DocumentPlaceEntry["options"]) => Promise<void>;
+  handleDownloadAttachment: (blobId: string, name: string, type?: string | undefined, forceDownload?: boolean | undefined, source?: EmailBlobContext | undefined, place?: DocumentPlaceEntry["options"]) => Promise<boolean>;
   handleEditAsNew: (email: Email) => Promise<void>;
   handleEditDraft: (email?: Email | undefined, source?: DraftSource | undefined, options?: { underMessage?: boolean | undefined; replyAllTo?: Email | undefined; }) => Promise<void>;
   handleEmailSelect: (email: { id: string; } & Partial<Pick<Email, "sourceClientAccountId" | "sourceAccountId">>, opts?: { cursor?: boolean | undefined; } | undefined) => Promise<OpenEmailOutcome>;
@@ -127,7 +117,7 @@ export interface MailReaderProps {
   handleMvPopOut: () => void;
   handleNavigateNext: (() => Promise<OpenEmailOutcome> | undefined) | undefined;
   handleNavigatePrev: (() => Promise<OpenEmailOutcome> | undefined) | undefined;
-  handleQuickReply: (body: string, extra?: { composerId?: string; identityId?: string; quickReplyKey?: string }) => Promise<boolean>;
+  handleQuickReply: (body: string, extra?: { composerId?: string; identityId?: string; quickReplyKey?: string }) => Promise<boolean | void>;
   handleReply: (draftText?: string | undefined, email?: Email | null) => Promise<void>;
   handleReplyAll: (draftText?: string | undefined, email?: Email | null) => Promise<void>;
   handleReplyWithAttachments: (all: boolean, email?: Email | null) => Promise<void>;
@@ -168,10 +158,8 @@ export interface MailReaderProps {
   selectedMailbox: string;
   selectedRowEmails: Email[];
   selectionTakesReader: boolean;
-  setComposerMode: React.Dispatch<React.SetStateAction<ComposerMode>>;
   setFullscreenReading: React.Dispatch<React.SetStateAction<boolean>>;
   setSelectionPaneHost: React.Dispatch<React.SetStateAction<HTMLDivElement | null>>;
-  setShowComposer: React.Dispatch<React.SetStateAction<boolean>>;
   t: ReturnType<typeof useTranslations>;
   toastUpdateFailure: (error: unknown) => void;
   undo: UndoLabels;
@@ -183,7 +171,7 @@ export interface MailReaderProps {
  * pane, or the first-run tips.
  */
 export function renderMailReader(get: StoreGet, {
-  activeAccountId, activeEmails, announceRescheduled, archiveActionEnabled, cancelScheduledForEdit, client,
+  activeAccountId, activeEmails, announceRescheduled, archiveActionEnabled, cancelScheduledForEdit, composeAgain, client,
   composerNode, currentMailboxName, cursorOnly, deepLinkPane, discardReplyDraft, discardingDraftIds,
   dockedReply, emptyPaneBesideList, fullscreenReading, isFocusedMailLayout, handleArchive, handleCancelScheduledSend, handleCompose, handleDelete,
   handleDeleteConversation, deleteReaderConversationEmail, handleMoveConversation, handleDownloadAttachment, handleEditAsNew, handleEditDraft, handleEmailSelect,
@@ -197,7 +185,7 @@ export function renderMailReader(get: StoreGet, {
   paneConversationView, readerConversationView, readerMove, removeFromFolder, reopenAfterUndo, replyDraft,
   reportDraftOpenFailure, reportEditAsNewFailure, rescheduleScheduledEmail, returnsToList, selectedEmail,
   selectedEmailIndex, selectedEmailKeys, selectedMailbox, selectedRowEmails, selectionTakesReader,
-  setComposerMode, setFullscreenReading, setSelectionPaneHost, setShowComposer, t, toastUpdateFailure, undo,
+  setFullscreenReading, setSelectionPaneHost, t, toastUpdateFailure, undo,
   unifiedRole,
 }: MailReaderProps) {
   return (
@@ -317,7 +305,7 @@ export function renderMailReader(get: StoreGet, {
         onToggleFullscreen={!isMobile ? () => setFullscreenReading((v) => !v) : undefined}
         onOpenInWindow={!isMobile && openEmailInWindow && selectedEmail ? () => openEmailInWindow(selectedEmail) : undefined}
         isFullscreen={fullscreenReading}
-        onEditDraft={handleEditDraft}
+        onEditDraft={() => void handleEditDraft().catch(reportDraftOpenFailure)}
         onCompose={() => void handleCompose()}
         onEditAsNew={selectedEmail ? () => { void handleEditAsNew(selectedEmail).catch(reportEditAsNewFailure); } : undefined}
         onCancelScheduledForEdit={async () => {
@@ -326,12 +314,12 @@ export function renderMailReader(get: StoreGet, {
           const restored = await cancelScheduledForEdit(selectedEmail);
           if (restored === undefined) return;
           if (selectedEmail.isSmimeScheduled) {
-            setComposerMode('compose');
-            setShowComposer(true);
+            await composeAgain();
             return;
           }
           // Restored through the active login's client (see the list's Cancel and edit).
           if (restored) await handleEditDraft(restored, { accountId: selectedEmail.scheduledAccountId, localAccountId: activeAccountId ?? undefined }).catch(reportDraftOpenFailure);
+          else reportDraftOpenFailure(new Error('The cancelled message could not be loaded'));
         }}
         onCancelScheduledSend={() => { if (selectedEmail) void handleCancelScheduledSend(selectedEmail); }}
         onRescheduleScheduled={async (delayedUntil) => {

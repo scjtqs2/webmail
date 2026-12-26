@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
+import { format as formatDate, parseISO } from "date-fns";
 import { Loader2 } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -12,9 +13,12 @@ import { displayText } from "@/lib/bidi";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { Avatar } from "@/components/ui/avatar";
+import { collectContactEmails } from "@/lib/contacts/trusted-senders-book";
 import { cleanMailListPreview } from "@/lib/mail-list-preview";
 import { shownSenderName } from "@/lib/sender-name";
 import { emailDisplayDate } from "@/lib/email-date";
+import { getEventStartDate } from "@/lib/calendar-utils";
+import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { Section } from "./contact-detail";
 import type { ContactCard, Email, CalendarEvent } from "@/lib/jmap/types";
 
@@ -24,20 +28,6 @@ const EVENT_LOOKAHEAD_DAYS = 365;
 
 interface ContactActivityProps {
   contact: ContactCard;
-}
-
-function getContactEmails(contact: ContactCard): string[] {
-  if (!contact.emails) return [];
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const e of Object.values(contact.emails)) {
-    const addr = e.address?.trim().toLowerCase();
-    if (addr && !seen.has(addr)) {
-      seen.add(addr);
-      result.push(addr);
-    }
-  }
-  return result;
 }
 
 function buildEmailFilter(addresses: string[]): Record<string, unknown> {
@@ -82,8 +72,8 @@ function getEmailSender(email: Email): { name: string; address: string } {
 function groupEventsByDate(events: CalendarEvent[]): Map<string, CalendarEvent[]> {
   const groups = new Map<string, CalendarEvent[]>();
   for (const e of events) {
-    const d = new Date(e.start);
-    const key = isNaN(d.getTime()) ? e.start : d.toISOString().slice(0, 10);
+    const d = getEventStartDate(e);
+    const key = isNaN(d.getTime()) ? e.start : formatDate(d, "yyyy-MM-dd");
     const arr = groups.get(key) || [];
     arr.push(e);
     groups.set(key, arr);
@@ -94,6 +84,7 @@ function groupEventsByDate(events: CalendarEvent[]): Map<string, CalendarEvent[]
 export function ContactActivity({ contact }: ContactActivityProps) {
   const t = useTranslations("contacts.activity");
   const format = useFormatter();
+  const displayFormat = useDisplayDateFormatter();
   const router = useRouter();
   const client = useAuthStore((s) => s.client);
   const selectEmail = useEmailStore((s) => s.selectEmail);
@@ -118,7 +109,7 @@ export function ContactActivity({ contact }: ContactActivityProps) {
   const [emailsError, setEmailsError] = useState(false);
   const [eventsError, setEventsError] = useState(false);
 
-  const addresses = getContactEmails(contact);
+  const addresses = collectContactEmails([contact]);
   const addressKey = addresses.join(",");
 
   useEffect(() => {
@@ -195,7 +186,7 @@ export function ContactActivity({ contact }: ContactActivityProps) {
         if (cancelled) return;
         const matching = all
           .filter((e) => eventInvolvesContact(e, addrSet))
-          .sort((a, b) => a.start.localeCompare(b.start))
+          .sort((a, b) => getEventStartDate(a).getTime() - getEventStartDate(b).getTime())
           .slice(0, EVENT_LIMIT);
         setEvents(matching);
       })
@@ -220,7 +211,7 @@ export function ContactActivity({ contact }: ContactActivityProps) {
   };
 
   const handleOpenEvent = (event: CalendarEvent) => {
-    const start = new Date(event.start);
+    const start = getEventStartDate(event);
     if (!isNaN(start.getTime())) setSelectedDate(start);
     setSelectedEventId(event.id);
     router.push("/calendar");
@@ -238,18 +229,18 @@ export function ContactActivity({ contact }: ContactActivityProps) {
 
   const formatEventTime = (event: CalendarEvent) => {
     if (event.showWithoutTime) return t("all_day");
-    const d = new Date(event.start);
+    const d = getEventStartDate(event);
     if (isNaN(d.getTime())) return "";
     // The app's 12- or 24-hour setting, not the language's own (#1616).
-    return format.dateTime(d, { hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" });
+    return displayFormat.dateTime(d, { hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" });
   };
 
   const formatEventDateHeader = (isoDate: string) => {
-    const d = new Date(isoDate);
+    const d = parseISO(isoDate);
     if (isNaN(d.getTime())) return isoDate;
     const now = new Date();
     const sameYear = d.getFullYear() === now.getFullYear();
-    return format.dateTime(d, sameYear
+    return displayFormat.dateTime(d, sameYear
       ? { weekday: "long", month: "long", day: "numeric" }
       : { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   };

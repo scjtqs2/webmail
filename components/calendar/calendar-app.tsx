@@ -27,7 +27,7 @@ import { type CalendarPage, useCalendarPage } from "@/components/calendar/use-ca
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { CalendarPageSidebar } from "@/components/calendar/calendar-page-sidebar";
 import { CalendarPageToolbar } from "@/components/calendar/calendar-page-toolbar";
-import { CalendarMenus, CalendarDialogs, WebcalAccountPicker } from "@/components/calendar/calendar-dialogs";
+import { CalendarMenus, CalendarDialogs, WebcalAccountPicker, questionAt } from "@/components/calendar/calendar-dialogs";
 import { isTeamView } from "@/lib/team-availability";
 
 // Keep the build flag at the import boundary. Hiding the menu alone still
@@ -41,7 +41,7 @@ export function CalendarApp(props: CalendarAppProps = {}) {
   const page = useCalendarPage(props);
   const { bookingOpen, setBookingOpen, meetingPollsEnabled, bookingPagesEnabled, pollsOpen,
     setPollsOpen, pollSlot, isMobile, isEmbedded, mvShell, inlineApp, handleManageApps,
-    handleInlineApp, closeInlineApp, client, isAuthenticated, logout, quota, isPushConnected } = page.shell;
+    handleInlineApp, closeInlineApp, client, isAuthenticated, logout, quota } = page.shell;
   const { supportsCalendar, calendarEnabled, calendars } = page.data;
   const { activeLocalAccountId, printing } = page.identity;
   const { pendingWebcalAccountChoice } = page.editors;
@@ -77,7 +77,6 @@ export function CalendarApp(props: CalendarAppProps = {}) {
             <NavigationRail
               collapsed
               quota={quota}
-              isPushConnected={isPushConnected}
               onLogout={logout}
               onManageApps={handleManageApps}
               onInlineApp={handleInlineApp}
@@ -125,13 +124,13 @@ function PageSkeleton({ page }: { page: CalendarPage }) {
   const tasksText = tasksSurface ? tasksSkeletonText(t, tSidebar) : undefined;
   return tasksSurface ? (isEmbedded ? (
     <SkeletonRegion surface="tasks" label={skeletonLabels.label} className="flex flex-col h-full">
-      <TasksSkeletonBody embedded text={tasksText} />
+      <TasksSkeletonBody text={tasksText} />
     </SkeletonRegion>
   ) : (
     <TasksSkeleton label={skeletonLabels.label} labels={skeletonLabels.labels} text={tasksText} />
   )) : isEmbedded ? (
     <SkeletonRegion surface="calendar" label={skeletonLabels.label} className="flex flex-col h-full">
-      <CalendarSkeletonBody embedded text={skeletonText} />
+      <CalendarSkeletonBody text={skeletonText} />
     </SkeletonRegion>
   ) : (
     <CalendarSkeleton label={skeletonLabels.label} labels={skeletonLabels.labels} text={skeletonText} />
@@ -139,7 +138,7 @@ function PageSkeleton({ page }: { page: CalendarPage }) {
 }
 
 function PagePrint({ page }: { page: CalendarPage }) {
-  const { selectedDate, timeFormat, selectedCalendarIds, taskStore } = page.data;
+  const { selectedDate, timeFormat, taskStore } = page.data;
   const { normalizedViewMode } = page.mode;
   const { printTarget, currentUserEmails } = page.identity;
   const { searchQuery, detailEvent, detailPinned } = page.editors;
@@ -166,7 +165,6 @@ function PagePrint({ page }: { page: CalendarPage }) {
       gridTasks={calendarTasks}
       tasks={taskStore.tasks}
       taskFilter={taskStore.filter}
-      selectedCalendarIds={selectedCalendarIds}
       timeFormat={timeFormat}
       timeZone={getEffectiveTimeZone()}
       currentUserEmails={currentUserEmails}
@@ -192,6 +190,7 @@ function CalendarSidebarFrame({ page }: { page: CalendarPage }) {
           // A closed drawer is off-screen: not a pane for F6.
           data-pane={narrowSidebarOpen ? "sidebar" : undefined}
           data-testid="calendar-sidebar-drawer"
+          data-side-pane=""
           className="border-e border-border bg-secondary overflow-hidden"
         >
           <CalendarPageSidebar page={page} />
@@ -201,6 +200,7 @@ function CalendarSidebarFrame({ page }: { page: CalendarPage }) {
         <>
           <div
             data-pane="sidebar"
+            data-side-pane=""
             className={cn(
               "border-e border-border bg-secondary flex flex-col overflow-hidden flex-shrink-0",
               !sidebarPane.isResizing && "transition-[width] duration-300",
@@ -306,16 +306,17 @@ function EventEditor({ page }: { page: CalendarPage }) {
   const { userEmailsFor } = page.identity;
   const { eventEditorExpanded, toggleEventEditorExpanded, defaultCalendarIdForCreate, editEvent,
     maxParticipants, defaultModalDate, defaultModalEndDate, defaultModalAllDay, setPendingPreview,
-    defaultModalTitle, modalStartsInEdit, copySource, setEventEditorDirty } = page.editors;
+    defaultModalTitle, modalStartsInEdit, copySource, keepEventDraft, restored } = page.editors;
   const { openEventContextMenuFrom } = page.details;
+  const { discardEditors } = page.openEditors;
   const { closeEventEditor } = page.dismissal;
   const { handleSaveEvent } = page.save;
   const { handleDuplicateEvent } = page.create;
-  const { handleDeleteEvent, handleRsvp } = page.mutations;
+  const { askDeleteInEditor, answerInEditor } = page.mutations;
   const { displayCalendars, visibleEvents } = page.visible;
   return (
     <EventModal
-      key={`${editEvent?.id ?? (copySource ? `copy:${copySource.id}` : 'new')}${modalStartsInEdit ? ':edit' : ''}`}
+      key={`${editEvent?.id ?? (copySource ? `copy:${copySource.id}` : 'new')}${modalStartsInEdit ? ':edit' : ''}${restored?.event ? `:restored-${restored.nonce}` : ''}`}
       event={editEvent}
       copyOf={copySource}
       calendars={displayCalendars}
@@ -326,11 +327,14 @@ function EventEditor({ page }: { page: CalendarPage }) {
       startInEditMode={modalStartsInEdit}
       defaultCalendarId={defaultCalendarIdForCreate}
       onSave={handleSaveEvent}
-      onDelete={handleDeleteEvent}
+      onDelete={askDeleteInEditor}
       onDuplicate={handleDuplicateEvent}
-      onRsvp={handleRsvp}
+      onRsvp={answerInEditor}
+      question={questionAt(page, "event", "editor", "shrink-0 border-t border-border px-6 py-4")}
       onMore={editEvent ? (anchor) => openEventContextMenuFrom(anchor, editEvent, "end") : undefined}
-      onDirtyChange={setEventEditorDirty}
+      onDraftChange={keepEventDraft}
+      onDiscard={discardEditors}
+      restore={restored?.event}
       onClose={closeEventEditor}
       currentUserEmails={userEmailsFor(editEvent ?? copySource)}
       isSubscriptionCalendar={isSubscriptionCalendar}
@@ -350,11 +354,11 @@ function taskEditor(page: CalendarPage) {
   const { isMobile } = page.shell;
   const { isSubscriptionCalendar } = page.data;
   const {
-    setShowTaskModal, editTask, setEditTask, defaultTaskDueDate, editTaskRevision, editTaskAutoFocus,
-    newTaskParent, setTaskEditorDirty,
+    editTask, defaultTaskDueDate, editTaskRevision, editTaskAutoFocus, newTaskParent, keepTaskDraft, restored,
   } = page.editors;
   const { openCreateSubtaskModal } = page.openEditors;
-  const { handleSaveTask, handleDeleteTask } = page.tasks;
+  const { handleSaveTask, askDeleteInTaskEditor } = page.tasks;
+  const { closeTaskEditor } = page.dismissal;
   const { displayCalendars } = page.visible;
   const taskEditorProps = {
     task: editTask,
@@ -364,15 +368,18 @@ function taskEditor(page: CalendarPage) {
     calendars: displayCalendars,
     isSubscriptionCalendar,
     onSave: handleSaveTask,
-    onDelete: handleDeleteTask,
-    onDirtyChange: setTaskEditorDirty,
-    onClose: () => { setShowTaskModal(false); setEditTask(null); },
+    onDelete: askDeleteInTaskEditor,
+    question: questionAt(page, "task", "editor", "shrink-0 border-t border-border px-4 py-3"),
+    onDraftChange: keepTaskDraft,
+    restore: restored?.task,
+    onClose: closeTaskEditor,
     isMobile,
     autoFocus: editTaskAutoFocus,
   };
-  const taskEditorKey = editTask
+  const taskEditorKey = (editTask
     ? `${editTask.id}:${editTaskRevision}`
-    : (newTaskParent ? `new-subtask:${newTaskParent.id}` : `new-task:${defaultTaskDueDate?.getTime() ?? ''}`);
+    : (newTaskParent ? `new-subtask:${newTaskParent.id}` : `new-task:${defaultTaskDueDate?.getTime() ?? ''}`))
+    + (restored?.task ? `:restored-${restored.nonce}` : "");
   return { taskEditorKey, taskEditorProps };
 }
 

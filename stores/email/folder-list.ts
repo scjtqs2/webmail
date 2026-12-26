@@ -17,8 +17,9 @@ import { useMessageListTabsStore } from "@/stores/message-list-tabs-store";
 import { activeListFilterCondition, activeListFilterKeywords, listFilters, type ListFilterFolder } from "@/lib/plugin-sandbox/list-filters";
 import { mailAccountKind } from "@/lib/plugin-sandbox/account-kind";
 import { isOnlyInMailboxes } from "@/lib/reply-drafts";
+import { usesPagedList } from "@/lib/accessibility-settings";
 import { READ_FILTER, UNREAD_FILTER, andFilters, unreadSectionSize, isUnreadFirstView, mergeUnreadSection, clampUnreadSectionPosition } from "@/lib/unread-first";
-import { resolveActionClient, resolveActionMailboxes, viewedClient } from "@/stores/email/routing";
+import { mailboxesInView, resolveActionClient, viewedClient } from "@/stores/email/routing";
 import { prepareFetchedRows } from "@/stores/email/scheduled";
 import type { EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
 
@@ -35,12 +36,14 @@ export function unreadFirstFor(
   mailbox: Mailbox | undefined,
   s: Pick<EmailStore, 'selectedKeyword' | 'searchQuery' | 'searchFilters' | 'isUnifiedView'>,
 ): boolean {
-  const { interfaceLayout, mvInboxType } = useSettingsStore.getState();
+  const settings = useSettingsStore.getState();
+  const { interfaceLayout, mvInboxType } = settings;
   return isUnreadFirstView({
     interfaceLayout,
     mvInboxType,
     mailboxRole: mailbox?.role,
     otherView: !!s.selectedKeyword || !!s.searchQuery || !isFilterEmpty(s.searchFilters) || s.isUnifiedView,
+    pagedList: usesPagedList(settings),
   });
 }
 
@@ -96,6 +99,12 @@ function pluginFilterFolder(get: StoreGet, mailbox: Mailbox): ListFilterFolder {
   };
 }
 
+/** The filters the user picked for the folder: the open category tab, the plugins' list filters and the team's. */
+function viewListFilter(get: StoreGet, mailbox: Mailbox | undefined): Record<string, unknown> | null {
+  const categoryFilter = useMessageListTabsStore.getState().getCategoryFilter(mailbox?.role);
+  return andFilters(andFilters(categoryFilter, pluginListFilter(get, mailbox)), teamListFilter(get, mailbox));
+}
+
 /**
  * What a folder's query ANDs in: the open category tab's filter, the
  * plugins' list filters the user turned on, and read mail only in the
@@ -105,9 +114,7 @@ export function folderListFilter(
   get: StoreGet, mailbox: Mailbox | undefined,
   s: Pick<EmailStore, 'selectedKeyword' | 'searchQuery' | 'searchFilters' | 'isUnifiedView'>,
 ): Record<string, unknown> | null {
-  const categoryFilter = useMessageListTabsStore.getState().getCategoryFilter(mailbox?.role);
-  const withPlugins = andFilters(andFilters(categoryFilter, pluginListFilter(get, mailbox)), teamListFilter(get, mailbox));
-  return andFilters(withPlugins, unreadFirstFor(mailbox, s) ? READ_FILTER : null);
+  return andFilters(viewListFilter(get, mailbox), unreadFirstFor(mailbox, s) ? READ_FILTER : null);
 }
 
 interface LoadedUnreadSection { emails: Email[]; total: number; position: number }
@@ -119,7 +126,7 @@ interface LoadedUnreadSection { emails: Email[]; total: number; position: number
 export async function loadUnreadSection(client: IJMAPClient, mailbox: Mailbox, get: StoreGet, position = 0): Promise<LoadedUnreadSection> {
   const effectiveClient = resolveActionClient(get, client);
   const accountId = mailbox.isShared ? mailbox.accountId : undefined;
-  const categoryFilter = andFilters(useMessageListTabsStore.getState().getCategoryFilter(mailbox.role), pluginListFilter(get, mailbox));
+  const viewFilter = viewListFilter(get, mailbox);
   const load = (from: number) => effectiveClient.getEmails(
     jmapIdOf(mailbox),
     accountId,
@@ -127,7 +134,7 @@ export async function loadUnreadSection(client: IJMAPClient, mailbox: Mailbox, g
     from,
     undefined,
     true,
-    andFilters(categoryFilter, UNREAD_FILTER) ?? undefined,
+    andFilters(viewFilter, UNREAD_FILTER) ?? undefined,
     [],
   );
   let result = await load(position);
@@ -167,7 +174,7 @@ export function refillAfterKeywordChange(get: StoreGet, client: IJMAPClient, cha
   const s = get();
   if (s.isUnifiedView || s.isScheduledView || s.selectedKeyword || s.searchQuery || !isFilterEmpty(s.searchFilters)) return;
   const sortKeywords = orderKeywords(s.listOrder);
-  const mailbox = listFilters().length > 0 ? resolveActionMailboxes(get).find((mb) => mb.id === s.selectedMailbox) : undefined;
+  const mailbox = listFilters().length > 0 ? mailboxesInView(get()).find((mb) => mb.id === s.selectedMailbox) : undefined;
   const filtered = mailbox ? activeListFilterKeywords(pluginFilterFolder(get, mailbox)) : null;
   if (![...changed].some((keyword) => sortKeywords.includes(keyword) || !!filtered?.has(keyword.toLowerCase()))) return;
   void s.refreshCurrentMailbox(client);

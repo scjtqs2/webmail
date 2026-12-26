@@ -20,7 +20,9 @@ import {
   baseSubject,
   deleteNote,
   ensureTeamLoaded,
+  flushSeen,
   loadConversation,
+  markConversationSeen,
   notesOf,
   onNotesArrived,
   pendingOf,
@@ -48,8 +50,19 @@ function bobNote(server: FakeTeamServer, key: string, text: string, extra: Parti
 const team = () => useTeamMailboxStore.getState().teams[ref.key];
 const target = { emailId: 'mail-1', key: 'orig-1@client.example', threadId: 't1', subject: 'Offer for the Mulberry project' };
 
-beforeEach(() => resetTeamMailboxStore());
-afterEach(() => resetTeamMailboxStore());
+/** Opens the team on a server with a notes folder. */
+async function loaded(server = new FakeTeamServer(), client: IJMAPClient = server.client()) {
+  server.addNotesFolder();
+  await ensureTeamLoaded(ref, client);
+  return { server, client };
+}
+
+function reset() {
+  resetTeamMailboxStore();
+  resetTeamNames();
+}
+beforeEach(reset);
+afterEach(reset);
 
 describe('who the notes are shared with', () => {
   function teamWith(rights: { mayShare?: boolean }) {
@@ -251,6 +264,24 @@ describe('live updates', () => {
     expect(rowNotesInfo(team(), 't1')).toEqual({ count: 2, unseen: true });
   });
 
+  it('keeps what was seen just before an account switch', async () => {
+    const server = new FakeTeamServer();
+    server.addNotesFolder();
+    localStorage.removeItem(`bulwark-team-seen:${ref.loginId}`);
+    const client = server.client();
+    await ensureTeamLoaded(ref, client);
+    // The first write is due at once, the next ones wait a minute.
+    await flushSeen(ref.loginId);
+    bobNote(server, target.key, 'new', {}, Date.now() + 5_000);
+    await applyChanges(ref.key);
+    expect(rowNotesInfo(team(), 't1').unseen).toBe(true);
+    markConversationSeen(ref.key, ['t1']);
+
+    resetTeamMailboxStore();
+    await ensureTeamLoaded(ref, client);
+    expect(rowNotesInfo(team(), 't1')).toEqual({ count: 1, unseen: false });
+  });
+
   it('ignores pushes for other accounts and other clients', async () => {
     const server = new FakeTeamServer();
     server.addNotesFolder();
@@ -336,28 +367,11 @@ describe('deleting', () => {
 });
 
 describe('assignments', () => {
-  const ref: TeamRef = { key: `login|${GROUP}`, loginId: 'login', accountId: GROUP, groupAddress: 'tm-team@example.org' };
   const email = {
     id: 'mail-1', messageId: ['<orig-1@client.example>'], threadId: 't1', subject: 'Offer for the Mulberry project',
     keywords: { $seen: true, '$assigned:ci': true } as Record<string, boolean>,
   };
-  const team = () => useTeamMailboxStore.getState().teams[ref.key];
   const entries = () => notesOf(team(), ['orig-1@client.example'], ['t1']).map((n) => ({ kind: n.kind, mentions: n.mentions }));
-
-  async function loaded(server = new FakeTeamServer(), client: IJMAPClient = server.client()) {
-    server.addNotesFolder();
-    await ensureTeamLoaded(ref, client);
-    return { server, client };
-  }
-
-  beforeEach(() => {
-    resetTeamMailboxStore();
-    resetTeamNames();
-  });
-  afterEach(() => {
-    resetTeamMailboxStore();
-    resetTeamNames();
-  });
 
   describe('assigning', () => {
     it('adds a person in one keyword write on the team\'s account, keeps whoever had it, then writes the timeline line', async () => {
@@ -585,23 +599,7 @@ describe('member entries of a team', () => {
   // in this team" once with a member entry in the notes folder, so the others
   // can @ and assign them before they wrote a note.
 
-  const ref: TeamRef = { key: `login|${GROUP}`, loginId: 'login', accountId: GROUP, groupAddress: 'tm-team@example.org' };
   const kinds = (server: FakeTeamServer) => [...server.notes.values()].map((n) => n.create['header:X-Bulwark-Note-Kind:asText']);
-
-  async function loaded(server = new FakeTeamServer(), client: IJMAPClient = server.client()) {
-    server.addNotesFolder();
-    await ensureTeamLoaded(ref, client);
-    return { server, client };
-  }
-
-  beforeEach(() => {
-    resetTeamMailboxStore();
-    resetTeamNames();
-  });
-  afterEach(() => {
-    resetTeamMailboxStore();
-    resetTeamNames();
-  });
 
   describe('member entries', () => {
     it('writes one entry about no message, with the user\'s id, once', async () => {

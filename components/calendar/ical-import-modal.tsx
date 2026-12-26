@@ -69,7 +69,6 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
   const [error, setError] = useState<string | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>(initialUrl ? "url" : "file");
   const [urlInput, setUrlInput] = useState(initialUrl || "");
-  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // The dialog opens on the drop zone, or on the address field for a link.
   const dropZoneRef = useRef<HTMLButtonElement>(null);
@@ -191,7 +190,6 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
     }
 
     setError(null);
-    setIsFetchingUrl(true);
     setIsParsing(true);
 
     try {
@@ -214,7 +212,6 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
 
       if (events.length === 0) {
         setError(t("no_events"));
-        setIsFetchingUrl(false);
         setIsParsing(false);
         return;
       }
@@ -225,7 +222,6 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
     } catch (err) {
       setError(err instanceof Error ? err.message : t("url_fetch_failed"));
     } finally {
-      setIsFetchingUrl(false);
       setIsParsing(false);
     }
   }, [urlInput, client, t, userZone]);
@@ -253,13 +249,24 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
 
     setStep("importing");
     const target = calendars.find((c) => c.id === calendarId);
+    let anyRefused = false;
     try {
       // With the user's addresses, a published event the user was not
       // invited to (a ticket) becomes the user's own; an invitation keeps
       // its organizer for the RSVP.
-      const count = await importEvents(client, eventsToImport, calendarId, { userEmails: userEmailsFor(target) });
+      const count = await importEvents(client, eventsToImport, calendarId, {
+        userEmails: userEmailsFor(target),
+        onRefused: (refused, reason) => {
+          anyRefused = true;
+          toast.error(t("refused", { count: refused, reason }));
+        },
+      });
       if (count === null) {
         // A plugin stopped the import and said why.
+        setStep("preview");
+        return;
+      }
+      if (count === 0 && anyRefused) {
         setStep("preview");
         return;
       }
@@ -398,13 +405,9 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
                     />
                     <Button
                       onClick={handleUrlFetch}
-                      disabled={!urlInput.trim() || isFetchingUrl}
+                      disabled={!urlInput.trim()}
                     >
-                      {isFetchingUrl ? (
-                        <Spinner size="sm" className="text-current" />
-                      ) : (
-                        t("fetch")
-                      )}
+                      {t("fetch")}
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">{t("url_hint")}</p>

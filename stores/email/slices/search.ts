@@ -12,13 +12,14 @@ import { searchUnifiedEmails, advancedSearchUnifiedEmails, searchCrossViewEmails
 import { isAllFoldersSearchScope } from "@/lib/search-scope-folders";
 import { buildTagViewAccountClients, buildUnifiedAccountClients, tagViewAccounts, unifiedScopeOptions } from "@/stores/email/account-clients";
 import { beginEmailListRequest, dropPageOnSearchEdit } from "@/stores/email/list-requests";
-import { mailboxesInView, resolveActionClient, resolveActionMailboxes } from "@/stores/email/routing";
+import { mailboxesInView, resolveActionClient } from "@/stores/email/routing";
 import { NO_SELECTION } from "@/stores/email/row-patches";
 import { LIST_HOOK_BUDGET_MS, prepareFetchedRows } from "@/stores/email/scheduled";
 import { emailStoreOf } from "@/stores/email/store-handle";
 import { acrossAccountsSearchOptions, currentSearchScopeDefault, pluginSearchResultIds, transformSearch, withSnippetBatches } from "@/stores/email/search-helpers";
 import { cancelEmailSearch, forgetProvidedSearchResults, highlightWhenSnippetsArrive, startProvidedSearchResults } from "@/stores/email/search-results";
 import type { EmailStore, StoreGet, StoreSet } from "@/stores/email/types";
+import { getEffectiveTimeZone } from "@/lib/timezone";
 
 /** A page of search results, from one account or several. */
 interface SearchPage {
@@ -93,7 +94,7 @@ async function findSearchPage(
   const { isUnifiedView, unifiedRole, crossView, searchMailboxId, selectedKeyword } = view;
   const { query, filters, advanced } = terms;
   const emailsPerPage = useSettingsStore.getState().emailsPerPage;
-  const fieldFilter = (mailboxId?: string) => buildJMAPFilter(query, askedFilters(get, filters), mailboxId, knownTagIds());
+  const fieldFilter = (mailboxId?: string) => buildJMAPFilter(query, askedFilters(get, filters), mailboxId, knownTagIds(), getEffectiveTimeZone());
   if (isUnifiedView && crossView) {
     const built = await buildUnifiedAccountClients(unifiedScopeOptions());
     if (!isCurrentSearch()) return undefined;
@@ -264,7 +265,7 @@ export function createSearchSlice(set: StoreSet, get: StoreGet): Pick<EmailStore
         const view = get();
         startProvidedSearchResults(search.query, view.searchFilters, { get, set });
         const terms: SearchTerms = { ...search, advanced: false };
-        const found = await findSearchPage(get, client, view, terms, () => resolveActionMailboxes(get), isCurrentSearch);
+        const found = await findSearchPage(get, client, view, terms, () => mailboxesInView(get()), isCurrentSearch);
         if (!found) return;
         const page = await finishSearchPage(client, found, { query: search.query, filters: view.searchFilters }, isCurrentSearch, get, stillShown);
         if (!page) return;
@@ -278,7 +279,7 @@ export function createSearchSlice(set: StoreSet, get: StoreGet): Pick<EmailStore
           isLoading: false,
           listError: null,
           searchAbortController: null,
-          ...(page.errors ? { unifiedErrors: page.errors } : {})
+          unifiedErrors: page.errors ?? new Map(),
         });
         highlightWhenSnippetsArrive(get, set, page.snippets);
       } catch (error) {
@@ -294,7 +295,7 @@ export function createSearchSlice(set: StoreSet, get: StoreGet): Pick<EmailStore
     advancedSearch: async (client, transformed) => {
       const view = get();
       const { searchQuery: typedQuery, searchFilters: typedFilters, searchMailboxId, isUnifiedView, selectedKeyword } = view;
-      const mailboxes = resolveActionMailboxes(get);
+      const mailboxes = mailboxesInView(get());
       const { controller, isCurrentSearch, stillShown } = beginSearchRun(view.searchAbortController, get);
       // See searchEmails: the rows stay, the loading state follows the request.
       set({ isLoadingMore: false, searchAbortController: controller });
@@ -341,7 +342,7 @@ export function createSearchSlice(set: StoreSet, get: StoreGet): Pick<EmailStore
           isLoading: false,
           listError: null,
           searchAbortController: null,
-          ...(page.errors ? { unifiedErrors: page.errors } : {})
+          unifiedErrors: page.errors ?? new Map(),
         });
         highlightWhenSnippetsArrive(get, set, page.snippets);
       } catch (error) {

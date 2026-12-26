@@ -49,29 +49,32 @@ export function useOpenAttachment() {
   const [previewAttachment, setPreviewAttachment] = useState<PreviewedAttachment | null>(null);
 
   // With a progress toast and Cancel (lib/attachments/download-progress).
-  const downloadAttachment = useCallback(async (client: IJMAPClient, { blobId, name, type }: OfficeAttachment, accountId?: string) => {
+  const downloadAttachment = useCallback(async (client: IJMAPClient, { blobId, name, type }: OfficeAttachment, accountId?: string): Promise<boolean> => {
     try {
       await withDownloadProgress(
         { title: t("email_viewer.downloading"), name, cancel: t("common.cancel") },
         (transfer) => client.downloadBlob(blobId, name, type, accountId, transfer),
       );
+      return true;
     } catch (error) {
       if (isDownloadCancelled(error)) {
         toast.info(t("files.download_canceled"));
-        return;
+        return false;
       }
       console.error("Failed to download attachment:", error);
       toast.error(t("files.download_error"));
+      return false;
     }
   }, [t]);
 
   // In the click up to where it opens: a browser opens a window for nothing else.
+  // Whether it was downloaded, and not shown.
   const openAttachment = useCallback(async (
     attachment: OfficeAttachment,
     { client, accountId, clientAccountId, policyAccount }: AttachmentSource,
     { forceDownload, linksOff, place }: OpenAttachmentOptions = {},
-  ): Promise<void> => {
-    if (!client) return;
+  ): Promise<boolean> => {
+    if (!client) return false;
     const account = clientAccountId ?? policyAccount ?? null;
     // Without downloads, whatever can be previewed is, and nothing else opens.
     const previews = !!place || useSettingsStore.getState().mailAttachmentAction === "preview" || !canDownload(account ?? { client });
@@ -80,13 +83,13 @@ export function useOpenAttachment() {
       if (isFilePreviewable(attachment.name, attachment.type)) {
         const login = clientAccountId ?? useAuthStore.getState().activeAccountId;
         const { blobId: id, ...rest } = attachment;
-        if (login && openPreview({ kind: "attachment", id, login, owner: accountId || client.getAccountId(), ...rest }, options)) return;
+        if (login && openPreview({ kind: "attachment", id, login, owner: accountId || client.getAccountId(), ...rest }, options)) return false;
         setPreviewAttachment({ blobId: attachment.blobId, name: attachment.name, type: attachment.type, accountId, client, linksOff, policyAccount: account });
-        return;
+        return false;
       }
-      if (openOfficeAttachment(attachment, { status: wopiStatus, client, accountId, login: clientAccountId }, options)) return;
+      if (openOfficeAttachment(attachment, { status: wopiStatus, client, accountId, login: clientAccountId }, options)) return false;
     }
-    await downloadAttachment(client, attachment, accountId);
+    return downloadAttachment(client, attachment, accountId);
   }, [wopiStatus, downloadAttachment, t]);
 
   const handlePreviewAttachmentDownload = useCallback(async () => {

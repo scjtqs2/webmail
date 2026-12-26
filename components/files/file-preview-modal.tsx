@@ -23,7 +23,7 @@ import { Watermark, useWatermarkText } from "@/components/device/watermark";
 import { shownFileName } from "@/lib/attachment-name";
 import { inlinePieces } from "@/lib/markdown-inline";
 import { sanitizeEmailBodyForIframe } from "@/lib/email-sanitization";
-import { attachmentFrameDocument, type AttachmentFramePolicy } from "@/lib/attachment-frame-document";
+import { attachmentFrameDocument } from "@/lib/attachment-frame-document";
 import { turnOffLinks, type LinksOffText } from "@/lib/phishing-links";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
@@ -34,7 +34,8 @@ import { printMessageInWindow } from "@/components/email/message-print-window";
 import { printLabels } from "@/components/email/conversation-print";
 
 /**
- * An HTML attachment as a document for a fully locked frame (sandbox="",
+ * The sanitised body of an HTML attachment: what the preview shows and Print
+ * prints. The preview is a document for a fully locked frame (sandbox="",
  * srcdoc): the sender's markup sanitised like a mail body, remote content
  * blocked under the same setting, and a CSP as the network backstop. It used
  * to be shown from a text/html blob: URL, which is a document of the webmail
@@ -43,11 +44,6 @@ import { printLabels } from "@/components/email/conversation-print";
  * (the mechanism of GHSA-xvjh-v9c6-qcvc), while nothing sanitised it or
  * stopped its remote images and meta refreshes.
  */
-export function htmlAttachmentDocument(html: string, blockRemote: boolean, linksOff?: LinksOffText, policy: AttachmentFramePolicy = { noPrint: false, noDownloads: false }): string {
-  return attachmentFrameDocument(htmlAttachmentBody(html, blockRemote, linksOff), blockRemote, policy);
-}
-
-/** The sanitised body of htmlAttachmentDocument: what the preview shows and Print prints. */
 function htmlAttachmentBody(html: string, blockRemote: boolean, linksOff?: LinksOffText): string {
   const clean = sanitizeEmailBodyForIframe(html, blockRemote).html;
   // An attachment of a message reported as phishing: its links are off too.
@@ -171,6 +167,7 @@ function processInline(text: string): React.ReactNode {
 
 export function FilePreviewModal({ name, onClose, onDownload, getFileContent, file, neighbours, linksOff, policyAccount, extraAction, autoPrint, source, layer, nested }: FilePreviewModalProps) {
   const t = useTranslations("files");
+  const tUx = useTranslations("ux_pim_files");
   const tCommon = useTranslations("common");
   const tViewer = useTranslations("email_viewer");
   const timeFormat = useSettingsStore((state) => state.timeFormat);
@@ -295,7 +292,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
           if (!cancelled) setContent(text);
         } else if (previewType === "html") {
           // Sanitised text in a srcdoc frame, like the .eml preview; never a
-          // blob: URL of the sender's bytes (see htmlAttachmentDocument).
+          // blob: URL of the sender's bytes (see htmlAttachmentBody).
           const text = await blob.text();
           if (!cancelled) setHtmlBody(htmlAttachmentBody(text, blockRemote, linksOffText));
         } else if (previewType === "eml") {
@@ -487,6 +484,13 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
           >
             {content}
           </pre>
+        )}
+
+        {!loading && !error && fileType === "unsupported" && (
+          <div className="bg-background rounded-lg p-8 max-w-sm w-full text-center" onClick={(e) => e.stopPropagation()}>
+            <p className="text-sm font-medium break-all" dir="auto">{name}</p>
+            <p className="mt-3 text-sm text-muted-foreground">{tUx("no_preview")}</p>
+          </div>
         )}
 
         {!loading && !error && fileType === "markdown" && content !== null && (

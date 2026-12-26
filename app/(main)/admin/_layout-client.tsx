@@ -13,8 +13,9 @@ import { setAdminRouter, useAdminLocation } from '@/hooks/use-admin-navigation';
 import { UnsavedChangesGuard } from './_unsaved-changes-guard';
 import { ToastContainer } from '@/components/ui/toast';
 import { ADMIN_SSO_ATTEMPT_KEY } from '@/lib/admin/sso-attempt';
-import { signInAsStalwartAdmin } from '@/lib/admin/stalwart-sign-in';
-import { useToastStore } from '@/stores/toast-store';
+import { takeNotice } from '@/lib/stored-record';
+import { endAdminSession, signInAsStalwartAdmin } from '@/lib/admin/stalwart-sign-in';
+import { toast, useToastStore } from '@/stores/toast-store';
 import dynamic from 'next/dynamic';
 
 const DelegatedConsole = dynamic(() => import('./_pages/delegated-console').then(m => m.DelegatedConsole));
@@ -31,13 +32,7 @@ function AdminToasts() {
  * page, and forgets it: the attempt ends here either way.
  */
 function takeSsoAttempt(): boolean {
-  try {
-    const attempted = sessionStorage.getItem(ADMIN_SSO_ATTEMPT_KEY) !== null;
-    sessionStorage.removeItem(ADMIN_SSO_ATTEMPT_KEY);
-    return attempted;
-  } catch {
-    return false;
-  }
+  return takeNotice(ADMIN_SSO_ATTEMPT_KEY);
 }
 
 /**
@@ -172,9 +167,23 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   }, [authenticated]);
 
   function handleLogout() {
+    const unsaved = useAdminUnsavedStore.getState().dirty;
     requestLeave(async () => {
-      await apiFetch('/api/admin/auth', { method: 'DELETE' });
-      router.replace('/admin/login');
+      let problem: string | null;
+      try {
+        const res = await endAdminSession();
+        const body: { error?: unknown } | null = res.ok ? null : await res.json().catch(() => null);
+        problem = res.ok ? null : typeof body?.error === 'string' ? body.error : tLogin('network_error');
+      } catch {
+        problem = tLogin('network_error');
+      }
+      if (!problem) {
+        router.replace('/admin/login');
+        return;
+      }
+      toast.error(problem);
+      // The page stays, and so do its edits: leaving it asks again.
+      useAdminUnsavedStore.setState((s) => ({ dirty: { ...unsaved, ...s.dirty } }));
     });
   }
 

@@ -32,19 +32,19 @@ vi.mock('@/stores/account-store', () => {
 const settingsAtStart = useSettingsStore.getState();
 afterEach(() => { useSettingsStore.setState(settingsAtStart, true); });
 
-describe('the first draw', () => {
-  const makeEmail = (id: string): Email => ({
-    id,
-    threadId: `thread-${id}`,
-    mailboxIds: { inbox: true },
-    keywords: { $seen: true },
-    size: 1000,
-    receivedAt: '2026-09-30T10:00:00Z',
-    from: [{ name: 'Alice', email: 'alice@example.com' }],
-    subject: `Mail ${id}`,
-    hasAttachment: false,
-  });
+const makeEmail = (id: string): Email => ({
+  id,
+  threadId: `thread-${id}`,
+  mailboxIds: { inbox: true },
+  keywords: { $seen: true },
+  size: 1000,
+  receivedAt: '2026-09-30T10:00:00Z',
+  from: [{ name: 'Alice', email: 'alice@example.com' }],
+  subject: `Mail ${id}`,
+  hasAttachment: false,
+});
 
+describe('the first draw', () => {
   const EMAILS = Array.from({ length: 30 }, (_, i) => makeEmail(`m${i}`));
 
   const element = HTMLElement.prototype as unknown as Record<string, unknown>;
@@ -210,19 +210,6 @@ describe('rows for shift-click ranges', () => {
 });
 
 describe('the scroll position', () => {
-
-  const makeEmail = (id: string): Email => ({
-    id,
-    threadId: `thread-${id}`,
-    mailboxIds: { inbox: true },
-    keywords: { $seen: true },
-    size: 1000,
-    receivedAt: '2026-09-30T10:00:00Z',
-    from: [{ name: 'Alice', email: 'alice@example.com' }],
-    subject: `Mail ${id}`,
-    hasAttachment: false,
-  });
-
   const INBOX = [makeEmail('a'), makeEmail('b')];
 
   // jsdom has no layout and no Element.scrollTo, which the list's virtualizer
@@ -600,6 +587,23 @@ describe('the Unread first inbox', () => {
       expect(headers).toHaveLength(2);
       expect(headers[0]).toContain('sections.unread');
       expect(headers[1]).toContain('sections.everything_else');
+    });
+
+    it('lists every row without sections in simple mode\'s paged list, and loads the whole inbox', () => {
+      const fetchEmails = vi.fn().mockResolvedValue(undefined);
+      useEmailStore.setState({ fetchEmails });
+      useAuthStore.setState({ client: {} as never });
+      useSettingsStore.setState({ mvUnreadSectionCollapsed: true, simpleMode: true, simpleModePagedList: true });
+      render(<EmailList emails={EMAILS} />);
+      expect(rowKeys()).toHaveLength(4);
+      // Loaded with the section, the list has only part of the unread mail.
+      expect(fetchEmails).toHaveBeenCalledWith(expect.anything(), 'inbox', { background: true });
+      // Paging ends: the section is loaded again, once.
+      fetchEmails.mockClear();
+      act(() => useEmailStore.setState({ unreadSection: null }));
+      act(() => useSettingsStore.setState({ simpleMode: false }));
+      expect(fetchEmails).toHaveBeenCalledTimes(1);
+      useAuthStore.setState({ client: null });
     });
 
     it('folds a section away from its header', () => {
