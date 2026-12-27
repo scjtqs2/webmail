@@ -418,7 +418,6 @@
     "detail_no_subject": "Intet emne",
     "detail_calendar": "Kalender",
     "detail_source": "Kilde",
-    "active_account": "Aktiv",
     "switching_account": "Skifter konto..."
   },
   "pwaLaunch": {
@@ -1935,7 +1934,10 @@
         "default": "Standard",
         "mountain_view": "Fuld bredde",
         "tabs": "Faner",
-        "tabs_narrow": "Kræver et bredere vindue"
+        "tabs_narrow": "Kræver et bredere vindue",
+        "tabs_theme": "Temaet {name} indretter hele vinduet til faner.",
+        "tabs_theme_use": "Brug {name}",
+        "tabs_theme_no": "Nej tak"
       },
       "animations": {
         "label": "Aktivér animationer",
@@ -3013,7 +3015,6 @@
       "title": "Mapper",
       "description": "Administrér dine e-mail-mapper og tildel standardroller",
       "folder_list": "Dine mapper",
-      "folder_list_description": "Klik på et mappeikon for at tilpasse det",
       "standard_roles": "Standard mapproller",
       "standard_roles_description": "Tildel hvilke mapper der bruges til standard postkasseroller som Indbakke, Sendt, Papirkurv osv.",
       "role_inbox": "Indbakke",
@@ -3387,7 +3388,8 @@
       "script_mode_title": "Dine filtre er et script",
       "managed_by_tooltip": "Administreres af {source}. Redigér det i den pågældende app, eller brug raw Sieve-editoren.",
       "server_rules": "Serverregler",
-      "server_rules_description": "Din mailudbyder har tilføjet dem. De kører før dine filtre og kan ikke ændres her.",
+      "also_in_script": "Også i dette script",
+      "marked_as": "Mærket som “{name}”",
       "quick_rule_names": {
         "move_sender": "Flyt fra {sender} til {folder}",
         "move_domain": "Flyt fra @{domain} til {folder}",
@@ -3562,6 +3564,9 @@
       },
       "preview": {
         "label": "Forhåndsvisning"
+      },
+      "account": {
+        "label": "Konto, der åbnes"
       }
     },
     "scoped": {
@@ -6468,7 +6473,6 @@
     "unstar": "Fjern fra favoritter",
     "expand_folder": "Udvid {name}",
     "collapse_folder": "Skjul {name}",
-    "sidebar_hint": "Favoritmapper og åbnede filer vises her.",
     "breadcrumbs": "Mappesti",
     "show_path": "Vis skjulte mapper i stien",
     "selected_count": "{count, plural, one {1 valgt} other {# valgt}}",
@@ -6508,7 +6512,11 @@
     "previous_file": "Forrige fil",
     "next_file": "Næste fil",
     "loading": "Indlæser…",
-    "name_taken": "Navnet bruges allerede i denne mappe."
+    "name_taken": "Navnet bruges allerede i denne mappe.",
+    "fit_width": "Tilpas til bredden",
+    "pdf_password": "Denne PDF er beskyttet med en adgangskode.",
+    "pdf_damaged": "Denne PDF er beskadiget og kan ikke vises.",
+    "always_open_account": "Åbn altid denne konto"
   },
   "ux_pim_files": {
     "conflict_title": "{name} findes allerede.",
@@ -8007,7 +8015,11 @@
       "compose_window_label": "Skriv altid beskeder i et nyt vindue",
       "compose_window_description": "Nye beskeder, svar, videresendelser og kladder åbnes i deres eget vindue i stedet for i hovedvinduet.",
       "restore_label": "Åbn vinduer igen ved start",
-      "restore_description": "Besked- og kladdevinduer, der var åbne, da du lukkede, kommer tilbage."
+      "restore_description": "Besked- og kladdevinduer, der var åbne, da du lukkede, kommer tilbage.",
+      "zoom_label": "Zoom",
+      "zoom_description": "For alle appens vinduer.",
+      "connection_label": "Forbindelse",
+      "connection_description": "Med din e-mailadresse eller via din organisations Bulwark."
     },
     "attachment": {
       "open": "Åbn",
@@ -8978,10 +8990,7 @@
     "remove": "Fjern plugin"
   },
   "plugin_safety": {
-    "section_title": "Regler fra {id}",
-    "section_description": "Tilføjet af et plugin, der ikke er installeret her. De gælder stadig for din post.",
     "section_remove": "Fjern",
-    "section_removed": "Regler fra {id} fjernet",
     "notice_label": "{title}, fra {plugin}",
     "uninstall_starts_once": "{name} er slået fra. Det starter én gang til med de tilladelser, du gav det, for at fjerne det, det har sat op på din konto."
   },
@@ -9884,7 +9893,6 @@
       "saved": "Plugins er gemt. Brugerne får ændringen, næste gang de åbner eller genindlæser Bulwark.",
       "upload_updated": "\"{name}\" er opdateret til {version}{warnings, plural, =0 {} one { (# advarsel)} other { (# advarsler)}}.",
       "upload_installed": "\"{name}\" er installeret{warnings, plural, =0 {} one { (# advarsel)} other { (# advarsler)}}.",
-      "page_description": "Plugins, der er installeret for alle brugere af denne Bulwark. Åbn et for at konfigurere det.",
       "upload": "Upload plugin",
       "review_update_title": "Opdater \"{name}\" til {version}?",
       "review_install_title": "Installer \"{name}\" {version}?",
@@ -10468,6 +10476,12 @@
       "activate_question": "Aktivér licensen for koden <mono>{code}</mono> på denne server?",
       "activate_sends": "Denne server sender koden til {host} og gemmer den licens, den får tilbage.",
       "activate_replaces": "Den licens, der er installeret nu, erstattes.",
+      "question_replace": "Det er en anden licens end den installerede. Den erstatter den.",
+      "question_first": "Kontrollér, hvis licens det er.",
+      "question_holder": "Daglige rapporter og supportforespørgsler går derefter til indehaveren.",
+      "new_licence": "Ny licens",
+      "installed_now": "Installeret nu",
+      "question_code_used": "Aktiveringskoden er nu brugt. Skal den bruges senere, så lav en ny på licenskontoen.",
       "activate": "Aktivér",
       "settings_damaged": "Denne kompilering af Bulwark har en defekt licensindstilling, så den tjekker ikke, om licenser i det gamle format har overskredet deres skæringsdato. Licenserne virker fortsat. Rapportér det til Bulwark-projektet: kun en ny udgivelse kan rette det.",
       "free_note": "Bulwark er fri software under AGPL. Alle funktioner virker uden licens, og en licens slår aldrig en funktion fra. En licens er et supportabonnement: afhængigt af pakken giver den tidlige sikkerhedsmeddelelser, LTS-udgivelserne, support med svartid og omtale som støtter.",

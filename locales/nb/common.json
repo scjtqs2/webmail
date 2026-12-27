@@ -418,7 +418,6 @@
     "detail_no_subject": "Uten emne",
     "detail_calendar": "Kalender",
     "detail_source": "Kilde",
-    "active_account": "Aktiv",
     "switching_account": "Bytter konto..."
   },
   "pwaLaunch": {
@@ -1935,7 +1934,10 @@
         "default": "Standard",
         "mountain_view": "Full bredde",
         "tabs": "Faner",
-        "tabs_narrow": "Krever et bredere vindu"
+        "tabs_narrow": "Krever et bredere vindu",
+        "tabs_theme": "Temaet {name} ordner hele vinduet for faner.",
+        "tabs_theme_use": "Bruk {name}",
+        "tabs_theme_no": "Nei takk"
       },
       "animations": {
         "label": "Aktiver animasjoner",
@@ -3017,7 +3019,6 @@
       "title": "Mapper",
       "description": "Administrer e-postmappene dine og tildel standardroller",
       "folder_list": "Dine mapper",
-      "folder_list_description": "Klikk på et mappeikon for å tilpasse det",
       "standard_roles": "Standardroller for mapper",
       "standard_roles_description": "Velg hvilke mapper som skal ha standardroller som innboks, sendt, papirkurv osv.",
       "role_inbox": "Innboks",
@@ -3391,7 +3392,8 @@
       "script_mode_title": "Filtrene dine er et skript",
       "managed_by_tooltip": "Denne regelen administreres av {source}. Rediger den der, eller bruk redigereren for rå Sieve-kode.",
       "server_rules": "Serverregler",
-      "server_rules_description": "E-postleverandøren din har lagt dem til. De kjører før filtrene dine og kan ikke endres her.",
+      "also_in_script": "Også i dette skriptet",
+      "marked_as": "Merket som «{name}»",
       "quick_rule_names": {
         "move_sender": "Flytt fra {sender} til {folder}",
         "move_domain": "Flytt fra @{domain} til {folder}",
@@ -3566,6 +3568,9 @@
       },
       "preview": {
         "label": "Forhåndsvisning"
+      },
+      "account": {
+        "label": "Konto som åpnes"
       }
     },
     "advanced_switch": {
@@ -6468,7 +6473,6 @@
     "unstar": "Fjern stjerne",
     "expand_folder": "Utvid {name}",
     "collapse_folder": "Skjul {name}",
-    "sidebar_hint": "Stjernemerk mapper og åpne filer for å finne dem her.",
     "breadcrumbs": "Mappesti",
     "show_path": "Vis skjulte mapper i stien",
     "selected_count": "{count, plural, one {1 valgt} other {# valgt}}",
@@ -6508,7 +6512,11 @@
     "previous_file": "Forrige fil",
     "next_file": "Neste fil",
     "loading": "Laster inn…",
-    "name_taken": "Navnet er allerede i bruk i denne mappen."
+    "name_taken": "Navnet er allerede i bruk i denne mappen.",
+    "fit_width": "Tilpass til bredden",
+    "pdf_password": "Denne PDF-en er beskyttet med et passord.",
+    "pdf_damaged": "Denne PDF-en er skadet og kan ikke vises.",
+    "always_open_account": "Åpne alltid denne kontoen"
   },
   "ux_pim_files": {
     "conflict_title": "{name} finnes allerede.",
@@ -8007,7 +8015,11 @@
       "compose_window_label": "Skriv alltid meldinger i et nytt vindu",
       "compose_window_description": "Nye meldinger, svar, videresendinger og utkast åpnes i sitt eget vindu i stedet for i hovedvinduet.",
       "restore_label": "Åpne vinduer på nytt ved start",
-      "restore_description": "Meldings- og utkastvinduer som var åpne da du avsluttet, kommer tilbake."
+      "restore_description": "Meldings- og utkastvinduer som var åpne da du avsluttet, kommer tilbake.",
+      "zoom_label": "Zoom",
+      "zoom_description": "For alle vinduene i appen.",
+      "connection_label": "Tilkobling",
+      "connection_description": "Med e-postadressen din eller via organisasjonens Bulwark."
     },
     "attachment": {
       "open": "Åpne",
@@ -8978,10 +8990,7 @@
     "remove": "Fjern utvidelse"
   },
   "plugin_safety": {
-    "section_title": "Regler fra {id}",
-    "section_description": "Lagt til av et programtillegg som ikke er installert her. De gjelder fortsatt for e-posten din.",
     "section_remove": "Fjern",
-    "section_removed": "Regler fra {id} fjernet",
     "notice_label": "{title}, fra {plugin}",
     "uninstall_starts_once": "{name} er slått av. Det starter én gang til med tillatelsene du ga det, for å fjerne det det har satt opp i kontoen din."
   },
@@ -9884,7 +9893,6 @@
       "saved": "Programtilleggene er lagret. Brukerne får endringen neste gang de åpner eller laster inn Bulwark på nytt.",
       "upload_updated": "«{name}» er oppdatert til {version}{warnings, plural, =0 {} one { (# advarsel)} other { (# advarsler)}}.",
       "upload_installed": "«{name}» er installert{warnings, plural, =0 {} one { (# advarsel)} other { (# advarsler)}}.",
-      "page_description": "Programtillegg som er installert for alle brukere av denne Bulwark. Åpne et for å sette det opp.",
       "upload": "Last opp programtillegg",
       "review_update_title": "Oppdatere «{name}» til {version}?",
       "review_install_title": "Installere «{name}» {version}?",
@@ -10468,6 +10476,12 @@
       "activate_question": "Aktivere lisensen for koden <mono>{code}</mono> på denne serveren?",
       "activate_sends": "Denne serveren sender koden til {host} og lagrer lisensen den får tilbake.",
       "activate_replaces": "Lisensen som er installert nå, erstattes.",
+      "question_replace": "Dette er en annen lisens enn den installerte. Den tar plassen til den.",
+      "question_first": "Kontroller hvem lisensen tilhører.",
+      "question_holder": "Daglige rapporter og støtteforespørsler går deretter til innehaveren.",
+      "new_licence": "Ny lisens",
+      "installed_now": "Installert nå",
+      "question_code_used": "Aktiveringskoden er nå brukt opp. Skal den brukes senere, lag en ny på lisenskontoen.",
       "activate": "Aktiver",
       "settings_damaged": "Denne versjonen av Bulwark har en ødelagt lisensinnstilling og kontrollerer derfor ikke om lisenser i det gamle formatet har passert sluttdatoen. Lisensene fortsetter å virke. Meld fra om dette til Bulwark-prosjektet: bare en ny versjon kan rette det.",
       "free_note": "Bulwark er fri programvare under AGPL. Alle funksjoner virker uten lisens, og en lisens slår aldri av noen av dem. En lisens er et supportabonnement: avhengig av planen gir den tidlige sikkerhetsvarsler, LTS-versjonene, support med svartid og oppføring som støttespiller.",

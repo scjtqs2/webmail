@@ -418,7 +418,6 @@
     "detail_no_subject": "Sem assunto",
     "detail_calendar": "Calendário",
     "detail_source": "Fonte",
-    "active_account": "Ativa",
     "switching_account": "Alternando conta..."
   },
   "pwaLaunch": {
@@ -1938,7 +1937,10 @@
         "default": "Padrão",
         "mountain_view": "Largura total",
         "tabs": "Abas",
-        "tabs_narrow": "Precisa de uma janela mais larga"
+        "tabs_narrow": "Precisa de uma janela mais larga",
+        "tabs_theme": "O tema {name} organiza toda a janela para as abas.",
+        "tabs_theme_use": "Usar {name}",
+        "tabs_theme_no": "Não, obrigado"
       },
       "animations": {
         "label": "Ativar animações",
@@ -3016,7 +3018,6 @@
       "title": "Pastas",
       "description": "Gerencie suas pastas de e-mail e atribua funções padrão",
       "folder_list": "Suas pastas",
-      "folder_list_description": "Clique no ícone de uma pasta para personalizá-la",
       "standard_roles": "Funções padrão de pastas",
       "standard_roles_description": "Defina quais pastas são utilizadas para funções padrão como Caixa de entrada, Enviados, Lixeira, etc.",
       "role_inbox": "Caixa de entrada",
@@ -3390,7 +3391,8 @@
       "script_mode_title": "Os seus filtros são um script",
       "managed_by_tooltip": "Gerenciado por {source}. Edite nesse aplicativo ou use o editor Sieve bruto.",
       "server_rules": "Regras do servidor",
-      "server_rules_description": "Foram adicionadas pelo seu provedor de e-mail. São aplicadas antes dos seus filtros e não podem ser alteradas aqui.",
+      "also_in_script": "Também neste script",
+      "marked_as": "Marcado como “{name}”",
       "quick_rule_names": {
         "move_sender": "Mover mensagens de {sender} para {folder}",
         "move_domain": "Mover mensagens de @{domain} para {folder}",
@@ -3565,6 +3567,9 @@
       },
       "preview": {
         "label": "Visualização"
+      },
+      "account": {
+        "label": "Conta a abrir"
       }
     },
     "search_placeholder": "Pesquisar configurações",
@@ -6117,7 +6122,6 @@
     "unstar": "Remover estrela",
     "expand_folder": "Expandir {name}",
     "collapse_folder": "Recolher {name}",
-    "sidebar_hint": "Adicione estrelas a pastas e abra arquivos para encontrá-los aqui.",
     "breadcrumbs": "Caminho da pasta",
     "show_path": "Mostrar pastas ocultas no caminho",
     "selected_count": "{count, plural, one {1 selecionado} other {# selecionados}}",
@@ -6157,7 +6161,11 @@
     "previous_file": "Arquivo anterior",
     "next_file": "Próximo arquivo",
     "loading": "Carregando…",
-    "name_taken": "Este nome já é usado nesta pasta."
+    "name_taken": "Este nome já é usado nesta pasta.",
+    "fit_width": "Ajustar à largura",
+    "pdf_password": "Este PDF está protegido por uma palavra-passe.",
+    "pdf_damaged": "Este PDF está danificado e não pode ser mostrado.",
+    "always_open_account": "Abrir sempre esta conta"
   },
   "ux_pim_files": {
     "conflict_title": "{name} já existe.",
@@ -8013,7 +8021,11 @@
       "compose_window_label": "Sempre escrever mensagens em uma nova janela",
       "compose_window_description": "Novas mensagens, respostas, encaminhamentos e rascunhos abrem em uma janela própria em vez da janela principal.",
       "restore_label": "Reabrir janelas ao iniciar",
-      "restore_description": "As janelas de mensagens e rascunhos que estavam abertas quando você saiu voltam a aparecer."
+      "restore_description": "As janelas de mensagens e rascunhos que estavam abertas quando você saiu voltam a aparecer.",
+      "zoom_label": "Zoom",
+      "zoom_description": "Para todas as janelas da aplicação.",
+      "connection_label": "Ligação",
+      "connection_description": "Com o seu endereço de e-mail ou através do Bulwark da sua organização."
     },
     "attachment": {
       "open": "Abrir",
@@ -8984,10 +8996,7 @@
     "remove": "Remover plugin"
   },
   "plugin_safety": {
-    "section_title": "Regras de {id}",
-    "section_description": "Adicionadas por um plugin que não está instalado aqui. Continuam a atuar no seu e-mail.",
     "section_remove": "Remover",
-    "section_removed": "Regras de {id} removidas",
     "notice_label": "{title}, de {plugin}",
     "uninstall_starts_once": "{name} está desativado. Inicia mais uma vez, com as permissões que lhe deu, para remover o que configurou na sua conta."
   },
@@ -9890,7 +9899,6 @@
       "saved": "Plugins salvos. Os usuários recebem a alteração na próxima vez que abrirem ou recarregarem o Bulwark.",
       "upload_updated": "“{name}” atualizado para {version}{warnings, plural, =0 {} one { (# aviso)} many { (# avisos)} other { (# avisos)}}.",
       "upload_installed": "“{name}” instalado{warnings, plural, =0 {} one { (# aviso)} many { (# avisos)} other { (# avisos)}}.",
-      "page_description": "Plugins instalados para todos os usuários deste Bulwark. Abra um para configurá-lo.",
       "upload": "Enviar plugin",
       "review_update_title": "Atualizar “{name}” para {version}?",
       "review_install_title": "Instalar “{name}” {version}?",
@@ -10474,6 +10482,12 @@
       "activate_question": "Ativar neste servidor a licença do código <mono>{code}</mono>?",
       "activate_sends": "Este servidor envia o código para {host} e armazena a licença que recebe de volta.",
       "activate_replaces": "A licença instalada atualmente é substituída.",
+      "question_replace": "Esta é uma licença diferente da instalada e passa a substituí-la.",
+      "question_first": "Confirme de quem é esta licença.",
+      "question_holder": "A partir daí, os relatórios diários e os pedidos de suporte vão para o titular.",
+      "new_licence": "Nova licença",
+      "installed_now": "Instalada agora",
+      "question_code_used": "O código de ativação já foi gasto. Para o usar mais tarde, crie um novo na conta de licenças.",
       "activate": "Ativar",
       "settings_damaged": "Esta build do Bulwark tem uma configuração de licença com defeito, por isso não verifica se as licenças no formato antigo passaram da data-limite. As licenças continuam funcionando. Informe isso ao projeto Bulwark: só uma nova versão pode corrigir o problema.",
       "free_note": "O Bulwark é software livre sob a AGPL. Todos os recursos funcionam sem licença, e uma licença nunca desativa nenhum. Uma licença é uma subscrição de suporte: conforme o plano, ela traz avisos de segurança antecipados, as versões LTS, suporte com tempo de resposta e uma menção como apoiador.",

@@ -418,7 +418,6 @@
     "detail_no_subject": "Bez predmetu",
     "detail_calendar": "Kalendár",
     "detail_source": "Zdroj",
-    "active_account": "Aktívny",
     "switching_account": "Prepínanie účtu..."
   },
   "pwaLaunch": {
@@ -1937,7 +1936,10 @@
         "default": "Predvolené",
         "mountain_view": "Celá šírka",
         "tabs": "Karty",
-        "tabs_narrow": "Vyžaduje širšie okno"
+        "tabs_narrow": "Vyžaduje širšie okno",
+        "tabs_theme": "Motív {name} usporiada celé okno pre karty.",
+        "tabs_theme_use": "Použiť {name}",
+        "tabs_theme_no": "Nie, ďakujem"
       },
       "animations": {
         "label": "Povoliť animácie",
@@ -3019,7 +3021,6 @@
       "title": "Priečinky",
       "description": "Správa priečinkov pošty a priradenie štandardných rolí",
       "folder_list": "Vaše priečinky",
-      "folder_list_description": "Kliknutím na ikonu priečinka ho upravíte",
       "standard_roles": "Štandardné roly priečinkov",
       "standard_roles_description": "Priraďte priečinky používané pre štandardné roly poštovej schránky.",
       "role_inbox": "Doručené",
@@ -3393,7 +3394,8 @@
       "script_mode_title": "Vaše filtre sú skript",
       "managed_by_tooltip": "Spravované aplikáciou {source}. Upravte to v danej aplikácii alebo použite editor zdrojového kódu Sieve.",
       "server_rules": "Pravidlá servera",
-      "server_rules_description": "Pridal ich váš poskytovateľ pošty. Bežia pred vašimi filtrami a tu sa nedajú zmeniť.",
+      "also_in_script": "Aj v tomto skripte",
+      "marked_as": "Označené ako „{name}“",
       "quick_rule_names": {
         "move_sender": "Presunúť od {sender} do {folder}",
         "move_domain": "Presunúť od @{domain} do {folder}",
@@ -3568,6 +3570,9 @@
       },
       "preview": {
         "label": "Náhľad"
+      },
+      "account": {
+        "label": "Otváraný účet"
       }
     },
     "advanced_switch": {
@@ -6470,7 +6475,6 @@
     "unstar": "Odstrániť z obľúbených",
     "expand_folder": "Rozbaliť {name}",
     "collapse_folder": "Zbaliť {name}",
-    "sidebar_hint": "Pridajte priečinky do obľúbených a otvárajte súbory, aby ste ich našli tu.",
     "breadcrumbs": "Cesta k priečinku",
     "show_path": "Zobraziť skryté priečinky v ceste",
     "selected_count": "{count, plural, one {Vybraná 1 položka} few {Vybrané # položky} many {Vybranej # položky} other {Vybraných # položiek}}",
@@ -6510,7 +6514,11 @@
     "previous_file": "Predchádzajúci súbor",
     "next_file": "Nasledujúci súbor",
     "loading": "Načítava sa…",
-    "name_taken": "Tento názov sa v tomto priečinku už používa."
+    "name_taken": "Tento názov sa v tomto priečinku už používa.",
+    "fit_width": "Prispôsobiť šírke",
+    "pdf_password": "Toto PDF je chránené heslom.",
+    "pdf_damaged": "Tento súbor PDF je poškodený a nedá sa zobraziť.",
+    "always_open_account": "Vždy otvoriť tento účet"
   },
   "ux_pim_files": {
     "conflict_title": "{name} už existuje.",
@@ -8009,7 +8017,11 @@
       "compose_window_label": "Vždy písať správy v novom okne",
       "compose_window_description": "Nové správy, odpovede, preposlania a koncepty sa otvárajú vo vlastnom okne namiesto hlavného okna.",
       "restore_label": "Pri spustení znova otvoriť okná",
-      "restore_description": "Okná správ a konceptov otvorené pri ukončení sa vrátia."
+      "restore_description": "Okná správ a konceptov otvorené pri ukončení sa vrátia.",
+      "zoom_label": "Priblíženie",
+      "zoom_description": "Pre všetky okná aplikácie.",
+      "connection_label": "Pripojenie",
+      "connection_description": "Pomocou vašej e-mailovej adresy alebo cez Bulwark vašej organizácie."
     },
     "attachment": {
       "open": "Otvoriť",
@@ -8980,10 +8992,7 @@
     "remove": "Odstrániť doplnok"
   },
   "plugin_safety": {
-    "section_title": "Pravidlá z {id}",
-    "section_description": "Pridal ich doplnok, ktorý tu nie je nainštalovaný. Na vašu poštu sa stále uplatňujú.",
     "section_remove": "Odstrániť",
-    "section_removed": "Pravidlá z {id} odstránené",
     "notice_label": "{title}, od {plugin}",
     "uninstall_starts_once": "{name} je vypnutý. Spustí sa ešte raz s oprávneniami, ktoré ste mu dali, aby odstránil, čo vo vašom účte nastavil."
   },
@@ -9886,7 +9895,6 @@
       "saved": "Doplnky sú uložené. Používatelia dostanú zmenu, keď nabudúce otvoria alebo znova načítajú Bulwark.",
       "upload_updated": "„{name}“ aktualizovaný na {version}{warnings, plural, =0 {} one { (# varovanie)} few { (# varovania)} many { (# varovania)} other { (# varovaní)}}.",
       "upload_installed": "„{name}“ nainštalovaný{warnings, plural, =0 {} one { (# varovanie)} few { (# varovania)} many { (# varovania)} other { (# varovaní)}}.",
-      "page_description": "Doplnky nainštalované pre všetkých používateľov tohto Bulwarku. Otvorte doplnok a nastavte ho.",
       "upload": "Nahrať doplnok",
       "review_update_title": "Aktualizovať „{name}“ na {version}?",
       "review_install_title": "Nainštalovať „{name}“ {version}?",
@@ -10470,6 +10478,12 @@
       "activate_question": "Aktivovať na tomto serveri licenciu pre kód <mono>{code}</mono>?",
       "activate_sends": "Tento server odošle kód na {host} a uloží licenciu, ktorú dostane späť.",
       "activate_replaces": "Aktuálne nainštalovaná licencia sa nahradí.",
+      "question_replace": "Toto je iná licencia než nainštalovaná. Nahradí ju.",
+      "question_first": "Skontrolujte, komu táto licencia patrí.",
+      "question_holder": "Denné hlásenia a žiadosti o podporu potom pôjdu jej držiteľovi.",
+      "new_licence": "Nová licencia",
+      "installed_now": "Teraz nainštalovaná",
+      "question_code_used": "Aktivačný kód je týmto spotrebovaný. Ak ho budete potrebovať neskôr, vytvorte si v účte licencií nový.",
       "activate": "Aktivovať",
       "settings_damaged": "Toto zostavenie Bulwarku má poškodené nastavenie licencie, a preto nekontroluje, či licencie v starom formáte neprekročili svoj hraničný dátum. Licencie fungujú ďalej. Nahláste to, prosím, projektu Bulwark: opraviť to môže len nové vydanie.",
       "free_note": "Bulwark je slobodný softvér pod licenciou AGPL. Každá funkcia funguje bez licencie a licencia žiadnu nikdy nevypne. Licencia je predplatné podpory: podľa plánu prináša včasné bezpečnostné upozornenia, vydania LTS, podporu s dobou odozvy a uvedenie medzi podporovateľmi.",

@@ -1877,7 +1877,10 @@
         "default": "ברירת מחדל",
         "mountain_view": "רוחב מלא",
         "tabs": "לשוניות",
-        "tabs_narrow": "נדרש חלון רחב יותר"
+        "tabs_narrow": "נדרש חלון רחב יותר",
+        "tabs_theme": "ערכת הנושא {name} מסדרת את כל החלון עבור לשוניות.",
+        "tabs_theme_use": "שימוש ב-{name}",
+        "tabs_theme_no": "לא, תודה"
       },
       "animations": {
         "label": "הפעל אנימציות",
@@ -2955,7 +2958,6 @@
       "title": "תיקיות",
       "description": "נהל את תיקיות הדוא\"ל שלך והקצה תפקידים סטנדרטיים",
       "folder_list": "התיקיות שלך",
-      "folder_list_description": "לחץ על סמל תיקיה כדי להתאים אותו",
       "standard_roles": "תפקידי תיקייה סטנדרטיים",
       "standard_roles_description": "הקצה אילו תיקיות משמשות לתפקידי תיבת דואר סטנדרטיים כמו Inbox, Sent, Trash וכו׳.",
       "role_inbox": "תיבת דואר נכנס",
@@ -3267,7 +3269,8 @@
       "script_mode_title": "המסננים שלך הם סקריפט",
       "managed_by_tooltip": "מנוהל על ידי {source}. ערוך אותו ביישום זה, או השתמש בעורך Sieve הגולמי.",
       "server_rules": "כללי שרת",
-      "server_rules_description": "ספק הדואר שלך הוסיף אותם. הם פועלים לפני המסננים שלך ואי אפשר לשנות אותם כאן.",
+      "also_in_script": "גם בסקריפט הזה",
+      "marked_as": "מסומן בשם “{name}”",
       "quick_rule_names": {
         "move_sender": "העבר מ-{sender} אל {folder}",
         "move_domain": "העבר מ-@{domain} אל {folder}",
@@ -3442,6 +3445,9 @@
       },
       "preview": {
         "label": "תצוגה מקדימה"
+      },
+      "account": {
+        "label": "החשבון שייפתח"
       }
     },
     "search_placeholder": "חפש בהגדרות",
@@ -5975,7 +5981,6 @@
     "unstar": "הסר כוכב",
     "expand_folder": "הרחב את {name}",
     "collapse_folder": "כווץ את {name}",
-    "sidebar_hint": "סמן תיקיות בכוכב ופתח קבצים כדי למצוא אותם כאן.",
     "breadcrumbs": "נתיב התיקייה",
     "show_path": "הצג תיקיות מוסתרות בנתיב",
     "selected_count": "{count, plural, one {פריט אחד נבחר} two {2 נבחרו} other {# נבחרו}}",
@@ -6015,7 +6020,11 @@
     "previous_file": "הקובץ הקודם",
     "next_file": "הקובץ הבא",
     "loading": "טוען…",
-    "name_taken": "השם הזה כבר בשימוש בתיקייה הזו."
+    "name_taken": "השם הזה כבר בשימוש בתיקייה הזו.",
+    "fit_width": "התאמה לרוחב",
+    "pdf_password": "קובץ PDF זה מוגן בסיסמה.",
+    "pdf_damaged": "קובץ ה-PDF הזה פגום ואי אפשר להציג אותו.",
+    "always_open_account": "לפתוח תמיד את החשבון הזה"
   },
   "ux_pim_files": {
     "conflict_title": "{name} כבר קיים.",
@@ -6162,7 +6171,6 @@
     "detail_no_subject": "אין נושא",
     "detail_calendar": "לוח שנה",
     "detail_source": "מקור",
-    "active_account": "פעיל",
     "switching_account": "החלפת חשבון…"
   },
   "pwaLaunch": {
@@ -8009,7 +8017,11 @@
       "compose_window_label": "תמיד לכתוב הודעות בחלון חדש",
       "compose_window_description": "הודעות חדשות, תשובות, העברות וטיוטות נפתחות בחלון משלהן במקום בחלון הראשי.",
       "restore_label": "פתיחה מחדש של חלונות בהפעלה",
-      "restore_description": "חלונות הודעות וטיוטות שהיו פתוחים ביציאה חוזרים."
+      "restore_description": "חלונות הודעות וטיוטות שהיו פתוחים ביציאה חוזרים.",
+      "zoom_label": "הגדלה והקטנה",
+      "zoom_description": "לכל חלונות היישום.",
+      "connection_label": "חיבור",
+      "connection_description": "באמצעות כתובת הדוא״ל שלכם או דרך Bulwark של הארגון שלכם."
     },
     "attachment": {
       "open": "פתיחה",
@@ -8980,10 +8992,7 @@
     "remove": "הסרת התוסף"
   },
   "plugin_safety": {
-    "section_title": "כללים מ-{id}",
-    "section_description": "נוספו על ידי תוסף שאינו מותקן כאן. הם עדיין פועלים על הדואר שלך.",
     "section_remove": "הסרה",
-    "section_removed": "הכללים מ-{id} הוסרו",
     "notice_label": "{title}, מאת {plugin}",
     "uninstall_starts_once": "{name} כבוי. הוא יופעל פעם נוספת, עם ההרשאות שנתת לו, כדי להסיר את מה שהגדיר בחשבון שלך."
   },
@@ -9886,7 +9895,6 @@
       "saved": "התוספים נשמרו. המשתמשים יקבלו את השינוי בפעם הבאה שיפתחו או יטענו מחדש את Bulwark.",
       "upload_updated": "״{name}״ עודכן לגרסה {version}{warnings, plural, =0 {} one { (אזהרה אחת)} two { (שתי אזהרות)} other { (# אזהרות)}}.",
       "upload_installed": "״{name}״ הותקן{warnings, plural, =0 {} one { (אזהרה אחת)} two { (שתי אזהרות)} other { (# אזהרות)}}.",
-      "page_description": "תוספים שמותקנים לכל המשתמשים של Bulwark זה. פתח תוסף כדי להגדיר אותו.",
       "upload": "העלאת תוסף",
       "review_update_title": "לעדכן את ״{name}״ לגרסה {version}?",
       "review_install_title": "להתקין את ״{name}״ {version}?",
@@ -10470,6 +10478,12 @@
       "activate_question": "להפעיל בשרת הזה את הרישיון של הקוד <mono>{code}</mono>?",
       "activate_sends": "השרת הזה שולח את הקוד אל {host} ושומר את הרישיון שהוא מקבל בחזרה.",
       "activate_replaces": "הרישיון המותקן כעת יוחלף.",
+      "question_replace": "זה רישיון שונה מזה שמותקן. הוא יחליף אותו.",
+      "question_first": "בדקו של מי הרישיון הזה.",
+      "question_holder": "מעתה הדוחות היומיים ופניות התמיכה יישלחו אל בעל הרישיון.",
+      "new_licence": "רישיון חדש",
+      "installed_now": "מותקן כעת",
+      "question_code_used": "קוד ההפעלה נוצל כעת. לשימוש בהמשך, צרו קוד חדש בחשבון הרישיונות.",
       "activate": "הפעלה",
       "settings_damaged": "בבנייה הזו של Bulwark יש הגדרת רישוי פגומה, ולכן היא לא בודקת אם רישיונות בפורמט הישן עברו את תאריך התפוגה שלהם. הרישיונות ממשיכים לעבוד. דווח על כך לפרויקט Bulwark: רק גרסה חדשה יכולה לתקן זאת.",
       "free_note": "Bulwark היא תוכנה חופשית תחת AGPL. כל התכונות עובדות בלי רישיון, ורישיון אף פעם לא משבית תכונה. רישיון הוא מינוי תמיכה: בהתאם לתוכנית הוא כולל הודעות אבטחה מוקדמות, את גרסאות ה-LTS, תמיכה עם זמן תגובה ורישום כתומך.",

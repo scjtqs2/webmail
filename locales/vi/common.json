@@ -418,7 +418,6 @@
     "detail_no_subject": "Không có tiêu đề",
     "detail_calendar": "Lịch",
     "detail_source": "Nguồn",
-    "active_account": "Đang hoạt động",
     "switching_account": "Đang chuyển đổi tài khoản..."
   },
   "pwaLaunch": {
@@ -1940,7 +1939,10 @@
         "default": "Mặc định",
         "mountain_view": "Toàn chiều rộng",
         "tabs": "Tab",
-        "tabs_narrow": "Cần cửa sổ rộng hơn"
+        "tabs_narrow": "Cần cửa sổ rộng hơn",
+        "tabs_theme": "Chủ đề {name} sắp xếp toàn bộ cửa sổ cho các tab.",
+        "tabs_theme_use": "Dùng {name}",
+        "tabs_theme_no": "Không, cảm ơn"
       },
       "animations": {
         "label": "Bật hiệu ứng chuyển động",
@@ -3022,7 +3024,6 @@
       "title": "Thư mục",
       "description": "Quản lý thư mục email của bạn và phân công vai trò tiêu chuẩn",
       "folder_list": "Thư mục của bạn",
-      "folder_list_description": "Nhấp vào biểu tượng thư mục để tùy chỉnh nó",
       "standard_roles": "Vai trò thư mục tiêu chuẩn",
       "standard_roles_description": "Chỉ định thư mục nào được sử dụng cho các vai trò hộp thư tiêu chuẩn như Hộp thư đến, Đã gửi, Thùng rác, v.v.",
       "role_inbox": "Hộp thư đến",
@@ -3396,7 +3397,8 @@
       "script_mode_title": "Bộ lọc của bạn là một script",
       "managed_by_tooltip": "Do {source} quản lý. Hãy chỉnh sửa trong ứng dụng đó hoặc dùng trình chỉnh sửa mã Sieve.",
       "server_rules": "Quy tắc máy chủ",
-      "server_rules_description": "Nhà cung cấp thư của bạn đã thêm các quy tắc này. Chúng chạy trước bộ lọc của bạn và không thể thay đổi ở đây.",
+      "also_in_script": "Cũng có trong script này",
+      "marked_as": "Được ghi là “{name}”",
       "quick_rule_names": {
         "move_sender": "Chuyển từ {sender} tới {folder}",
         "move_domain": "Chuyển từ @{domain} sang {folder}",
@@ -3571,6 +3573,9 @@
       },
       "preview": {
         "label": "Xem trước"
+      },
+      "account": {
+        "label": "Tài khoản cần mở"
       }
     },
     "advanced_switch": {
@@ -6473,7 +6478,6 @@
     "unstar": "Xóa dấu sao",
     "expand_folder": "Mở rộng {name}",
     "collapse_folder": "Thu gọn {name}",
-    "sidebar_hint": "Gắn dấu sao cho thư mục và mở tệp để tìm chúng tại đây.",
     "breadcrumbs": "Đường dẫn thư mục",
     "show_path": "Hiển thị các thư mục ẩn trong đường dẫn",
     "selected_count": "{count, plural, one {1 đã chọn} other {# đã chọn}}",
@@ -6513,7 +6517,11 @@
     "previous_file": "Tệp trước",
     "next_file": "Tệp tiếp theo",
     "loading": "Đang tải…",
-    "name_taken": "Tên này đã được dùng trong thư mục này."
+    "name_taken": "Tên này đã được dùng trong thư mục này.",
+    "fit_width": "Vừa chiều rộng",
+    "pdf_password": "Tệp PDF này được bảo vệ bằng mật khẩu.",
+    "pdf_damaged": "Tệp PDF này bị hỏng và không thể hiển thị.",
+    "always_open_account": "Luôn mở tài khoản này"
   },
   "ux_pim_files": {
     "conflict_title": "{name} đã tồn tại.",
@@ -8012,7 +8020,11 @@
       "compose_window_label": "Luôn soạn thư trong cửa sổ mới",
       "compose_window_description": "Thư mới, thư trả lời, thư chuyển tiếp và bản nháp mở trong cửa sổ riêng thay vì trong cửa sổ chính.",
       "restore_label": "Mở lại cửa sổ khi khởi động",
-      "restore_description": "Các cửa sổ thư và bản nháp đang mở khi thoát sẽ trở lại."
+      "restore_description": "Các cửa sổ thư và bản nháp đang mở khi thoát sẽ trở lại.",
+      "zoom_label": "Thu phóng",
+      "zoom_description": "Cho mọi cửa sổ của ứng dụng.",
+      "connection_label": "Kết nối",
+      "connection_description": "Bằng địa chỉ email của bạn hoặc qua Bulwark của tổ chức bạn."
     },
     "attachment": {
       "open": "Mở",
@@ -8983,10 +8995,7 @@
     "remove": "Gỡ plugin"
   },
   "plugin_safety": {
-    "section_title": "Quy tắc từ {id}",
-    "section_description": "Do một plugin chưa được cài ở đây thêm vào. Chúng vẫn áp dụng cho thư của bạn.",
     "section_remove": "Gỡ bỏ",
-    "section_removed": "Đã gỡ quy tắc từ {id}",
     "notice_label": "{title}, từ {plugin}",
     "uninstall_starts_once": "{name} đang tắt. Nó sẽ chạy thêm một lần với các quyền bạn đã cấp để gỡ những gì nó đã thiết lập trong tài khoản của bạn."
   },
@@ -9889,7 +9898,6 @@
       "saved": "Đã lưu plugin. Người dùng sẽ nhận thay đổi khi họ mở hoặc tải lại Bulwark lần tới.",
       "upload_updated": "Đã cập nhật “{name}” lên {version}{warnings, plural, =0 {} other { (# cảnh báo)}}.",
       "upload_installed": "Đã cài đặt “{name}”{warnings, plural, =0 {} other { (# cảnh báo)}}.",
-      "page_description": "Các plugin được cài đặt cho mọi người dùng của Bulwark này. Mở một plugin để cấu hình.",
       "upload": "Tải plugin lên",
       "review_update_title": "Cập nhật “{name}” lên {version}?",
       "review_install_title": "Cài đặt “{name}” {version}?",
@@ -10473,6 +10481,12 @@
       "activate_question": "Kích hoạt giấy phép cho mã <mono>{code}</mono> trên máy chủ này?",
       "activate_sends": "Máy chủ này gửi mã tới {host} và lưu giấy phép nhận về.",
       "activate_replaces": "Giấy phép đang cài đặt sẽ bị thay thế.",
+      "question_replace": "Đây là giấy phép khác với giấy phép đã cài và sẽ thay thế nó.",
+      "question_first": "Hãy kiểm tra giấy phép này là của ai.",
+      "question_holder": "Từ đó, báo cáo hằng ngày và yêu cầu hỗ trợ sẽ được gửi đến chủ giấy phép.",
+      "new_licence": "Giấy phép mới",
+      "installed_now": "Đang cài đặt",
+      "question_code_used": "Mã kích hoạt đã được dùng. Để dùng sau, hãy tạo mã mới trong tài khoản giấy phép.",
       "activate": "Kích hoạt",
       "settings_damaged": "Bản dựng Bulwark này có một cài đặt giấy phép bị hỏng, nên không kiểm tra được các giấy phép định dạng cũ đã quá hạn chót hay chưa. Giấy phép vẫn hoạt động. Vui lòng báo lỗi này cho dự án Bulwark: chỉ có bản phát hành mới mới sửa được.",
       "free_note": "Bulwark là phần mềm tự do theo giấy phép AGPL. Mọi tính năng đều hoạt động mà không cần giấy phép, và giấy phép không bao giờ tắt tính năng nào. Giấy phép là một gói hỗ trợ: tùy theo gói, bạn nhận được thông báo bảo mật sớm, các bản phát hành LTS, hỗ trợ có thời gian phản hồi và có tên trong danh sách người ủng hộ.",

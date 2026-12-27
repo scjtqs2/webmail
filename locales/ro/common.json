@@ -418,7 +418,6 @@
     "detail_no_subject": "Fără subiect",
     "detail_calendar": "Calendar",
     "detail_source": "Sursă",
-    "active_account": "Activ",
     "switching_account": "Se schimbă contul..."
   },
   "pwaLaunch": {
@@ -1938,7 +1937,10 @@
         "default": "Implicit",
         "mountain_view": "Lățime completă",
         "tabs": "File",
-        "tabs_narrow": "Necesită o fereastră mai lată"
+        "tabs_narrow": "Necesită o fereastră mai lată",
+        "tabs_theme": "Tema {name} aranjează toată fereastra pentru file.",
+        "tabs_theme_use": "Folosește {name}",
+        "tabs_theme_no": "Nu, mulțumesc"
       },
       "animations": {
         "label": "Activați animațiile",
@@ -3020,7 +3022,6 @@
       "title": "Dosare",
       "description": "Gestionați-vă folderele de e-mail și atribuiți roluri standard",
       "folder_list": "Dosarele dvs.",
-      "folder_list_description": "Faceți clic pe pictograma unui dosar pentru a-l personaliza",
       "standard_roles": "Rolurile standard ale folderelor",
       "standard_roles_description": "Stabiliți care sunt folderele utilizate pentru rolurile standard ale căsuței poștale, cum ar fi „Inbox”, „Sent”, „Trash” etc.",
       "role_inbox": "Primite",
@@ -3394,7 +3395,8 @@
       "script_mode_title": "Filtrele dvs. sunt un script",
       "managed_by_tooltip": "Gestionat de {source}. Editați-l în acea aplicație sau utilizați editorul brut Sieve.",
       "server_rules": "Reguli ale serverului",
-      "server_rules_description": "Le-a adăugat furnizorul dvs. de e-mail. Rulează înaintea filtrelor dvs. și nu pot fi modificate aici.",
+      "also_in_script": "Tot în acest script",
+      "marked_as": "Marcat ca „{name}”",
       "quick_rule_names": {
         "move_sender": "Mută de la {sender} în {folder}",
         "move_domain": "Mută de la @{domain} în {folder}",
@@ -3569,6 +3571,9 @@
       },
       "preview": {
         "label": "Previzualizare"
+      },
+      "account": {
+        "label": "Contul de deschis"
       }
     },
     "advanced_switch": {
@@ -6471,7 +6476,6 @@
     "unstar": "Elimină steaua",
     "expand_folder": "Extinde {name}",
     "collapse_folder": "Restrânge {name}",
-    "sidebar_hint": "Marchează folderele cu stea și deschide fișiere pentru a le găsi aici.",
     "breadcrumbs": "Calea folderului",
     "show_path": "Afișează folderele ascunse din cale",
     "selected_count": "{count, plural, one {1 selectat} few {# selectate} other {# selectate}}",
@@ -6511,7 +6515,11 @@
     "previous_file": "Fișierul anterior",
     "next_file": "Fișierul următor",
     "loading": "Se încarcă…",
-    "name_taken": "Acest nume este deja folosit în acest dosar."
+    "name_taken": "Acest nume este deja folosit în acest dosar.",
+    "fit_width": "Potrivire la lățime",
+    "pdf_password": "Acest PDF este protejat cu o parolă.",
+    "pdf_damaged": "Acest PDF este deteriorat și nu poate fi afișat.",
+    "always_open_account": "Deschide mereu acest cont"
   },
   "ux_pim_files": {
     "conflict_title": "{name} există deja.",
@@ -8010,7 +8018,11 @@
       "compose_window_label": "Scrie mereu mesajele într-o fereastră nouă",
       "compose_window_description": "Mesajele noi, răspunsurile, redirecționările și ciornele se deschid într-o fereastră proprie în loc de fereastra principală.",
       "restore_label": "Redeschide ferestrele la pornire",
-      "restore_description": "Ferestrele de mesaje și ciorne deschise la ieșire revin."
+      "restore_description": "Ferestrele de mesaje și ciorne deschise la ieșire revin.",
+      "zoom_label": "Zoom",
+      "zoom_description": "Pentru toate ferestrele aplicației.",
+      "connection_label": "Conexiune",
+      "connection_description": "Cu adresa ta de e-mail sau prin Bulwark-ul organizației tale."
     },
     "attachment": {
       "open": "Deschide",
@@ -8981,10 +8993,7 @@
     "remove": "Eliminați pluginul"
   },
   "plugin_safety": {
-    "section_title": "Reguli din {id}",
-    "section_description": "Adăugate de un plugin care nu este instalat aici. Se aplică în continuare mesajelor tale.",
     "section_remove": "Elimină",
-    "section_removed": "Reguli din {id} eliminate",
     "notice_label": "{title}, de la {plugin}",
     "uninstall_starts_once": "{name} este oprit. Pornește încă o dată, cu permisiunile pe care i le-ai dat, pentru a elimina ce a configurat în contul tău."
   },
@@ -9887,7 +9896,6 @@
       "saved": "Pluginurile au fost salvate. Utilizatorii primesc modificarea data viitoare când deschid sau reîncarcă Bulwark.",
       "upload_updated": "„{name}” a fost actualizat la {version}{warnings, plural, =0 {} one { (# avertisment)} few { (# avertismente)} other { (# de avertismente)}}.",
       "upload_installed": "„{name}” a fost instalat{warnings, plural, =0 {} one { (# avertisment)} few { (# avertismente)} other { (# de avertismente)}}.",
-      "page_description": "Pluginuri instalate pentru toți utilizatorii acestui Bulwark. Deschideți unul pentru a-l configura.",
       "upload": "Încarcă un plugin",
       "review_update_title": "Actualizați „{name}” la {version}?",
       "review_install_title": "Instalați „{name}” {version}?",
@@ -10471,6 +10479,12 @@
       "activate_question": "Activați licența pentru codul <mono>{code}</mono> pe acest server?",
       "activate_sends": "Acest server trimite codul către {host} și stochează licența pe care o primește înapoi.",
       "activate_replaces": "Licența instalată acum este înlocuită.",
+      "question_replace": "Aceasta este o altă licență decât cea instalată și îi ia locul.",
+      "question_first": "Verificați a cui este această licență.",
+      "question_holder": "De atunci, rapoartele zilnice și solicitările de asistență ajung la titularul ei.",
+      "new_licence": "Licența nouă",
+      "installed_now": "Instalată acum",
+      "question_code_used": "Codul de activare este acum consumat. Pentru mai târziu, creați unul nou în contul de licențe.",
       "activate": "Activează",
       "settings_damaged": "Această compilare a Bulwark are o setare de licență defectă, așa că nu verifică dacă licențele în format vechi și-au depășit data limită. Licențele continuă să funcționeze. Vă rugăm să raportați acest lucru proiectului Bulwark: doar o versiune nouă poate rezolva problema.",
       "free_note": "Bulwark este software liber sub licența AGPL. Toate funcțiile merg fără licență, iar o licență nu dezactivează niciodată vreuna. O licență este un abonament de suport: în funcție de planul de abonament, aduce notificări de securitate timpurii, versiunile LTS, suport cu timp de răspuns și o mențiune ca susținător.",

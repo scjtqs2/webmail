@@ -418,7 +418,6 @@
     "detail_no_subject": "Brez zadeve",
     "detail_calendar": "Koledar",
     "detail_source": "Vir",
-    "active_account": "Aktiven",
     "switching_account": "Menjava računa..."
   },
   "pwaLaunch": {
@@ -1942,7 +1941,10 @@
         "default": "Privzeto",
         "mountain_view": "Polna širina",
         "tabs": "Zavihki",
-        "tabs_narrow": "Potrebuje širše okno"
+        "tabs_narrow": "Potrebuje širše okno",
+        "tabs_theme": "Tema {name} razporedi celotno okno za zavihke.",
+        "tabs_theme_use": "Uporabi {name}",
+        "tabs_theme_no": "Ne, hvala"
       },
       "animations": {
         "label": "Vklopi animacije",
@@ -3024,7 +3026,6 @@
       "title": "Mape",
       "description": "Upravljajte mape in jim dodelite standardne vloge",
       "folder_list": "Vaše mape",
-      "folder_list_description": "Kliknite ikono mape, da jo prilagodite",
       "standard_roles": "Standardne vloge map",
       "standard_roles_description": "Določite, katere mape se uporabljajo za standardne vloge, kot so Prejeto, Poslano, Koš itd.",
       "role_inbox": "Prejeto",
@@ -3398,7 +3399,8 @@
       "script_mode_title": "Vaši filtri so skript",
       "managed_by_tooltip": "Upravlja {source}. Uredite ga v tej aplikaciji ali uporabite urejevalnik skripte Sieve.",
       "server_rules": "Strežniška pravila",
-      "server_rules_description": "Dodal jih je vaš ponudnik pošte. Izvedejo se pred vašimi filtri in jih tukaj ni mogoče spremeniti.",
+      "also_in_script": "Tudi v tem skriptu",
+      "marked_as": "Označeno kot »{name}«",
       "quick_rule_names": {
         "move_sender": "Premakni od {sender} v {folder}",
         "move_domain": "Premakni od @{domain} v {folder}",
@@ -3573,6 +3575,9 @@
       },
       "preview": {
         "label": "Predogled"
+      },
+      "account": {
+        "label": "Račun za odpiranje"
       }
     },
     "advanced_switch": {
@@ -6475,7 +6480,6 @@
     "unstar": "Odstrani zvezdico",
     "expand_folder": "Razširi {name}",
     "collapse_folder": "Strni {name}",
-    "sidebar_hint": "Mape označite z zvezdico in odpirajte datoteke, da jih najdete tukaj.",
     "breadcrumbs": "Pot mape",
     "show_path": "Pokaži skrite mape v poti",
     "selected_count": "{count, plural, one {Izbran 1} two {Izbrana #} few {Izbrani #} other {Izbranih #}}",
@@ -6515,7 +6519,11 @@
     "previous_file": "Prejšnja datoteka",
     "next_file": "Naslednja datoteka",
     "loading": "Nalaganje…",
-    "name_taken": "To ime je v tej mapi že uporabljeno."
+    "name_taken": "To ime je v tej mapi že uporabljeno.",
+    "fit_width": "Prilagodi širini",
+    "pdf_password": "Ta PDF je zaščiten z geslom.",
+    "pdf_damaged": "Ta PDF je poškodovan in ga ni mogoče prikazati.",
+    "always_open_account": "Vedno odpri ta račun"
   },
   "ux_pim_files": {
     "conflict_title": "{name} že obstaja.",
@@ -8014,7 +8022,11 @@
       "compose_window_label": "Sporočila vedno piši v novem oknu",
       "compose_window_description": "Nova sporočila, odgovori, posredovanja in osnutki se odprejo v svojem oknu namesto v glavnem oknu.",
       "restore_label": "Ob zagonu znova odpri okna",
-      "restore_description": "Okna sporočil in osnutkov, ki so bila odprta ob izhodu, se vrnejo."
+      "restore_description": "Okna sporočil in osnutkov, ki so bila odprta ob izhodu, se vrnejo.",
+      "zoom_label": "Povečava",
+      "zoom_description": "Za vsa okna aplikacije.",
+      "connection_label": "Povezava",
+      "connection_description": "Z vašim e-poštnim naslovom ali prek Bulwarka vaše organizacije."
     },
     "attachment": {
       "open": "Odpri",
@@ -8985,10 +8997,7 @@
     "remove": "Odstrani vtičnik"
   },
   "plugin_safety": {
-    "section_title": "Pravila iz {id}",
-    "section_description": "Dodal jih je vtičnik, ki tu ni nameščen. Še vedno veljajo za vašo pošto.",
     "section_remove": "Odstrani",
-    "section_removed": "Pravila iz {id} odstranjena",
     "notice_label": "{title}, od {plugin}",
     "uninstall_starts_once": "{name} je izklopljen. Še enkrat se zažene, z dovoljenji, ki ste mu jih dali, da odstrani, kar je nastavil v vašem računu."
   },
@@ -9891,7 +9900,6 @@
       "saved": "Vtičniki so shranjeni. Uporabniki dobijo spremembo, ko naslednjič odprejo ali znova naložijo Bulwark.",
       "upload_updated": "»{name}« posodobljen na {version}{warnings, plural, =0 {} one { (# opozorilo)} two { (# opozorili)} few { (# opozorila)} other { (# opozoril)}}.",
       "upload_installed": "»{name}« nameščen{warnings, plural, =0 {} one { (# opozorilo)} two { (# opozorili)} few { (# opozorila)} other { (# opozoril)}}.",
-      "page_description": "Vtičniki, nameščeni za vse uporabnike tega Bulwarka. Odprite vtičnik, da ga nastavite.",
       "upload": "Naloži vtičnik",
       "review_update_title": "Posodobim »{name}« na {version}?",
       "review_install_title": "Namestim »{name}« {version}?",
@@ -10475,6 +10483,12 @@
       "activate_question": "Aktiviram licenco za kodo <mono>{code}</mono> na tem strežniku?",
       "activate_sends": "Ta strežnik pošlje kodo na {host} in shrani licenco, ki jo dobi nazaj.",
       "activate_replaces": "Trenutno nameščena licenca bo zamenjana.",
+      "question_replace": "To je druga licenca kot nameščena. Zamenjala jo bo.",
+      "question_first": "Preverite, čigava je ta licenca.",
+      "question_holder": "Od takrat gredo dnevna poročila in zahtevki za podporo njenemu imetniku.",
+      "new_licence": "Nova licenca",
+      "installed_now": "Trenutno nameščena",
+      "question_code_used": "Aktivacijska koda je zdaj porabljena. Za pozneje ustvarite novo v računu licenc.",
       "activate": "Aktiviraj",
       "settings_damaged": "Ta gradnja Bulwarka ima poškodovano nastavitev licence, zato ne preverja, ali so licence v starem zapisu prekoračile mejni datum. Licence delujejo naprej. Prosimo, sporočite to projektu Bulwark: popraviti to lahko le nova izdaja.",
       "free_note": "Bulwark je prosta programska oprema z licenco AGPL. Vsaka funkcija deluje brez licence in licenca nobene nikoli ne izklopi. Licenca je naročnina na podporo: glede na paket prinaša zgodnja varnostna obvestila, izdaje LTS, podporo z odzivnim časom in navedbo med podporniki.",

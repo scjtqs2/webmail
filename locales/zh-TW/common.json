@@ -418,7 +418,6 @@
     "detail_no_subject": "無主題",
     "detail_calendar": "行事曆",
     "detail_source": "來源",
-    "active_account": "使用中",
     "switching_account": "正在切換帳號…"
   },
   "pwaLaunch": {
@@ -1937,7 +1936,10 @@
         "default": "預設",
         "mountain_view": "全寬",
         "tabs": "分頁",
-        "tabs_narrow": "需要更寬的視窗"
+        "tabs_narrow": "需要更寬的視窗",
+        "tabs_theme": "佈景主題「{name}」會依分頁排列整個視窗。",
+        "tabs_theme_use": "使用 {name}",
+        "tabs_theme_no": "不用了"
       },
       "animations": {
         "label": "啟用動畫",
@@ -3019,7 +3021,6 @@
       "title": "信件匣",
       "description": "管理郵件信件匣並指派標準角色",
       "folder_list": "您的信件匣",
-      "folder_list_description": "點擊信件匣圖示即可自訂",
       "standard_roles": "標準信件匣角色",
       "standard_roles_description": "指派哪些信件匣作為收件匣、寄件備份、垃圾桶等標準角色。",
       "role_inbox": "收件匣",
@@ -3393,7 +3394,8 @@
       "script_mode_title": "你的篩選器是一段指令碼",
       "managed_by_tooltip": "由 {source} 管理。請在該應用程式中編輯，或使用原始 Sieve 編輯器。",
       "server_rules": "伺服器規則",
-      "server_rules_description": "這些規則由您的郵件服務商新增，會在您的篩選器之前執行，無法在此變更。",
+      "also_in_script": "此指令碼中的其他內容",
+      "marked_as": "標示為「{name}」",
       "quick_rule_names": {
         "move_sender": "將 {sender} 的郵件移至 {folder}",
         "move_domain": "將 @{domain} 的郵件移至 {folder}",
@@ -3568,6 +3570,9 @@
       },
       "preview": {
         "label": "預覽"
+      },
+      "account": {
+        "label": "要開啟的帳號"
       }
     },
     "advanced_switch": {
@@ -6470,7 +6475,6 @@
     "unstar": "從我的最愛移除",
     "expand_folder": "展開 {name}",
     "collapse_folder": "收合 {name}",
-    "sidebar_hint": "將資料夾加入我的最愛或開啟檔案後，就能在這裡找到它們。",
     "breadcrumbs": "資料夾路徑",
     "show_path": "顯示路徑中隱藏的資料夾",
     "selected_count": "{count, plural, other {已選取 # 個}}",
@@ -6510,7 +6514,11 @@
     "previous_file": "上一個檔案",
     "next_file": "下一個檔案",
     "loading": "載入中…",
-    "name_taken": "此資料夾中已使用該名稱。"
+    "name_taken": "此資料夾中已使用該名稱。",
+    "fit_width": "符合寬度",
+    "pdf_password": "此 PDF 受密碼保護。",
+    "pdf_damaged": "此 PDF 已損毀，無法顯示。",
+    "always_open_account": "一律開啟此帳號"
   },
   "ux_pim_files": {
     "conflict_title": "{name} 已存在。",
@@ -8009,7 +8017,11 @@
       "compose_window_label": "一律在新視窗中撰寫郵件",
       "compose_window_description": "新郵件、回覆、轉寄和草稿會在獨立的視窗中開啟，而不是在主視窗中。",
       "restore_label": "啟動時重新開啟視窗",
-      "restore_description": "結束時開啟的郵件和草稿視窗會恢復。"
+      "restore_description": "結束時開啟的郵件和草稿視窗會恢復。",
+      "zoom_label": "縮放",
+      "zoom_description": "適用於應用程式的所有視窗。",
+      "connection_label": "連線",
+      "connection_description": "使用您的電子郵件地址，或透過您組織的 Bulwark。"
     },
     "attachment": {
       "open": "開啟",
@@ -8980,10 +8992,7 @@
     "remove": "移除外掛"
   },
   "plugin_safety": {
-    "section_title": "來自 {id} 的規則",
-    "section_description": "由此處未安裝的外掛程式新增，仍會套用到你的郵件。",
     "section_remove": "移除",
-    "section_removed": "已移除來自 {id} 的規則",
     "notice_label": "{title}，來自 {plugin}",
     "uninstall_starts_once": "{name} 已關閉。它會以你授予的權限再啟動一次，以移除它在你帳戶中設定的內容。"
   },
@@ -9886,7 +9895,6 @@
       "saved": "外掛程式已儲存。使用者會在下次開啟或重新載入 Bulwark 時收到變更。",
       "upload_updated": "已將「{name}」更新至 {version}{warnings, plural, =0 {} other {（# 個警告）}}。",
       "upload_installed": "已安裝「{name}」{warnings, plural, =0 {} other {（# 個警告）}}。",
-      "page_description": "為此 Bulwark 的所有使用者安裝的外掛程式。開啟一個外掛程式即可進行設定。",
       "upload": "上傳外掛程式",
       "review_update_title": "要將「{name}」更新至 {version} 嗎？",
       "review_install_title": "要安裝「{name}」{version} 嗎？",
@@ -10470,6 +10478,12 @@
       "activate_question": "要在此伺服器上啟用代碼 <mono>{code}</mono> 對應的授權嗎？",
       "activate_sends": "此伺服器會將代碼傳送到 {host}，並儲存傳回的授權。",
       "activate_replaces": "目前安裝的授權將被取代。",
+      "question_replace": "這是與已安裝授權不同的另一份授權，將取代原有授權。",
+      "question_first": "請確認這份授權屬於誰。",
+      "question_holder": "此後，每日回報與支援請求會傳送給其持有者。",
+      "new_licence": "新授權",
+      "installed_now": "目前已安裝",
+      "question_code_used": "啟用碼現已用掉。如需日後使用，請在授權帳戶中產生新的啟用碼。",
       "activate": "啟用",
       "settings_damaged": "此 Bulwark 組建中的授權設定已損壞，因此不會檢查舊格式的授權是否已超過截止日期。授權會繼續有效。請將此問題回報給 Bulwark 專案：只有新版本才能修正。",
       "free_note": "Bulwark 是依據 AGPL 發布的自由軟體。所有功能無需授權即可使用，授權也絕不會關閉任何功能。授權是一種支援訂閱：視方案而定，可提供提前安全通知、LTS 版本、有回應時間承諾的支援，以及列為支持者。",

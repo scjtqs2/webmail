@@ -418,7 +418,6 @@
     "detail_no_subject": "Bez temata",
     "detail_calendar": "Kalendārs",
     "detail_source": "Avots",
-    "active_account": "Aktīvs",
     "switching_account": "Notiek konta pārslēgšana..."
   },
   "pwaLaunch": {
@@ -1934,7 +1933,10 @@
         "default": "Noklusējuma",
         "mountain_view": "Pilns platums",
         "tabs": "Cilnes",
-        "tabs_narrow": "Nepieciešams platāks logs"
+        "tabs_narrow": "Nepieciešams platāks logs",
+        "tabs_theme": "Tēma {name} pielāgo visu logu cilnēm.",
+        "tabs_theme_use": "Izmantot {name}",
+        "tabs_theme_no": "Nē, paldies"
       },
       "animations": {
         "label": "Iespējot animācijas",
@@ -3012,7 +3014,6 @@
       "title": "Mapes",
       "description": "Pārvaldiet pasta mapes un piešķiriet tām lomas",
       "folder_list": "Jūsu mapes",
-      "folder_list_description": "Noklikšķiniet uz mapes ikonas, lai to konfigurētu",
       "standard_roles": "Standarta mapju lomas",
       "standard_roles_description": "Piešķiriet mapes tādām lomām kā Iesūtne, Nosūtītie, Atkritne utt.",
       "role_inbox": "Iesūtne",
@@ -3386,7 +3387,8 @@
       "script_mode_title": "Jūsu filtri ir skripts",
       "managed_by_tooltip": "Pārvalda {source}. Rediģējiet to šajā lietotnē vai izmantojiet neapstrādāto Sieve redaktoru.",
       "server_rules": "Servera noteikumi",
-      "server_rules_description": "Tos pievienoja jūsu pasta pakalpojuma sniedzējs. Tie darbojas pirms jūsu filtriem, un šeit tos mainīt nevar.",
+      "also_in_script": "Šajā skriptā ir arī",
+      "marked_as": "Atzīmēts kā “{name}”",
       "quick_rule_names": {
         "move_sender": "Pārvietot no {sender} uz {folder}",
         "move_domain": "Pārvietot no @{domain} uz {folder}",
@@ -3561,6 +3563,9 @@
       },
       "preview": {
         "label": "Priekšskatījums"
+      },
+      "account": {
+        "label": "Atveramais konts"
       }
     },
     "search_placeholder": "Meklēt iestatījumos",
@@ -6113,7 +6118,6 @@
     "unstar": "Noņemt zvaigznīti",
     "expand_folder": "Izvērst {name}",
     "collapse_folder": "Sakļaut {name}",
-    "sidebar_hint": "Atzīmējiet mapes ar zvaigznīti un atveriet failus, lai tos atrastu šeit.",
     "breadcrumbs": "Mapes ceļš",
     "show_path": "Rādīt ceļā paslēptās mapes",
     "selected_count": "{count, plural, zero {Atlasīti #} one {Atlasīts #} other {Atlasīti #}}",
@@ -6153,7 +6157,11 @@
     "previous_file": "Iepriekšējais fails",
     "next_file": "Nākamais fails",
     "loading": "Ielādē…",
-    "name_taken": "Šis nosaukums šajā mapē jau ir aizņemts."
+    "name_taken": "Šis nosaukums šajā mapē jau ir aizņemts.",
+    "fit_width": "Pielāgot platumam",
+    "pdf_password": "Šis PDF ir aizsargāts ar paroli.",
+    "pdf_damaged": "Šis PDF ir bojāts, un to nevar parādīt.",
+    "always_open_account": "Vienmēr atvērt šo kontu"
   },
   "ux_pim_files": {
     "conflict_title": "{name} jau pastāv.",
@@ -8009,7 +8017,11 @@
       "compose_window_label": "Vienmēr rakstīt ziņojumus jaunā logā",
       "compose_window_description": "Jauni ziņojumi, atbildes, pārsūtījumi un melnraksti tiek atvērti atsevišķā logā, nevis galvenajā logā.",
       "restore_label": "Startējot atkal atvērt logus",
-      "restore_description": "Ziņojumu un melnrakstu logi, kas bija atvērti izejot, atgriežas."
+      "restore_description": "Ziņojumu un melnrakstu logi, kas bija atvērti izejot, atgriežas.",
+      "zoom_label": "Tālummaiņa",
+      "zoom_description": "Visiem lietotnes logiem.",
+      "connection_label": "Savienojums",
+      "connection_description": "Ar jūsu e-pasta adresi vai caur jūsu organizācijas Bulwark."
     },
     "attachment": {
       "open": "Atvērt",
@@ -8980,10 +8992,7 @@
     "remove": "Noņemt spraudni"
   },
   "plugin_safety": {
-    "section_title": "Kārtulas no {id}",
-    "section_description": "Pievienojis spraudnis, kas šeit nav instalēts. Tās joprojām darbojas ar jūsu pastu.",
     "section_remove": "Noņemt",
-    "section_removed": "Kārtulas no {id} noņemtas",
     "notice_label": "{title}, no {plugin}",
     "uninstall_starts_once": "{name} ir izslēgts. Tas startēs vēl vienu reizi ar jūsu dotajām atļaujām, lai noņemtu to, ko tas iestatīja jūsu kontā."
   },
@@ -9886,7 +9895,6 @@
       "saved": "Spraudņi saglabāti. Lietotāji saņems izmaiņas, kad nākamreiz atvērs vai pārlādēs Bulwark.",
       "upload_updated": "Spraudnis “{name}” atjaunināts uz versiju {version}{warnings, plural, =0 {} zero { (# brīdinājumi)} one { (# brīdinājums)} other { (# brīdinājumi)}}.",
       "upload_installed": "Spraudnis “{name}” instalēts{warnings, plural, =0 {} zero { (# brīdinājumi)} one { (# brīdinājums)} other { (# brīdinājumi)}}.",
-      "page_description": "Spraudņi, kas instalēti visiem šī Bulwark lietotājiem. Atveriet kādu, lai to konfigurētu.",
       "upload": "Augšupielādēt spraudni",
       "review_update_title": "Vai atjaunināt “{name}” uz versiju {version}?",
       "review_install_title": "Vai instalēt “{name}” {version}?",
@@ -10470,6 +10478,12 @@
       "activate_question": "Aktivizēt šajā serverī licenci kodam <mono>{code}</mono>?",
       "activate_sends": "Šis serveris nosūta kodu uz {host} un saglabā saņemto licenci.",
       "activate_replaces": "Pašlaik instalētā licence tiks aizstāta.",
+      "question_replace": "Šī ir cita licence, nevis instalētā. Tā aizstās to.",
+      "question_first": "Pārbaudiet, kam šī licence pieder.",
+      "question_holder": "Turpmāk ikdienas atskaites un atbalsta pieprasījumi nonāks pie tās turētāja.",
+      "new_licence": "Jaunā licence",
+      "installed_now": "Pašlaik instalētā",
+      "question_code_used": "Aktivizācijas kods tagad ir izlietots. Lai to izmantotu vēlāk, licenču kontā izveidojiet jaunu.",
       "activate": "Aktivizēt",
       "settings_damaged": "Šajā Bulwark būvējumā ir bojāts licences iestatījums, tāpēc tas nepārbauda, vai vecā formāta licencēm ir beidzies termiņš. Licences turpina darboties. Lūdzu, ziņojiet par to Bulwark projektam: to var labot tikai jauns laidiens.",
       "free_note": "Bulwark ir brīva programmatūra ar AGPL licenci. Visas funkcijas darbojas bez licences, un licence nekad nevienu no tām neizslēdz. Licence ir atbalsta abonements: atkarībā no plāna tā sniedz agrīnus drošības paziņojumus, LTS laidienus, atbalstu ar garantētu reakcijas laiku un iekļaušanu atbalstītāju sarakstā.",

@@ -1,3 +1,4 @@
+import { draggedData } from '@/lib/__tests__/helpers/drag-transfer';
 import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Calendar, CalendarEvent } from '@/lib/jmap/types';
@@ -546,7 +547,7 @@ function dropOnMonthDay(day: RegExp, event: CalendarEvent) {
   const cell = monthCell(day);
   if (!cell) throw new Error(`no cell ${day}`);
   const json = JSON.stringify({ type: 'calendar-event', eventId: event.id, originalStart: event.start, duration: event.duration });
-  fireEvent.drop(cell, { dataTransfer: { types: ['application/x-calendar-event'], getData: () => json } });
+  fireEvent.drop(cell, { dataTransfer: draggedData({ 'application/x-calendar-event': json }) });
 }
 
 describe('CalendarApp dragging', () => {
@@ -896,6 +897,7 @@ describe('CalendarApp on touch screens', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Standup/ })[0]);
     const view = await screen.findByRole('dialog', { name: 'Standup' });
     fireEvent.click(within(view).getByRole('button', { name: 'toolbar.more' }));
+    fireEvent.click(await screen.findByTestId('ctx-more'));
     expect(await screen.findByRole('menuitem', { name: 'events.export_ics' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'events.copy_title' })).toBeInTheDocument();
   });
@@ -925,6 +927,7 @@ describe('CalendarApp event menu', () => {
     const moreButton = within(popup).getByRole('button', { name: 'toolbar.more' });
     fireEvent.click(moreButton);
 
+    fireEvent.click(await screen.findByTestId('ctx-more'));
     const copyTitle = await screen.findByRole('menuitem', { name: 'events.copy_title' });
     fireEvent.click(copyTitle);
 
@@ -1288,7 +1291,7 @@ describe('a webcal link opened on an account without calendars', () => {
     });
     useAccountStore.setState({
       accounts: [
-        { id: 'acc', isConnected: true }, { id: 'work', isConnected: true }, { id: 'home', isConnected: true },
+        ...['acc', 'work', 'home'].map((id) => ({ id, email: `${id}@example.com`, isConnected: true })),
       ] as never,
     });
     useCalendarStore.setState({ supportsCalendar: false, calendars: [] } as never);

@@ -418,7 +418,6 @@
     "detail_no_subject": "Bez tematu",
     "detail_calendar": "Kalendarz",
     "detail_source": "Źródło",
-    "active_account": "Aktywne",
     "switching_account": "Przełączanie konta..."
   },
   "pwaLaunch": {
@@ -1935,7 +1934,10 @@
         "default": "Domyślny",
         "mountain_view": "Pełna szerokość",
         "tabs": "Karty",
-        "tabs_narrow": "Wymaga szerszego okna"
+        "tabs_narrow": "Wymaga szerszego okna",
+        "tabs_theme": "Motyw {name} układa całe okno pod karty.",
+        "tabs_theme_use": "Użyj {name}",
+        "tabs_theme_no": "Nie, dziękuję"
       },
       "animations": {
         "label": "Włącz animacje",
@@ -3013,7 +3015,6 @@
       "title": "Foldery",
       "description": "Zarządzaj folderami poczty i przypisuj standardowe role",
       "folder_list": "Twoje foldery",
-      "folder_list_description": "Kliknij ikonę folderu, aby go dostosować",
       "standard_roles": "Standardowe role folderów",
       "standard_roles_description": "Przypisz foldery używane dla standardowych ról skrzynki, takich jak Odebrane, Wysłane, Kosz itp.",
       "role_inbox": "Odebrane",
@@ -3387,7 +3388,8 @@
       "script_mode_title": "Twoje filtry są skryptem",
       "managed_by_tooltip": "Zarządzane przez {source}. Edytuj w tej aplikacji lub użyj surowego edytora Sieve.",
       "server_rules": "Reguły serwera",
-      "server_rules_description": "Dodał je Twój dostawca poczty. Działają przed Twoimi filtrami i nie można ich tu zmienić.",
+      "also_in_script": "Także w tym skrypcie",
+      "marked_as": "Oznaczone jako „{name}”",
       "quick_rule_names": {
         "move_sender": "Przenoś od {sender} do {folder}",
         "move_domain": "Przenoś od @{domain} do {folder}",
@@ -3562,6 +3564,9 @@
       },
       "preview": {
         "label": "Podgląd"
+      },
+      "account": {
+        "label": "Otwierane konto"
       }
     },
     "search_placeholder": "Szukaj ustawień",
@@ -6114,7 +6119,6 @@
     "unstar": "Usuń gwiazdkę",
     "expand_folder": "Rozwiń {name}",
     "collapse_folder": "Zwiń {name}",
-    "sidebar_hint": "Oznaczaj foldery gwiazdką i otwieraj pliki, aby znaleźć je tutaj.",
     "breadcrumbs": "Ścieżka folderu",
     "show_path": "Pokaż ukryte foldery w ścieżce",
     "selected_count": "{count, plural, one {Zaznaczono 1} few {Zaznaczono #} many {Zaznaczono #} other {Zaznaczono #}}",
@@ -6154,7 +6158,11 @@
     "previous_file": "Poprzedni plik",
     "next_file": "Następny plik",
     "loading": "Wczytywanie…",
-    "name_taken": "Ta nazwa jest już zajęta w tym folderze."
+    "name_taken": "Ta nazwa jest już zajęta w tym folderze.",
+    "fit_width": "Dopasuj do szerokości",
+    "pdf_password": "Ten plik PDF jest zabezpieczony hasłem.",
+    "pdf_damaged": "Ten plik PDF jest uszkodzony i nie można go wyświetlić.",
+    "always_open_account": "Zawsze otwieraj to konto"
   },
   "ux_pim_files": {
     "conflict_title": "{name} już istnieje.",
@@ -8010,7 +8018,11 @@
       "compose_window_label": "Zawsze pisz wiadomości w nowym oknie",
       "compose_window_description": "Nowe wiadomości, odpowiedzi, przekazania i wersje robocze otwierają się we własnym oknie zamiast w oknie głównym.",
       "restore_label": "Otwieraj okna ponownie przy starcie",
-      "restore_description": "Okna wiadomości i wersji roboczych otwarte przy zamykaniu wrócą."
+      "restore_description": "Okna wiadomości i wersji roboczych otwarte przy zamykaniu wrócą.",
+      "zoom_label": "Powiększenie",
+      "zoom_description": "Dla wszystkich okien aplikacji.",
+      "connection_label": "Połączenie",
+      "connection_description": "Przez adres e-mail albo przez Bulwark Twojej organizacji."
     },
     "attachment": {
       "open": "Otwórz",
@@ -8981,10 +8993,7 @@
     "remove": "Usuń wtyczkę"
   },
   "plugin_safety": {
-    "section_title": "Reguły z {id}",
-    "section_description": "Dodane przez wtyczkę, której tu nie zainstalowano. Nadal działają na Twoją pocztę.",
     "section_remove": "Usuń",
-    "section_removed": "Usunięto reguły z {id}",
     "notice_label": "{title}, od {plugin}",
     "uninstall_starts_once": "{name} jest wyłączona. Uruchomi się jeszcze raz, z uprawnieniami, które jej przyznano, aby usunąć to, co skonfigurowała na Twoim koncie."
   },
@@ -9887,7 +9896,6 @@
       "saved": "Zapisano wtyczki. Użytkownicy otrzymają zmianę, gdy następnym razem otworzą lub odświeżą Bulwarka.",
       "upload_updated": "Zaktualizowano „{name}” do {version}{warnings, plural, =0 {} one { (# ostrzeżenie)} few { (# ostrzeżenia)} many { (# ostrzeżeń)} other { (# ostrzeżenia)}}.",
       "upload_installed": "Zainstalowano „{name}”{warnings, plural, =0 {} one { (# ostrzeżenie)} few { (# ostrzeżenia)} many { (# ostrzeżeń)} other { (# ostrzeżenia)}}.",
-      "page_description": "Wtyczki zainstalowane dla wszystkich użytkowników tego Bulwarka. Otwórz wtyczkę, aby ją skonfigurować.",
       "upload": "Prześlij wtyczkę",
       "review_update_title": "Zaktualizować „{name}” do {version}?",
       "review_install_title": "Zainstalować „{name}” {version}?",
@@ -10471,6 +10479,12 @@
       "activate_question": "Aktywować licencję dla kodu <mono>{code}</mono> na tym serwerze?",
       "activate_sends": "Ten serwer wyśle kod do {host} i zapisze otrzymaną licencję.",
       "activate_replaces": "Obecnie zainstalowana licencja zostanie zastąpiona.",
+      "question_replace": "To inna licencja niż zainstalowana. Zajmie jej miejsce.",
+      "question_first": "Sprawdź, do kogo należy ta licencja.",
+      "question_holder": "Od tej chwili codzienne raporty i zgłoszenia do pomocy technicznej trafiają do jej właściciela.",
+      "new_licence": "Nowa licencja",
+      "installed_now": "Obecnie zainstalowana",
+      "question_code_used": "Kod aktywacyjny został już zużyty. Aby użyć go później, utwórz nowy na koncie licencji.",
       "activate": "Aktywuj",
       "settings_damaged": "Ta kompilacja Bulwark ma uszkodzone ustawienie licencji, więc nie sprawdza, czy licencje w starym formacie przekroczyły datę graniczną. Licencje nadal działają. Zgłoś to projektowi Bulwark: naprawić to może tylko nowe wydanie.",
       "free_note": "Bulwark to wolne oprogramowanie na licencji AGPL. Każda funkcja działa bez licencji, a licencja nigdy żadnej nie wyłącza. Licencja to subskrypcja wsparcia: zależnie od planu obejmuje wczesne powiadomienia o bezpieczeństwie, wydania LTS, wsparcie z czasem reakcji i wpis na liście wspierających.",

@@ -7,9 +7,11 @@ import { generateAccountId, getMaxAccounts, MAX_ACCOUNT_SLOTS, pickAccountColor,
 import { authHooks } from '@/lib/plugin-hooks';
 import { clearEvicted, dropEvictedOwner, isEvicted, mailServerKey, markEvicted, rememberEvictedOwner } from '@/lib/offline/state';
 import { readParkedSlots } from '@/lib/impersonation/parked-slots';
+import { setSlotAccounts } from '@/lib/auth/slot-account';
 import { slotSignIns } from '@/lib/auth/slot-sign-ins';
 import { createListeners } from '@/lib/listeners';
 import { waitUntil } from '@/lib/wait-until';
+import { accountListStorage } from './auth/account-list-storage';
 
 export type AccountRemovalReason = 'explicit' | 'evicted' | 'wiped';
 
@@ -60,6 +62,12 @@ export interface AccountEntry {
    * recognized as the same account. `undefined` = never captured (legacy entry).
    */
   serverIdentifiers?: string[];
+  /**
+   * Who `serverUrl` says owns the account's mailbox: a JMAP principal id, which
+   * unlike the names stays when the account is renamed there. `undefined` =
+   * never recorded, or the server names no owner.
+   */
+  mailboxOwner?: string;
   /** Cached display info */
   displayName: string;
   email: string;
@@ -336,7 +344,7 @@ export const useAccountStore = create<AccountState>()(
     }),
     {
       name: 'account-registry',
-      storage: createJSONStorage(mainWindowStorage),
+      storage: createJSONStorage(() => accountListStorage(mainWindowStorage())),
       partialize: (state) => ({
         accounts: state.accounts,
         activeAccountId: state.activeAccountId,
@@ -374,6 +382,8 @@ export const useAccountStore = create<AccountState>()(
     }
   )
 );
+
+setSlotAccounts((slot) => useAccountStore.getState().accounts.find((account) => account.cookieSlot === slot && !account.awaitingSignIn));
 
 /**
  * Resolves once the login `accountId` is connected, or with `false` when it

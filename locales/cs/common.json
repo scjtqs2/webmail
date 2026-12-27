@@ -418,7 +418,6 @@
     "detail_no_subject": "Bez předmětu",
     "detail_calendar": "Kalendář",
     "detail_source": "Zdroj",
-    "active_account": "Aktivní",
     "switching_account": "Přepínání účtu..."
   },
   "pwaLaunch": {
@@ -1935,7 +1934,10 @@
         "default": "Výchozí",
         "mountain_view": "Celá šířka",
         "tabs": "Karty",
-        "tabs_narrow": "Vyžaduje širší okno"
+        "tabs_narrow": "Vyžaduje širší okno",
+        "tabs_theme": "Motiv {name} uspořádá celé okno pro karty.",
+        "tabs_theme_use": "Použít {name}",
+        "tabs_theme_no": "Ne, děkuji"
       },
       "animations": {
         "label": "Povolit animace",
@@ -3013,7 +3015,6 @@
       "title": "Složky",
       "description": "Správa složek pošty a přiřazení standardních rolí",
       "folder_list": "Vaše složky",
-      "folder_list_description": "Kliknutím na ikonu složky ji upravíte",
       "standard_roles": "Standardní role složek",
       "standard_roles_description": "Přiřaďte složky používané pro standardní role poštovní schránky, jako jsou Doručené, Odeslané, Koš atd.",
       "role_inbox": "Doručené",
@@ -3387,7 +3388,8 @@
       "script_mode_title": "Vaše filtry jsou skript",
       "managed_by_tooltip": "Spravováno aplikací {source}. Úpravy provádějte v příslušné aplikaci nebo použijte editor zdrojového kódu Sieve.",
       "server_rules": "Pravidla serveru",
-      "server_rules_description": "Přidal je váš poskytovatel pošty. Běží před vašimi filtry a tady je změnit nelze.",
+      "also_in_script": "Také v tomto skriptu",
+      "marked_as": "Označeno jako „{name}“",
       "quick_rule_names": {
         "move_sender": "Přesunout od {sender} do {folder}",
         "move_domain": "Přesunout od @{domain} do {folder}",
@@ -3562,6 +3564,9 @@
       },
       "preview": {
         "label": "Náhled"
+      },
+      "account": {
+        "label": "Otevíraný účet"
       }
     },
     "search_placeholder": "Hledat nastavení",
@@ -6114,7 +6119,6 @@
     "unstar": "Odebrat z oblíbených",
     "expand_folder": "Rozbalit {name}",
     "collapse_folder": "Sbalit {name}",
-    "sidebar_hint": "Zde najdete oblíbené složky a otevřené soubory.",
     "breadcrumbs": "Cesta ke složce",
     "show_path": "Zobrazit skryté složky v cestě",
     "selected_count": "{count, plural, one {Vybrána 1 položka} few {Vybrány # položky} many {Vybráno # položky} other {Vybráno # položek}}",
@@ -6154,7 +6158,11 @@
     "previous_file": "Předchozí soubor",
     "next_file": "Další soubor",
     "loading": "Načítání…",
-    "name_taken": "Tento název se v této složce už používá."
+    "name_taken": "Tento název se v této složce už používá.",
+    "fit_width": "Přizpůsobit šířce",
+    "pdf_password": "Toto PDF je chráněno heslem.",
+    "pdf_damaged": "Tento soubor PDF je poškozený a nelze ho zobrazit.",
+    "always_open_account": "Vždy otevřít tento účet"
   },
   "ux_pim_files": {
     "conflict_title": "{name} už existuje.",
@@ -8010,7 +8018,11 @@
       "compose_window_label": "Vždy psát zprávy v novém okně",
       "compose_window_description": "Nové zprávy, odpovědi, přeposlání a koncepty se otevírají ve vlastním okně místo v hlavním okně.",
       "restore_label": "Při spuštění znovu otevřít okna",
-      "restore_description": "Okna zpráv a konceptů otevřená při ukončení se znovu otevřou."
+      "restore_description": "Okna zpráv a konceptů otevřená při ukončení se znovu otevřou.",
+      "zoom_label": "Přiblížení",
+      "zoom_description": "Pro všechna okna aplikace.",
+      "connection_label": "Připojení",
+      "connection_description": "Pomocí vaší e-mailové adresy, nebo přes Bulwark vaší organizace."
     },
     "attachment": {
       "open": "Otevřít",
@@ -8981,10 +8993,7 @@
     "remove": "Odebrat plugin"
   },
   "plugin_safety": {
-    "section_title": "Pravidla z {id}",
-    "section_description": "Přidal je plugin, který tu není nainstalovaný. Na vaši poštu se stále uplatňují.",
     "section_remove": "Odebrat",
-    "section_removed": "Pravidla z {id} odebrána",
     "notice_label": "{title}, od {plugin}",
     "uninstall_starts_once": "{name} je vypnutý. Spustí se ještě jednou s oprávněními, která jste mu dali, aby odstranil, co ve vašem účtu nastavil."
   },
@@ -9887,7 +9896,6 @@
       "saved": "Pluginy uloženy. Uživatelé změnu dostanou, až Bulwark příště otevřou nebo znovu načtou.",
       "upload_updated": "„{name}“ aktualizován na {version}{warnings, plural, =0 {} one { (# varování)} few { (# varování)} many { (# varování)} other { (# varování)}}.",
       "upload_installed": "„{name}“ nainstalován{warnings, plural, =0 {} one { (# varování)} few { (# varování)} many { (# varování)} other { (# varování)}}.",
-      "page_description": "Pluginy nainstalované pro všechny uživatele tohoto Bulwarku. Otevřete plugin a nastavte ho.",
       "upload": "Nahrát plugin",
       "review_update_title": "Aktualizovat „{name}“ na {version}?",
       "review_install_title": "Nainstalovat „{name}“ {version}?",
@@ -10471,6 +10479,12 @@
       "activate_question": "Aktivovat na tomto serveru licenci pro kód <mono>{code}</mono>?",
       "activate_sends": "Tento server odešle kód na {host} a uloží licenci, kterou dostane zpět.",
       "activate_replaces": "Aktuálně nainstalovaná licence bude nahrazena.",
+      "question_replace": "Toto je jiná licence než ta nainstalovaná. Nahradí ji.",
+      "question_first": "Zkontrolujte, komu tato licence patří.",
+      "question_holder": "Denní hlášení a žádosti o podporu pak půjdou jejímu držiteli.",
+      "new_licence": "Nová licence",
+      "installed_now": "Nyní nainstalovaná",
+      "question_code_used": "Aktivační kód je tímto spotřebovaný. Budete-li ho potřebovat později, vytvořte si v účtu licencí nový.",
       "activate": "Aktivovat",
       "settings_damaged": "Toto sestavení Bulwarku má poškozené nastavení licence, a proto nekontroluje, zda licence ve starém formátu nepřekročily své mezní datum. Licence fungují dál. Nahlaste to prosím projektu Bulwark: opravit to může jen nové vydání.",
       "free_note": "Bulwark je svobodný software pod licencí AGPL. Každá funkce funguje bez licence a licence žádnou nikdy nevypne. Licence je předplatné podpory: podle plánu přináší včasná bezpečnostní upozornění, vydání LTS, podporu s dobou odezvy a uvedení mezi podporovateli.",

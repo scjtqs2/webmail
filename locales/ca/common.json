@@ -418,7 +418,6 @@
     "detail_no_subject": "Sense assumpte",
     "detail_calendar": "Calendari",
     "detail_source": "Origen",
-    "active_account": "Actiu",
     "switching_account": "Canviant de compte..."
   },
   "pwaLaunch": {
@@ -1938,7 +1937,10 @@
         "default": "Predeterminat",
         "mountain_view": "Amplada completa",
         "tabs": "Pestanyes",
-        "tabs_narrow": "Cal una finestra més ampla"
+        "tabs_narrow": "Cal una finestra més ampla",
+        "tabs_theme": "El tema {name} organitza tota la finestra per a les pestanyes.",
+        "tabs_theme_use": "Utilitza {name}",
+        "tabs_theme_no": "No, gràcies"
       },
       "animations": {
         "label": "Activa les animacions",
@@ -3020,7 +3022,6 @@
       "title": "Carpetes",
       "description": "Gestioneu les carpetes de correu i assigneu-hi rols estàndard",
       "folder_list": "Les vostres carpetes",
-      "folder_list_description": "Feu clic a la icona d'una carpeta per personalitzar-la",
       "standard_roles": "Rols estàndard de carpeta",
       "standard_roles_description": "Assigneu quines carpetes s'utilitzen per als rols estàndard de la bústia, com la safata d'entrada, els enviats, la paperera, etc.",
       "role_inbox": "Safata d'entrada",
@@ -3394,7 +3395,8 @@
       "script_mode_title": "Els teus filtres són un script",
       "managed_by_tooltip": "Gestionat per {source}. Editeu-ho en aquesta aplicació, o utilitzeu l'editor Sieve en brut.",
       "server_rules": "Regles del servidor",
-      "server_rules_description": "Les ha afegit el vostre proveïdor de correu. S'executen abans dels vostres filtres i no es poden canviar aquí.",
+      "also_in_script": "També en aquest script",
+      "marked_as": "Marcat com a «{name}»",
       "quick_rule_names": {
         "move_sender": "Mou de {sender} a {folder}",
         "move_domain": "Mou de @{domain} a {folder}",
@@ -3569,6 +3571,9 @@
       },
       "preview": {
         "label": "Previsualització"
+      },
+      "account": {
+        "label": "Compte que s'obre"
       }
     },
     "advanced_switch": {
@@ -6471,7 +6476,6 @@
     "unstar": "Treu de preferits",
     "expand_folder": "Desplega {name}",
     "collapse_folder": "Plega {name}",
-    "sidebar_hint": "Les carpetes preferides i els fitxers oberts apareixen aquí.",
     "breadcrumbs": "Camí de la carpeta",
     "show_path": "Mostra les carpetes ocultes del camí",
     "selected_count": "{count, plural, one {1 seleccionat} other {# seleccionats}}",
@@ -6511,7 +6515,11 @@
     "previous_file": "Fitxer anterior",
     "next_file": "Fitxer següent",
     "loading": "S'està carregant…",
-    "name_taken": "Aquest nom ja es fa servir en aquesta carpeta."
+    "name_taken": "Aquest nom ja es fa servir en aquesta carpeta.",
+    "fit_width": "Ajusta a l'amplada",
+    "pdf_password": "Aquest PDF està protegit amb una contrasenya.",
+    "pdf_damaged": "Aquest PDF està malmès i no es pot mostrar.",
+    "always_open_account": "Obre sempre aquest compte"
   },
   "ux_pim_files": {
     "conflict_title": "{name} ja existeix.",
@@ -8010,7 +8018,11 @@
       "compose_window_label": "Escriu sempre els missatges en una finestra nova",
       "compose_window_description": "Els missatges nous, les respostes, els reenviaments i els esborranys s'obren en una finestra pròpia en lloc de la finestra principal.",
       "restore_label": "Torna a obrir les finestres en iniciar",
-      "restore_description": "Les finestres de missatges i esborranys obertes en sortir tornen a aparèixer."
+      "restore_description": "Les finestres de missatges i esborranys obertes en sortir tornen a aparèixer.",
+      "zoom_label": "Zoom",
+      "zoom_description": "Per a totes les finestres de l'aplicació.",
+      "connection_label": "Connexió",
+      "connection_description": "Amb la vostra adreça electrònica o a través del Bulwark de la vostra organització."
     },
     "attachment": {
       "open": "Obre",
@@ -8981,10 +8993,7 @@
     "remove": "Treu el connector"
   },
   "plugin_safety": {
-    "section_title": "Regles de {id}",
-    "section_description": "Afegides per un connector que no està instal·lat aquí. Encara s'apliquen al teu correu.",
     "section_remove": "Elimina",
-    "section_removed": "Regles de {id} eliminades",
     "notice_label": "{title}, de {plugin}",
     "uninstall_starts_once": "{name} està desactivat. S'inicia un cop més, amb els permisos que li vas donar, per treure el que va configurar al teu compte."
   },
@@ -9887,7 +9896,6 @@
       "saved": "S'han desat els connectors. Els usuaris reben el canvi la propera vegada que obren o recarreguen Bulwark.",
       "upload_updated": "«{name}» s'ha actualitzat a {version}{warnings, plural, =0 {} one { (# avís)} many { (# avisos)} other { (# avisos)}}.",
       "upload_installed": "«{name}» s'ha instal·lat{warnings, plural, =0 {} one { (# avís)} many { (# avisos)} other { (# avisos)}}.",
-      "page_description": "Connectors instal·lats per a tots els usuaris d'aquest Bulwark. Obriu-ne un per configurar-lo.",
       "upload": "Puja un connector",
       "review_update_title": "Voleu actualitzar «{name}» a {version}?",
       "review_install_title": "Voleu instal·lar «{name}» {version}?",
@@ -10471,6 +10479,12 @@
       "activate_question": "Voleu activar la llicència del codi <mono>{code}</mono> en aquest servidor?",
       "activate_sends": "Aquest servidor envia el codi a {host} i desa la llicència que rep.",
       "activate_replaces": "Se substitueix la llicència instal·lada actualment.",
+      "question_replace": "Aquesta llicència és diferent de la instal·lada i la substitueix.",
+      "question_first": "Comproveu de qui és aquesta llicència.",
+      "question_holder": "A partir d'aleshores, els informes diaris i les sol·licituds de suport van al seu titular.",
+      "new_licence": "Llicència nova",
+      "installed_now": "Instal·lada ara",
+      "question_code_used": "El codi d'activació ja s'ha gastat. Per fer-lo servir més tard, creeu-ne un de nou al compte de llicències.",
       "activate": "Activa",
       "settings_damaged": "Aquesta compilació de Bulwark té una configuració de llicència malmesa, de manera que no comprova si les llicències de format antic han superat la data límit. Les llicències continuen funcionant. Informeu-ne el projecte Bulwark: només una versió nova ho pot solucionar.",
       "free_note": "Bulwark és programari lliure sota l'AGPL. Totes les funcions funcionen sense llicència, i una llicència mai no en desactiva cap. Una llicència és una subscripció de suport: segons el pla, inclou avisos de seguretat anticipats, les versions LTS, suport amb temps de resposta i una menció com a patrocinador.",
