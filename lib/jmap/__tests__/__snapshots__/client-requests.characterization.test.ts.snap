@@ -567,6 +567,7 @@ exports[`JMAPClient requests, server mode errnodesc > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -2544,9 +2545,56 @@ exports[`JMAPClient requests, server mode errnodesc > getCalendarEventNotificati
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "error": {
+      "jmapType": "serverFail",
       "message": "Failed to load calendar event notifications",
       "name": "Error",
     },
@@ -5673,6 +5721,7 @@ exports[`JMAPClient requests, server mode errnodesc > pruneEmailSubmissions 1`] 
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -5720,6 +5769,7 @@ exports[`JMAPClient requests, server mode errnodesc > pruneEmailSubmissions 1`] 
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -8401,6 +8451,7 @@ exports[`JMAPClient requests, server mode error > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -10378,9 +10429,56 @@ exports[`JMAPClient requests, server mode error > getCalendarEventNotifications 
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "error": {
+      "jmapType": "serverFail",
       "message": "CalendarEventNotification/query refused",
       "name": "Error",
     },
@@ -13507,6 +13605,7 @@ exports[`JMAPClient requests, server mode error > pruneEmailSubmissions 1`] = `
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -13554,6 +13653,7 @@ exports[`JMAPClient requests, server mode error > pruneEmailSubmissions 1`] = `
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -16262,6 +16362,7 @@ exports[`JMAPClient requests, server mode firstok > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -19030,9 +19131,56 @@ exports[`JMAPClient requests, server mode firstok > getCalendarEventNotification
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "error": {
+      "jmapType": "serverFail",
       "message": "CalendarEventNotification/get refused",
       "name": "Error",
     },
@@ -23430,6 +23578,7 @@ exports[`JMAPClient requests, server mode firstok > pruneEmailSubmissions 1`] = 
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -23477,6 +23626,7 @@ exports[`JMAPClient requests, server mode firstok > pruneEmailSubmissions 1`] = 
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -24747,10 +24897,11 @@ exports[`JMAPClient requests, server mode firstok > sendReadReceipt 1`] = `
               "imp-1780315200000": {
                 "blobId": "uploaded-blob",
                 "keywords": {
+                  "$draft": true,
                   "$seen": true,
                 },
                 "mailboxIds": {
-                  "mb-sent": true,
+                  "mb-drafts": true,
                 },
               },
             },
@@ -24785,6 +24936,14 @@ exports[`JMAPClient requests, server mode firstok > sendReadReceipt 1`] = `
                 "identityId": "q1",
               },
             },
+            "onSuccessUpdateEmail": {
+              "#mdnsub-1780315200000": {
+                "keywords/$draft": null,
+                "mailboxIds": {
+                  "mb-sent": true,
+                },
+              },
+            },
           },
           "0",
         ],
@@ -24793,6 +24952,24 @@ exports[`JMAPClient requests, server mode firstok > sendReadReceipt 1`] = `
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
         "urn:ietf:params:jmap:submission",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "x:AccountSettings/get",
+          {
+            "accountId": "A",
+            "ids": [
+              "singleton",
+            ],
+          },
+          "0",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:stalwart:jmap",
       ],
     },
     {
@@ -26469,6 +26646,7 @@ exports[`JMAPClient requests, server mode http500 > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -28383,6 +28561,52 @@ exports[`JMAPClient requests, server mode http500 > getCalendarEventNotification
               "resultOf": "0",
             },
             "accountId": "A",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
             "properties": [
               "id",
               "created",
@@ -31395,6 +31619,7 @@ exports[`JMAPClient requests, server mode http500 > pruneEmailSubmissions 1`] = 
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -31442,6 +31667,7 @@ exports[`JMAPClient requests, server mode http500 > pruneEmailSubmissions 1`] = 
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -34059,6 +34285,7 @@ exports[`JMAPClient requests, server mode missing > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -35987,6 +36214,52 @@ exports[`JMAPClient requests, server mode missing > getCalendarEventNotification
               "resultOf": "0",
             },
             "accountId": "A",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
             "properties": [
               "id",
               "created",
@@ -39108,6 +39381,7 @@ exports[`JMAPClient requests, server mode missing > pruneEmailSubmissions 1`] = 
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -39155,6 +39429,7 @@ exports[`JMAPClient requests, server mode missing > pruneEmailSubmissions 1`] = 
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -41790,6 +42065,7 @@ exports[`JMAPClient requests, server mode notset > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -44491,11 +44767,63 @@ exports[`JMAPClient requests, server mode notset > getCalendarEventNotifications
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "value": [
       {
         "id": "r1",
+      },
+      {
+        "accountId": "B",
+        "accountName": "team@example.test",
+        "id": "B:r1",
+        "isShared": true,
       },
     ],
   },
@@ -49293,6 +49621,7 @@ exports[`JMAPClient requests, server mode notset > pruneEmailSubmissions 1`] = `
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -49340,6 +49669,7 @@ exports[`JMAPClient requests, server mode notset > pruneEmailSubmissions 1`] = `
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -50806,10 +51136,11 @@ exports[`JMAPClient requests, server mode notset > sendReadReceipt 1`] = `
               "imp-1780315200000": {
                 "blobId": "uploaded-blob",
                 "keywords": {
+                  "$draft": true,
                   "$seen": true,
                 },
                 "mailboxIds": {
-                  "mb-sent": true,
+                  "mb-drafts": true,
                 },
               },
             },
@@ -52602,6 +52933,7 @@ exports[`JMAPClient requests, server mode notsetnodesc > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -55303,11 +55635,63 @@ exports[`JMAPClient requests, server mode notsetnodesc > getCalendarEventNotific
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "value": [
       {
         "id": "r1",
+      },
+      {
+        "accountId": "B",
+        "accountName": "team@example.test",
+        "id": "B:r1",
+        "isShared": true,
       },
     ],
   },
@@ -60105,6 +60489,7 @@ exports[`JMAPClient requests, server mode notsetnodesc > pruneEmailSubmissions 1
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -60152,6 +60537,7 @@ exports[`JMAPClient requests, server mode notsetnodesc > pruneEmailSubmissions 1
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -61618,10 +62004,11 @@ exports[`JMAPClient requests, server mode notsetnodesc > sendReadReceipt 1`] = `
               "imp-1780315200000": {
                 "blobId": "uploaded-blob",
                 "keywords": {
+                  "$draft": true,
                   "$seen": true,
                 },
                 "mailboxIds": {
-                  "mb-sent": true,
+                  "mb-drafts": true,
                 },
               },
             },
@@ -63452,6 +63839,7 @@ exports[`JMAPClient requests, server mode ok > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -66414,11 +66802,63 @@ exports[`JMAPClient requests, server mode ok > getCalendarEventNotifications 1`]
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "value": [
       {
         "id": "r1",
+      },
+      {
+        "accountId": "B",
+        "accountName": "team@example.test",
+        "id": "B:r1",
+        "isShared": true,
       },
     ],
   },
@@ -71174,6 +71614,7 @@ exports[`JMAPClient requests, server mode ok > pruneEmailSubmissions 1`] = `
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -71221,6 +71662,7 @@ exports[`JMAPClient requests, server mode ok > pruneEmailSubmissions 1`] = `
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -72674,6 +73116,24 @@ exports[`JMAPClient requests, server mode ok > sendEmail 1`] = `
     {
       "calls": [
         [
+          "x:AccountSettings/get",
+          {
+            "accountId": "A",
+            "ids": [
+              "singleton",
+            ],
+          },
+          "0",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:stalwart:jmap",
+      ],
+    },
+    {
+      "calls": [
+        [
           "EmailSubmission/set",
           {
             "accountId": "A",
@@ -72797,6 +73257,24 @@ exports[`JMAPClient requests, server mode ok > sendRawEmail 1`] = `
     {
       "calls": [
         [
+          "x:AccountSettings/get",
+          {
+            "accountId": "A",
+            "ids": [
+              "singleton",
+            ],
+          },
+          "0",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:stalwart:jmap",
+      ],
+    },
+    {
+      "calls": [
+        [
           "EmailSubmission/set",
           {
             "accountId": "A",
@@ -72868,10 +73346,11 @@ exports[`JMAPClient requests, server mode ok > sendReadReceipt 1`] = `
               "imp-1780315200000": {
                 "blobId": "uploaded-blob",
                 "keywords": {
+                  "$draft": true,
                   "$seen": true,
                 },
                 "mailboxIds": {
-                  "mb-sent": true,
+                  "mb-drafts": true,
                 },
               },
             },
@@ -72906,6 +73385,14 @@ exports[`JMAPClient requests, server mode ok > sendReadReceipt 1`] = `
                 "identityId": "q1",
               },
             },
+            "onSuccessUpdateEmail": {
+              "#mdnsub-1780315200000": {
+                "keywords/$draft": null,
+                "mailboxIds": {
+                  "mb-sent": true,
+                },
+              },
+            },
           },
           "0",
         ],
@@ -72914,6 +73401,24 @@ exports[`JMAPClient requests, server mode ok > sendReadReceipt 1`] = `
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
         "urn:ietf:params:jmap:submission",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "x:AccountSettings/get",
+          {
+            "accountId": "A",
+            "ids": [
+              "singleton",
+            ],
+          },
+          "0",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:stalwart:jmap",
       ],
     },
     {
@@ -74648,6 +75153,7 @@ exports[`JMAPClient requests, server mode seterror > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -77351,11 +77857,63 @@ exports[`JMAPClient requests, server mode seterror > getCalendarEventNotificatio
         "urn:ietf:params:jmap:principals:owner",
       ],
     },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
   ],
   "result": {
     "value": [
       {
         "id": "r1",
+      },
+      {
+        "accountId": "B",
+        "accountName": "team@example.test",
+        "id": "B:r1",
+        "isShared": true,
       },
     ],
   },
@@ -82130,6 +82688,7 @@ exports[`JMAPClient requests, server mode seterror > pruneEmailSubmissions 1`] =
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -82177,6 +82736,7 @@ exports[`JMAPClient requests, server mode seterror > pruneEmailSubmissions 1`] =
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -83640,10 +84200,11 @@ exports[`JMAPClient requests, server mode seterror > sendReadReceipt 1`] = `
               "imp-1780315200000": {
                 "blobId": "uploaded-blob",
                 "keywords": {
+                  "$draft": true,
                   "$seen": true,
                 },
                 "mailboxIds": {
-                  "mb-sent": true,
+                  "mb-drafts": true,
                 },
               },
             },
@@ -85522,6 +86083,7 @@ exports[`JMAPClient requests, server mode throw > copyBlobs 1`] = `
       "using": [
         "urn:ietf:params:jmap:core",
         "urn:ietf:params:jmap:mail",
+        "urn:ietf:params:jmap:blob",
       ],
     },
   ],
@@ -88033,6 +88595,52 @@ exports[`JMAPClient requests, server mode throw > getCalendarEventNotifications 
         [
           "CalendarEventNotification/query",
           {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
             "accountId": "A",
             "limit": 500,
             "position": 0,
@@ -88054,6 +88662,52 @@ exports[`JMAPClient requests, server mode throw > getCalendarEventNotifications 
               "resultOf": "0",
             },
             "accountId": "A",
+            "properties": [
+              "id",
+              "created",
+              "changedBy",
+              "comment",
+              "type",
+              "calendarEventId",
+              "isDraft",
+              "event",
+            ],
+          },
+          "1",
+        ],
+      ],
+      "using": [
+        "urn:ietf:params:jmap:core",
+        "urn:ietf:params:jmap:calendars",
+        "urn:ietf:params:jmap:principals:owner",
+      ],
+    },
+    {
+      "calls": [
+        [
+          "CalendarEventNotification/query",
+          {
+            "accountId": "B",
+            "limit": 500,
+            "position": 0,
+            "sort": [
+              {
+                "isAscending": true,
+                "property": "created",
+              },
+            ],
+          },
+          "0",
+        ],
+        [
+          "CalendarEventNotification/get",
+          {
+            "#ids": {
+              "name": "CalendarEventNotification/query",
+              "path": "/ids",
+              "resultOf": "0",
+            },
+            "accountId": "B",
             "properties": [
               "id",
               "created",
@@ -93004,6 +93658,7 @@ exports[`JMAPClient requests, server mode throw > pruneEmailSubmissions 1`] = `
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -93051,6 +93706,7 @@ exports[`JMAPClient requests, server mode throw > pruneEmailSubmissions 1`] = `
             "accountId": "A",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -93098,6 +93754,7 @@ exports[`JMAPClient requests, server mode throw > pruneEmailSubmissions 1`] = `
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],
@@ -93145,6 +93802,7 @@ exports[`JMAPClient requests, server mode throw > pruneEmailSubmissions 1`] = `
             "accountId": "B",
             "properties": [
               "id",
+              "emailId",
               "sendAt",
               "undoStatus",
             ],

@@ -13,7 +13,7 @@ import { NextRequest } from 'next/server';
 vi.hoisted(() => { process.env.NEXT_PUBLIC_APP_VERSION = '1.18.0'; });
 
 vi.mock('@/lib/stalwart/credentials', () => ({
-  getLiveStalwartCredentials: vi.fn(async () => ({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x', username: 'u', confirmed: true })),
+  getLiveStalwartCredentials: vi.fn(async () => ({ serverUrl: 'https://mail.example.com', authHeader: 'Basic x', username: 'u', sessionName: 'u', confirmed: true })),
 }));
 vi.mock('@/lib/security/same-origin', () => ({ rejectCrossOriginRequest: () => null }));
 vi.mock('@/lib/auth/instance-details', () => ({ canSeeInstanceDetails: vi.fn(async () => true), mayUseOrganisation: vi.fn(async () => true) }));
@@ -288,6 +288,22 @@ describe('plugins', () => {
     expect(on.plugins.filter((p: { stopped?: string }) => p.stopped)).toEqual(['fetcher', 'proxied', 'framer'].map((id) => ({
       id, name: expect.any(String), version: '1.0.0', refused: true, stopped: 'outside-hosts',
     })));
+  });
+
+  it('are marked as held back in the admin list in the mode only', async () => {
+    const { GET } = await import('@/app/api/admin/plugins/route');
+    const heldBack = async () => {
+      const list = await (await GET(new NextRequest('https://webmail.example/api/admin/plugins'))).json() as { id: string; heldBack?: boolean }[];
+      return list.filter((p) => p.heldBack).map((p) => p.id);
+    };
+    registryPlugins.push(
+      { id: 'local', enabled: true, permissions: ['email:read'] },
+      { id: 'outside', enabled: true, permissions: ['http:fetch'], httpOrigins: ['https://api.example.net'] },
+    );
+    await setMode(true);
+    expect(await heldBack()).toEqual(['outside']);
+    await setMode(false);
+    expect(await heldBack()).toEqual([]);
   });
 
   it('get no outside frames in the CSP', async () => {

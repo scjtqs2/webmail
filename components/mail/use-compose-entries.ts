@@ -3,7 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import type { MutableRefObject } from "react";
+import type { MutableRefObject, RefObject } from "react";
 import type { Identity } from "@/lib/jmap/types";
 import type { AccountEntry } from "@/stores/account-store";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
@@ -11,17 +11,21 @@ import { useComposerSession } from "@/components/mail/use-composer-session";
 import { Email, Mailbox } from "@/lib/jmap/types";
 import { useAccountStore } from "@/stores/account-store";
 import { useEmailStore } from "@/stores/email-store";
-import { resolveEmailBlobContext, isAggregateListView, trashIdsInView } from "@/stores/email/routing";
+import { resolveEmailBlobContext, isAggregateListView, sharedMailboxEmailOf, trashIdsInView } from "@/stores/email/routing";
 import { resolveSelectedEmails } from "@/stores/email/source-batches";
 import { resolveDraftSource, type DraftSource } from "@/lib/draft-source";
 import { toast } from "@/stores/toast-store";
-import { findReplyDraft, threadDrafts } from "@/lib/reply-drafts";
+import { findReplyDraft, messageIdsOf, threadDrafts } from "@/lib/reply-drafts";
 import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from "@/stores/settings-store";
 import { hasDesktopWindows, popoutsAvailable } from "@/lib/popout/support";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { composerDataForEditAsNew, composerDataFromDraft, withReplyAllRecipients } from "@/lib/draft-composer-data";
 import { ownReplyAddresses } from "@/lib/reply-recipients";
+import { groupReplyAddressesForClients, ownIdentitiesFor, withoutOpenMailbox } from "@/lib/group-reply-addresses";
+import { useGroupReplyAddresses } from "@/hooks/use-group-reply-addresses";
+import { sourceStamps } from "@/lib/source-stamps";
+import { readerLoginOf } from "@/components/mail/reader-login";
 import { emailKeyFor } from "@/lib/thread-utils";
 import { clientForLogin } from "@/lib/login-client";
 import { getDraftComposerBody } from '@/lib/email-body-selection';
@@ -85,6 +89,8 @@ interface UseComposeEntriesOptions extends Pick<ComposerSession,
   | 'setPendingDraft' | 'setResumedReplySession' | 'showComposer' | 'suppressComposerStateSaveSessionRef'> {
   activeAccountId: string | null;
   client: IJMAPClient | null;
+  /** What the reader's conversation, once read, holds in drafts (useReaderConversation). */
+  conversationDraftsRef: RefObject<{ threadId: string; emailKey: string; drafts: Email[] } | null>;
   /** The phone conversation's messages, drafts included. */
   conversationEmails: Email[];
   /** Drafts whose Discard is still offering Undo: Reply doesn't open them. */
@@ -99,7 +105,9 @@ interface UseComposeEntriesOptions extends Pick<ComposerSession,
   pendingMailtoAccountChoice: DraftRequest | null;
   proInterfaceActive: boolean;
   /** The open message's saved reply draft (compose-p2-6). */
-  replyDraft: { emailId: string; draft: Email; source: DraftSource } | null;
+  replyDraft: { emailKey: string; draft: Email; source: DraftSource } | null;
+  /** The message whose reply draft was looked for (useReplyDrafts). */
+  replyDraftLookedRef: RefObject<string | null>;
   selectedEmail: Email | null;
   selectedMailbox: string;
   setIsProtocolAccountSwitching: (switching: boolean) => void;
@@ -108,6 +116,9 @@ interface UseComposeEntriesOptions extends Pick<ComposerSession,
   viewMailboxes: Mailbox[];
   viewingAccountId: string | null;
 }
+
+/** How long Reply waits for the open message's drafts when it is pressed before they are in. */
+const DRAFT_LOOK_MS = 4000;
 
 /** Says that a draft could not be opened; it is still in Drafts. */
 export function toastDraftOpenFailure(t: ReturnType<typeof useTranslations<never>>, error: unknown): void {
@@ -126,7 +137,7 @@ export function toastDraftOpenFailure(t: ReturnType<typeof useTranslations<never
 export function useComposeEntries(page: UseComposeEntriesOptions) {
   const emailStore = useEmailStoreApi();
   const {
-    activeAccountId, client, closeOpenComposer, composerRequestCloseRef, composerSessionId, composerSessionRef, composerStaysHereRef, conversationEmails, discardingDraftIdsRef, getMailtoProtocolAccounts, identities, isAuthenticated, isEmbedded, isMobile, isScheduledView, keepWaitingDraft, multiAccountIdentities, openFreshComposer, pendingDraft, pendingMailtoAccountChoice, proInterfaceActive, replyDraft, revealComposer, selectedEmail, selectedMailbox, setComposerInitialFiles, setComposerPrefill, setComposerQuoteHeader, setComposerSessionId, setHandedOffSource, setIsProtocolAccountSwitching, setPendingDraft, setPendingMailtoAccountChoice, setResumedReplySession, showComposer, suppressComposerStateSaveSessionRef, takeWaitingDraft, viewMailboxes, viewingAccountId,
+    activeAccountId, client, closeOpenComposer, composerRequestCloseRef, composerSessionId, composerSessionRef, composerStaysHereRef, conversationDraftsRef, conversationEmails, discardingDraftIdsRef, getMailtoProtocolAccounts, identities, isAuthenticated, isEmbedded, isMobile, isScheduledView, keepWaitingDraft, multiAccountIdentities, openFreshComposer, pendingDraft, pendingMailtoAccountChoice, proInterfaceActive, replyDraft, replyDraftLookedRef, revealComposer, selectedEmail, selectedMailbox, setComposerInitialFiles, setComposerPrefill, setComposerQuoteHeader, setComposerSessionId, setHandedOffSource, setIsProtocolAccountSwitching, setPendingDraft, setPendingMailtoAccountChoice, setResumedReplySession, showComposer, suppressComposerStateSaveSessionRef, takeWaitingDraft, viewMailboxes, viewingAccountId,
   } = page;
   const t = useTranslations();
   const tCommon = useTranslations('common');
@@ -138,13 +149,15 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
     selectEmail: state.selectEmail, clearSelection: state.clearSelection,
   })));
   const { switchAccount } = useAuthStore(useShallow((state) => ({ switchAccount: state.switchAccount })));
+  // Group identities stay in To/Cc on Reply all (#2514).
+  const groupReplyEmails = useGroupReplyAddresses(client, activeAccountId, identities.map((i) => i.email));
 
   // onBeforeCompose, in front of every way the composer opens. `open` runs
   // once plugins agreed (straight away when none listens); a plugin's
   // prefill goes to the composer through `composerPrefill`.
   const withComposeGate = useCallback(async (
     mode: ComposerOpenMode,
-    fields: Omit<NonNullable<Parameters<typeof composeOptionsFor>[1]>, 'ownEmails' | 'replyPrefix' | 'forwardPrefix'>,
+    fields: Omit<NonNullable<Parameters<typeof composeOptionsFor>[1]>, 'ownEmails' | 'replyPrefix' | 'forwardPrefix' | 'source'> & { source?: Email | null },
     open: () => void,
   ): Promise<boolean> => {
     if (emailHooks.onBeforeCompose.size === 0) {
@@ -152,9 +165,16 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
       open();
       return true;
     }
+    const { source } = fields;
+    const ownIdentities = source ? ownIdentitiesFor(readerLoginOf(emailStore.getState, source), identities) : identities;
+    const ownEmails = ownIdentities.map((i) => i.email).filter((e): e is string => Boolean(e));
+    const groupEmails = ownIdentities === identities
+      ? groupReplyEmails
+      : groupReplyAddressesForClients(useAuthStore.getState().getAllConnectedClients().values(), ownEmails);
     const prefill = await runBeforeCompose(composeOptionsFor(mode, {
       ...fields,
-      ownEmails: identities.map((i) => i.email).filter((e): e is string => Boolean(e)),
+      ownEmails,
+      groupEmails: withoutOpenMailbox(groupEmails, source ? sharedMailboxEmailOf(emailStore.getState(), source) : undefined),
       replyPrefix: t('email_composer.prefix.reply'),
       forwardPrefix: t('email_composer.prefix.forward'),
     }));
@@ -162,7 +182,7 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
     setComposerPrefill(Object.keys(prefill).length > 0 ? prefill : null);
     open();
     return true;
-  }, [identities, t, setComposerPrefill]);
+  }, [emailStore, identities, groupReplyEmails, t, setComposerPrefill]);
 
   const applyMailtoDraft = useCallback((pending: DraftRequest, suppressOutgoingStash: boolean) => {
     if (suppressOutgoingStash) {
@@ -499,27 +519,43 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
   // for a message that isn't the open one (a row's menu, a conversation's
   // message), the drafts are read fresh. The message is opened first, so the
   // draft docks under it.
-  const resumeReplyDraft = async (open: Email | null, readFresh: boolean, mode: 'reply' | 'replyAll' = 'reply'): Promise<boolean> => {
+  const resumeReplyDraft = async (open: Email | null, isStale: boolean, mode: 'reply' | 'replyAll', overtaken: () => boolean): Promise<boolean> => {
     if (!client || !open || open.keywords?.$draft || isScheduledView) return false;
-    let found = replyDraft?.emailId === open.id ? replyDraft : null;
+    let answered = open;
+    const key = emailKeyFor(open);
+    let found = replyDraft?.emailKey === key ? replyDraft : null;
+    // Pressed before the open message's drafts were looked at.
+    const noted = conversationDraftsRef.current;
+    const unsure = !isStale && !found && replyDraftLookedRef.current !== key
+      && !(noted?.emailKey === key && noted.threadId === open.threadId && noted.drafts.length === 0);
     // A phone's conversation holds its drafts in full.
-    const phoneConversation = isMobile && conversationEmails.some((e) => e.id === open.id);
+    const phoneConversation = isMobile && conversationEmails.some((e) => emailKeyFor(e) === key);
+    const readFresh = isStale || (unsure && !phoneConversation);
     if (readFresh || phoneConversation) {
       const { client: threadClient, accountId, clientAccountId } = resolveEmailBlobContext(emailStore.getState, open, client);
       if (!threadClient) return false;
-      const drafts = phoneConversation && !readFresh
-        ? conversationEmails
-        : await threadDrafts(threadClient, open.threadId, accountId).catch(() => []);
-      const draft = await findReplyDraft(drafts, open, (id) => threadClient.getEmail(id, accountId), viewTrashIds());
+      const read = () => threadDrafts(threadClient, open.threadId, accountId).catch((): Email[] => []);
+      // Reply on the open message doesn't hang on a slow server.
+      const drafts = phoneConversation && !readFresh ? conversationEmails
+        : unsure ? await Promise.race([read(), new Promise<Email[]>((resolve) => { setTimeout(() => resolve([]), DRAFT_LOOK_MS); })])
+          : await read();
+      // A list row has no Message-ID to find its answer by.
+      if (drafts.length && (!open.bodyValues || messageIdsOf(open).length === 0)) {
+        const full = await threadClient.getEmail(open.id, accountId).catch(() => null);
+        if (full) answered = { ...full, ...sourceStamps(open) };
+      }
+      const draft = await findReplyDraft(drafts, answered, (id) => threadClient.getEmail(id, accountId), viewTrashIds());
       found = draft ? {
-        emailId: open.id, draft,
+        emailKey: key, draft,
         source: { accountId, localAccountId: clientAccountId ?? activeAccountId ?? undefined },
       } : null;
     }
     if (!found || discardingDraftIdsRef.current.has(found.draft.id)) return false;
+    // A newer press opens it.
+    if (overtaken()) return true;
     const shown = emailStore.getState().selectedEmail;
-    if (!shown || emailKeyFor(shown) !== emailKeyFor(open)) selectEmail(open);
-    await handleEditDraft(found.draft, found.source, { underMessage: true, replyAllTo: mode === 'replyAll' ? open : undefined });
+    if (!shown || emailKeyFor(shown) !== key || !shown.bodyValues) selectEmail(answered);
+    await handleEditDraft(found.draft, found.source, { underMessage: true, replyAllTo: mode === 'replyAll' ? answered : undefined });
     return true;
   };
 
@@ -557,9 +593,11 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
     // Only a string is text to start with: a click event handed on by a
     // button skipped the reply draft (compose-p3-3).
     const text = typeof draftText === 'string' && draftText ? draftText : undefined;
-    if (mode !== 'forward' && !text && !attachOriginals && await resumeReplyDraft(email, composerWasOpen || !isOpenMessage, mode)) return;
-    let source = email;
     const overtaken = () => run !== replyRunRef.current || session !== composerSessionRef.current;
+    if (isOpenMessage && !email?.bodyValues && openBefore?.bodyValues) email = openBefore;
+    if (mode !== 'forward' && !text && !attachOriginals && await resumeReplyDraft(email, composerWasOpen || !isOpenMessage, mode, overtaken)) return;
+    if (overtaken()) return;
+    let source = email;
     if (email) {
       const hooks = REPLY_HOOKS[mode];
       // A list row, or a message whose body hasn't arrived yet, has no Reply-To,
@@ -684,13 +722,19 @@ export function useComposeEntries(page: UseComposeEntriesOptions) {
     });
     keepWaitingDraft();
     // Reply all on the message the draft answers: its other recipients join.
+    const draftOwnEmails = ownReplyAddresses(composerIdentities.map((i) => i.email), [draftClient.getUsername?.()]);
+    const connected = useAuthStore.getState().getAllConnectedClients?.();
+    const connectedClients = connected && typeof connected.values === 'function' ? [...connected.values()] : [];
+    const draftGroupEmails = replyAllTo
+      ? withoutOpenMailbox(groupReplyAddressesForClients([client, draftClient, ...connectedClients], draftOwnEmails), sharedMailboxEmailOf(emailStore.getState(), replyAllTo))
+      : [];
     setPendingDraft(replyAllTo
       ? withReplyAllRecipients(opened, {
           from: replyAllTo.from ?? undefined,
           replyToAddresses: replyAllTo.replyTo ?? undefined,
           to: replyAllTo.to ?? undefined,
           cc: replyAllTo.cc ?? undefined,
-        }, ownReplyAddresses(composerIdentities.map((i) => i.email), [draftClient.getUsername?.()]))
+        }, draftOwnEmails, draftGroupEmails)
       : opened);
     revealComposer('compose');
   };
