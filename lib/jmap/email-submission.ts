@@ -339,6 +339,8 @@ export interface SubmissionSendOptions {
   headers?: Record<string, string>;
   /** The account the replaced draft (`draftId`) lives in; default the primary. */
   draftAccountId?: string;
+  /** The blob id that draft had when it was opened or saved; without it the draft stays. */
+  draftBlobId?: string;
   /**
    * Leave no copy in Sent: the copy made for the send is destroyed once it
    * has gone (a phishing report, which the user doesn't keep).
@@ -407,14 +409,14 @@ export type EnvelopeAddress = { email: string; parameters?: Record<string, strin
  */
 export function rescheduledEnvelope(
   fromEmail: string,
-  holdForSeconds: number | undefined,
+  holdForSeconds: number,
   original: { mailFrom?: EnvelopeAddress | null; rcptTo?: EnvelopeAddress[] | null } | undefined,
   recipients: Array<string | EmailAddress>,
 ): Record<string, unknown> | undefined {
   const mailFromParameters: Record<string, string | null> = Object.fromEntries(
     Object.entries(original?.mailFrom?.parameters ?? {}).filter(([key]) => !/^HOLD(?:FOR|UNTIL)$/i.test(key)),
   );
-  if (holdForSeconds) mailFromParameters.HOLDFOR = String(holdForSeconds);
+  if (holdForSeconds > 0) mailFromParameters.HOLDFOR = String(holdForSeconds);
   const rcptTo = original?.rcptTo?.length
     ? original.rcptTo.map((rcpt) => (rcpt.parameters && Object.keys(rcpt.parameters).length > 0
       ? { email: rcpt.email, parameters: rcpt.parameters }

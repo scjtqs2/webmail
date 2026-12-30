@@ -86,6 +86,11 @@ const SHARED_STATE = [
 /** Fresh modules, data dirs and network. */
 export function mailAdminRig(jar: Map<string, string>): Rig {
   vi.resetModules();
+  // The routes don't wait for the count of sign-ins, so it would still write while end() clears the folder.
+  vi.doMock('@/lib/telemetry/login-tracker', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/lib/telemetry/login-tracker')>(),
+    recordLogin: async () => {},
+  }));
   jar.clear();
   for (const key of SHARED_STATE) delete (globalThis as Record<symbol, unknown>)[Symbol.for(key)];
   const dir = mkdtempSync(path.join(tmpdir(), 'bw-mail-admin-'));
