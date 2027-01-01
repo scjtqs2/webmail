@@ -112,7 +112,7 @@ import { useTranslations } from "next-intl";
 
 import { useShallow } from "zustand/react/shallow";
 import { useDrawnMailLayout } from "@/hooks/use-effective-mail-layout";
-import { usePluginRenderedBody } from "@/hooks/use-plugin-rendered-body";
+import { bodyPictureParts, usePluginRenderedBody } from "@/hooks/use-plugin-rendered-body";
 import { useCidBlobUrls } from "@/hooks/use-cid-blob-urls";
 import { useEmailBodyHtml } from "@/hooks/use-email-body-html";
 import { useDecodedEmailBody } from "@/hooks/use-decoded-email-body";
@@ -493,7 +493,7 @@ export function EmailViewer({
   const addToTrustedSendersBook = useContactStore((state) => state.addToTrustedSendersBook);
   // A message in a group account is tagged with that account's shared tags.
   const tagScope = useEmailTagScope(email);
-  const emailKeywords = useAccountTags(tagScope).definitions;
+  const accountTags = useAccountTags(tagScope).definitions;
   const { sortTagIds } = useKeywordFormat(tagScope);
   const mailLayout = useDrawnMailLayout();
   // The one-time code of a sign-in mail, read from the body as shown here, so
@@ -792,7 +792,8 @@ export function EmailViewer({
   // Crypto-plugin rendered body (S/MIME, PGP, …): the onRenderEmailBody hook.
   // Verification/decryption status UI is provided by the crypto plugin's own
   // email-banner slot, so the host keeps no S/MIME state.
-  const { html: pluginRenderedHtml, text: pluginRenderedText, attachments: pluginRenderedAttachments, opened: pluginOpened, blockExternal: pluginBlocksExternal } = usePluginRenderedBody(email);
+  const pluginBody = usePluginRenderedBody(email);
+  const { html: pluginRenderedHtml, text: pluginRenderedText, attachments: pluginRenderedAttachments, opened: pluginOpened, blockExternal: pluginBlocksExternal } = pluginBody;
 
   // A winmail.dat's or an attached message's body and parts, decoded here.
   const {
@@ -933,7 +934,7 @@ export function EmailViewer({
     showToolbarLabels,
     isLoading,
     canMoveAnywhere,
-    emailKeywords,
+    accountTags,
     currentColor,
     isInJunkFolder,
     isFocusedMailLayout,
@@ -968,7 +969,7 @@ export function EmailViewer({
     setExternalLoadedFor(null);
   }, [quickReply.key, externalContentPolicy, setExternalLoadedFor]);
 
-  const { urls: cidBlobUrls, parts: cidBlobParts } = useCidBlobUrls(blobClient, blobAccountId, email?.id, email?.attachments, pluginRenderedAttachments);
+  const { urls: cidBlobUrls, parts: cidBlobParts } = useCidBlobUrls(blobClient, blobAccountId, email?.id, bodyPictureParts(email, pluginBody), pluginRenderedAttachments);
 
   // HTML mail as plain text: Settings > Accessibility for every message, or
   // the reader's per-message switch.
@@ -2230,6 +2231,7 @@ export function EmailViewer({
                 downloadsOffRef={downloadsOffRef}
                 selectionMenu={selectionMenu}
                 onCidLink={openCidLink}
+                cidParts={cidBlobParts}
                 onSelection={onBodySelection}
                 onMention={setBodyMention}
                 onReady={onFrameReady}

@@ -171,9 +171,15 @@
       "other_account": "The sign-in was accepted, but the mail server does not confirm that this is the same account.",
       "name_in_use": "This address belonged to another account that is still in this browser. Remove that account here first, then sign in again.",
       "not_waiting": "This account was signed in or removed in another tab. Open the sign-in page again.",
-      "account_limit": "The account list is full. Remove an account here first, then sign in again."
+      "account_limit": "The account list is full. Remove an account here first, then sign in again.",
+      "store_not_cleared": "Data kept on this device for this name could not be set aside. Close Bulwark's other tabs and try again.",
+      "browser_storage_full": "The browser's storage for Bulwark is full, so data kept here for this name could not be set aside. Sign out of an account you no longer need here and try again, or delete this site's data in the browser settings. That also deletes unsent messages kept here."
     },
+    "remove_unsent": "Deleted together with this account: {items}.",
+    "remove_unsent_unknown": "This account may have unsent messages or unsaved changes here. They will be deleted.",
     "sign_in_as_new": "Sign in as a new account",
+    "sign_out_unfinished": "Signing out didn't finish, so this browser may still be signed in. Deleting this site's data in the browser ends that too.",
+    "sign_out_again": "Sign out again",
     "show_password": "Show password",
     "hide_password": "Hide password",
     "totp_toggle": "I have a code from my authenticator app",
@@ -1306,6 +1312,7 @@
     "add_link": "Add link",
     "draft_saved": "Draft saved",
     "save_failed": "Failed to save",
+    "plugin_save_failed": "A plugin couldn't prepare the draft, so it wasn't saved.",
     "discard_signed_out": "The draft was not deleted: the account it was saved in is no longer signed in. It stays in that account's Drafts.",
     "to_placeholder": "Recipient email addresses",
     "cc_placeholder": "Cc recipients",
@@ -1597,7 +1604,8 @@
   "confirm_dialog": {
     "confirm": "Confirm",
     "cancel": "Cancel",
-    "cannot_undo": "This can't be undone."
+    "cannot_undo": "This can't be undone.",
+    "not_loaded": "This couldn't be loaded. Check your connection or reload the page."
   },
   "common": {
     "print": "Print",
@@ -2161,6 +2169,7 @@
       "parent_field": "Parent tag",
       "no_parent": "No parent",
       "too_long": "This tag path is too long (at most {max} characters)",
+      "too_many": "There are too many tags. Delete some before adding more.",
       "has_children_locked": "Other tags are nested under this one, so its name and parent are locked. Move or remove them first.",
       "has_children_delete": "Remove the tags nested under this one first",
       "visibility_field": "Sidebar visibility",
@@ -2171,7 +2180,7 @@
       },
       "unrecognized": {
         "title": "Find tags on your messages that are missing here",
-        "description": "This browser keeps the names and colors of your tags. The tags themselves are saved on your messages. Search your mail for tags that are missing here and add them again.",
+        "description": "Search your mail for tags that are missing here and add them again.",
         "scan": "Scan for tags",
         "rescan": "Scan again",
         "scanning": "Scanning… {scanned} of {total} messages",
@@ -2509,6 +2518,11 @@
         "preview": "Preview when possible",
         "download": "Download immediately"
       },
+      "attachment_preview_in": {
+        "label": "Open previews",
+        "window": "Over the whole window",
+        "mail_area": "In the mail area"
+      },
       "emails_per_page": {
         "10": "10 emails",
         "25": "25 emails",
@@ -2532,6 +2546,10 @@
       "show_conversation": {
         "label": "Show the whole conversation",
         "description": "Opens a message with the other messages of its conversation around it. When off, only the message you open is shown."
+      },
+      "desktop_clicks": {
+        "label": "Select messages like a desktop mail program",
+        "description": "Ctrl, ⌘ or Shift + click includes the open message. A plain click clears the selection."
       },
       "external_content": {
         "label": "External content",
@@ -5785,6 +5803,7 @@
       "default": "Default",
       "row_actions": "Actions for {name}",
       "confirm_delete": "Delete \"{name}\"? All events in this calendar will be removed.",
+      "calendar_has_events": "{count, plural, one {This calendar has # event.} other {This calendar has # events.}}",
       "confirm_clear": "Clear all events from \"{name}\"? This cannot be undone.",
       "set_default": "Set as default",
       "default_updated": "Default calendar updated",
@@ -5977,6 +5996,10 @@
   "ux_pim_event": {
     "time_zone": "Time zone",
     "time_zone_line": "Time zone: {zone}",
+    "different_end_time_zone": "Different end time zone",
+    "end_time_zone": "End time zone",
+    "end_time_zone_line": "End time zone: {zone}",
+    "use_start_time_zone": "Use start time zone",
     "your_time": "{times} your time",
     "zone_times": "{times} {zone} ({local} your time)",
     "zone_only": "{times} {zone}",
@@ -6434,7 +6457,18 @@
     "any_size": "Any size",
     "larger_than_mb": "Larger than {size} MB",
     "custom_size": "Custom size",
-    "name_or_address": "Name or address"
+    "name_or_address": "Name or address",
+    "older_than_days": "{count, plural, one {Older than # day} other {Older than # days}}",
+    "older_than_weeks": "{count, plural, one {Older than # week} other {Older than # weeks}}",
+    "older_than_months": "{count, plural, one {Older than # month} other {Older than # months}}",
+    "older_than_years": "{count, plural, one {Older than # year} other {Older than # years}}",
+    "older_than_other": "Older than...",
+    "older_than_amount": "Number",
+    "older_than_unit": "Unit",
+    "unit_days": "{count, plural, one {day} other {days}}",
+    "unit_weeks": "{count, plural, one {week} other {weeks}}",
+    "unit_months": "{count, plural, one {month} other {months}}",
+    "unit_years": "{count, plural, one {year} other {years}}"
   },
   "welcome": {
     "title": "Welcome to your mailbox",
@@ -6466,7 +6500,7 @@
     "office_close": "Close editor",
     "open_in_new_tab": "Open in new tab",
     "title": "Files",
-    "search_placeholder": "Search this folder",
+    "search_placeholder": "Search files...",
     "empty_state_title": "No files yet",
     "new_folder": "New folder",
     "new_folder_name": "Folder name",
@@ -6631,6 +6665,9 @@
     "show_hidden_files": "Show hidden files",
     "clear_search": "Clear search",
     "no_results_for": "Nothing in this folder matches \"{query}\"",
+    "no_names_for": "No file name matches \"{query}\"",
+    "found_inside": "Found inside the file",
+    "search_inside_failed": "Couldn't search inside the files.",
     "download_count": "{count, plural, one {Download 1 file} other {Download # files}}",
     "delete_count": "{count, plural, one {Delete 1 item} other {Delete # items}}",
     "close_details": "Close details",
@@ -6991,6 +7028,19 @@
     "reload": "Reload"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# unsent message} other {# unsent messages}}",
+      "changes": "{count, plural, one {# change that wasn't saved on the server} other {# changes that weren't saved on the server}}"
+    },
+    "set_aside": {
+      "text": "Kept closed on this device, from an earlier account with this name: {items}.",
+      "text_unknown": "Unsent messages or unsaved changes of an earlier account with this name may be kept closed on this device.",
+      "delete": "Delete",
+      "delete_note": "This is neither shown nor sent. Deleting it can't be undone.",
+      "checking": "Bulwark is still checking something kept on this device for this account. Closing its other tabs helps.",
+      "own": "Your unsent messages and changes from before are kept on this device. They come back once nothing else is waiting to be sent.",
+      "since": "Since {date}"
+    },
     "settings": {
       "title": "Offline",
       "description": "Read and write mail on this device without a connection.",
@@ -7787,6 +7837,7 @@
     "message_list": "Message list",
     "reading_pane": "Reading pane",
     "name_unread": "{name}, {count} unread",
+    "name_overdue": "{name}, {count} overdue",
     "name_count": "{name}, {count}",
     "app_signed_out": "Signed out of {name}",
     "app_offline": "No connection to {name}",
@@ -9256,6 +9307,8 @@
       "oauth_client_id": "OAuth Client ID",
       "oauth_issuer": "OAuth Issuer URL",
       "oauth_secret": "OAuth Client Secret",
+      "oauth_secret_again": "The client or its provider changed. Enter the secret again.",
+      "oauth_secret_needed": "The global secret isn't used for this server. Enter its own, unless the client is public.",
       "button_label": "Sign-in button label",
       "button_placeholder": "Sign in with Google",
       "button_hint": "With a client ID, this label gives the server its own sign-in button on the login page, whichever server is selected and even while OAuth is off globally.",
@@ -9305,6 +9358,11 @@
       "client_id": "Client ID",
       "client_secret": "Client secret",
       "secret_saved": "(saved - type to replace)",
+      "secret_method": "How the secret is sent",
+      "secret_method_description": "Automatic goes by what the provider announces. Change this only if the provider refuses the client.",
+      "secret_auto": "Automatic",
+      "secret_header": "Header ({method})",
+      "secret_body": "Body ({method})",
       "issuer_url": "Issuer URL",
       "private_endpoints": "Allow private endpoints",
       "private_endpoints_description": "Permit discovered endpoints on other hosts to resolve to RFC-1918 / loopback addresses. Endpoints on the issuer's own host are always allowed, so split-DNS setups rarely need this.",
@@ -10503,6 +10561,9 @@
       "website_url": "Company website URL",
       "username_placeholder": "Login email placeholder",
       "forgot_password_url": "Forgot password URL",
+      "welcome_title": "Welcome title",
+      "welcome_text": "Welcome text",
+      "welcome_text_description": "Shown with the title in the sign-in card, or beside it in the split layout on a wide screen. An empty line starts a new paragraph. **Bold**, *italic* and [links](https://example.com) work.",
       "accessibility_statement_url": "Accessibility statement URL",
       "accessibility_feedback_url": "Report a barrier (URL or email)",
       "feedback_placeholder": "{url} or {email}",

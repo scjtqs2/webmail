@@ -171,9 +171,15 @@
       "other_account": "A bejelentkezési adatokat a rendszer elfogadta, de a levelezőszerver nem erősíti meg, hogy ez ugyanaz a fiók.",
       "name_in_use": "Ez a cím egy másik fiókhoz tartozott, amely még ebben a böngészőben van. Először távolítsa el itt azt a fiókot, majd jelentkezzen be újra.",
       "not_waiting": "Ebbe a fiókba egy másik lapon bejelentkeztek, vagy ott eltávolították. Nyissa meg újra a bejelentkezési oldalt.",
-      "account_limit": "A fióklista megtelt. Először távolítson el itt egy fiókot, majd jelentkezzen be újra."
+      "account_limit": "A fióklista megtelt. Először távolítson el itt egy fiókot, majd jelentkezzen be újra.",
+      "store_not_cleared": "Az ezen az eszközön ilyen néven tárolt adatokat nem sikerült félretenni. Zárja be a Bulwark többi lapját, és próbálja újra.",
+      "browser_storage_full": "A böngésző Bulwark számára fenntartott tárhelye megtelt, ezért az itt ilyen néven tárolt adatokat nem sikerült félretenni. Jelentkezzen ki egy olyan fiókból, amelyre itt már nincs szüksége, és próbálja újra, vagy törölje a webhely adatait a böngésző beállításaiban. Ez az itt tárolt elküldetlen üzeneteket is törli."
     },
+    "remove_unsent": "A fiókkal együtt törlődik: {items}.",
+    "remove_unsent_unknown": "Lehet, hogy ennek a fióknak vannak itt el nem küldött levelei vagy nem mentett módosításai. Ezek törlődnek.",
     "sign_in_as_new": "Bejelentkezés új fiókként",
+    "sign_out_unfinished": "A kijelentkezés nem fejeződött be, ezért ez a böngésző még be lehet jelentkezve. A webhely adatainak törlése a böngészőben ezt is megszünteti.",
+    "sign_out_again": "Kijelentkezés újra",
     "show_password": "Jelszó megjelenítése",
     "hide_password": "Jelszó elrejtése",
     "totp_toggle": "Van egy kódom a hitelesítő alkalmazásomból",
@@ -1305,6 +1311,7 @@
     "add_link": "Hivatkozás hozzáadása",
     "draft_saved": "Piszkozat elmentve",
     "save_failed": "Mentés sikertelen",
+    "plugin_save_failed": "A piszkozatot nem sikerült menteni, mert egy bővítmény nem tudta előkészíteni.",
     "discard_signed_out": "A piszkozat nem törlődött: az a fiók, amelyben mentve lett, már nincs bejelentkezve. A piszkozat a fiók piszkozatai között marad.",
     "to_placeholder": "Címzett e-mail címek",
     "cc_placeholder": "Másolat címzettek",
@@ -1591,7 +1598,8 @@
   "confirm_dialog": {
     "confirm": "Megerősítés",
     "cancel": "Mégse",
-    "cannot_undo": "Ez nem vonható vissza."
+    "cannot_undo": "Ez nem vonható vissza.",
+    "not_loaded": "Ezt nem sikerült betölteni. Ellenőrizze a kapcsolatot, vagy töltse újra az oldalt."
   },
   "common": {
     "print": "Nyomtatás",
@@ -2155,6 +2163,7 @@
       "parent_field": "Szülőcímke",
       "no_parent": "Nincs szülőcímke",
       "too_long": "Ez a címkeútvonal túl hosszú (legfeljebb {max} karakter)",
+      "too_many": "Túl sok a címke. Töröljön néhányat, mielőtt újakat ad hozzá.",
       "has_children_locked": "Más címkék vannak beágyazva ez alá, ezért a neve és a szülőcímkéje zárolva van. Előbb helyezze át vagy távolítsa el őket.",
       "has_children_delete": "Előbb távolítsa el az ez alá beágyazott címkéket",
       "visibility_field": "Láthatóság az oldalsávon",
@@ -2165,7 +2174,7 @@
       },
       "unrecognized": {
         "title": "Az üzeneteken lévő, innen hiányzó címkék keresése",
-        "description": "Ez a böngésző tárolja a címkék nevét és színét. Maguk a címkék az üzeneteken vannak. Keresse meg a leveleiben az innen hiányzó címkéket, és adja hozzá őket újra.",
+        "description": "Keresse meg a leveleiben az innen hiányzó címkéket, és adja hozzá őket újra.",
         "scan": "Címkék keresése",
         "rescan": "Keresés újra",
         "scanning": "Keresés… {total} e-mailből {scanned}",
@@ -2513,6 +2522,11 @@
         "preview": "Előnézet, ha lehetséges",
         "download": "Azonnali letöltés"
       },
+      "attachment_preview_in": {
+        "label": "Előnézetek megnyitása",
+        "window": "A teljes ablak fölött",
+        "mail_area": "A levelek területén"
+      },
       "emails_per_page": {
         "10": "10 e-mail",
         "25": "25 e-mail",
@@ -2536,6 +2550,10 @@
       "show_conversation": {
         "label": "A teljes beszélgetés megjelenítése",
         "description": "Az üzenetet a beszélgetés többi üzenetével együtt nyitja meg. Kikapcsolva csak a megnyitott üzenet látható."
+      },
+      "desktop_clicks": {
+        "label": "Üzenetek kijelölése, mint egy asztali levelezőprogramban",
+        "description": "A Ctrl, ⌘ vagy Shift + kattintás a megnyitott üzenetet is kijelöli. Egy sima kattintás törli a kijelölést."
       },
       "external_content": {
         "label": "Külső tartalom",
@@ -5779,6 +5797,7 @@
       "default": "Alapértelmezett",
       "row_actions": "{name} – műveletek",
       "confirm_delete": "Törlöd a \"{name}\" naptárat? Az összes esemény eltávolításra kerül.",
+      "calendar_has_events": "Ebben a naptárban {count} esemény van.",
       "confirm_clear": "Törlöd az összes eseményt a \"{name}\" naptárból? Ez nem vonható vissza.",
       "set_default": "Beállítás alapértelmezettként",
       "default_updated": "Alapértelmezett naptár frissítve",
@@ -5971,6 +5990,10 @@
   "ux_pim_event": {
     "time_zone": "Időzóna",
     "time_zone_line": "Időzóna: {zone}",
+    "different_end_time_zone": "Más időzóna a végén",
+    "end_time_zone": "A befejezés időzónája",
+    "end_time_zone_line": "A befejezés időzónája: {zone}",
+    "use_start_time_zone": "A kezdés időzónájának használata",
     "your_time": "{times} az Ön ideje szerint",
     "zone_times": "{times} {zone} ({local} az Ön ideje szerint)",
     "zone_only": "{times} {zone}",
@@ -6428,7 +6451,18 @@
     "any_size": "Bármilyen méret",
     "larger_than_mb": "Nagyobb mint {size} MB",
     "custom_size": "Egyéni méret",
-    "name_or_address": "Név vagy cím"
+    "name_or_address": "Név vagy cím",
+    "older_than_days": "{count, plural, one {# napnál régebbi} other {# napnál régebbi}}",
+    "older_than_weeks": "{count, plural, one {# hétnél régebbi} other {# hétnél régebbi}}",
+    "older_than_months": "{count, plural, one {# hónapnál régebbi} other {# hónapnál régebbi}}",
+    "older_than_years": "{count, plural, one {# évnél régebbi} other {# évnél régebbi}}",
+    "older_than_other": "Régebbi, mint...",
+    "older_than_amount": "Szám",
+    "older_than_unit": "Egység",
+    "unit_days": "{count, plural, one {nap} other {nap}}",
+    "unit_weeks": "{count, plural, one {hét} other {hét}}",
+    "unit_months": "{count, plural, one {hónap} other {hónap}}",
+    "unit_years": "{count, plural, one {év} other {év}}"
   },
   "welcome": {
     "title": "Üdvözlünk a postafiókodban",
@@ -6625,6 +6659,9 @@
     "show_hidden_files": "Rejtett fájlok mutatása",
     "clear_search": "Keresés törlése",
     "no_results_for": "Ebben a mappában semmi sem felel meg ennek: \"{query}\"",
+    "no_names_for": "Egyetlen fájlnév sem felel meg ennek: \"{query}\"",
+    "found_inside": "A fájl tartalmában található",
+    "search_inside_failed": "Nem sikerült keresni a fájlok tartalmában.",
     "download_count": "{count, plural, one {1 fájl letöltése} other {# fájl letöltése}}",
     "delete_count": "{count, plural, one {1 elem törlése} other {# elem törlése}}",
     "close_details": "Részletek bezárása",
@@ -6985,6 +7022,19 @@
     "reload": "Újratöltés"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# el nem küldött levél} other {# el nem küldött levél}}",
+      "changes": "{count, plural, one {# módosítás, amely nem lett mentve a szerveren} other {# módosítás, amely nem lett mentve a szerveren}}"
+    },
+    "set_aside": {
+      "text": "Egy korábbi, ilyen nevű fiókból lezárva maradt ezen az eszközön: {items}.",
+      "text_unknown": "Lehet, hogy egy korábbi, ilyen nevű fiók el nem küldött levelei vagy nem mentett módosításai lezárva maradtak ezen az eszközön.",
+      "delete": "Törlés",
+      "delete_note": "Nem jelennek meg, és nem lesznek elküldve. A törlés nem vonható vissza.",
+      "checking": "A Bulwark még ellenőriz valamit, amit ezen az eszközön ehhez a fiókhoz tárol. Segít, ha bezárja a többi lapját.",
+      "own": "A korábbi elküldetlen üzenetei és módosításai megvannak ezen az eszközön. Visszakerülnek, amint semmi más nem vár küldésre.",
+      "since": "Ekkortól: {date}"
+    },
     "settings": {
       "title": "Offline",
       "description": "Levelek olvasása és írása ezen az eszközön kapcsolat nélkül.",
@@ -7781,6 +7831,7 @@
     "message_list": "Üzenetlista",
     "reading_pane": "Olvasóablak",
     "name_unread": "{name}, {count} olvasatlan",
+    "name_overdue": "{name}, {count} lejárt",
     "name_count": "{name}, {count}",
     "app_signed_out": "Kijelentkezve: {name}",
     "app_offline": "Nincs kapcsolat: {name}",
@@ -9250,6 +9301,8 @@
       "oauth_client_id": "OAuth-ügyfélazonosító",
       "oauth_issuer": "OAuth-kibocsátó URL-je",
       "oauth_secret": "OAuth-ügyféltitok",
+      "oauth_secret_again": "Az ügyfél vagy a szolgáltatója megváltozott. Adja meg újra a titkot.",
+      "oauth_secret_needed": "A globális titok nem érvényes erre a kiszolgálóra. Adja meg a sajátját, kivéve, ha az ügyfél nyilvános.",
       "button_label": "A bejelentkezési gomb felirata",
       "button_placeholder": "Bejelentkezés Google-fiókkal",
       "button_hint": "Ügyfélazonosítóval ez a felirat saját bejelentkezési gombot ad a szervernek a bejelentkezési oldalon, bármelyik szerver van kiválasztva, és akkor is, ha az OAuth globálisan ki van kapcsolva.",
@@ -9299,6 +9352,11 @@
       "client_id": "Ügyfélazonosító",
       "client_secret": "Ügyféltitok",
       "secret_saved": "(mentve - a cseréhez írjon be újat)",
+      "secret_method": "A titok küldésének módja",
+      "secret_method_description": "Az automatikus beállítás azt követi, amit a szolgáltató közöl. Csak akkor módosítsa, ha a szolgáltató elutasítja az ügyfelet.",
+      "secret_auto": "Automatikus",
+      "secret_header": "Fejléc ({method})",
+      "secret_body": "Törzs ({method})",
       "issuer_url": "Kibocsátó URL-je",
       "private_endpoints": "Privát végpontok engedélyezése",
       "private_endpoints_description": "Engedélyezi, hogy a más gépeken felderített végpontok RFC-1918 vagy loopback címekre oldódjanak fel. A kibocsátó saját gépén lévő végpontok mindig engedélyezettek, így a split-DNS-környezeteknek ritkán van erre szükségük.",
@@ -10497,6 +10555,9 @@
       "website_url": "Cég weboldalának URL-je",
       "username_placeholder": "Bejelentkezési e-mail-cím helyőrző szövege",
       "forgot_password_url": "„Elfelejtett jelszó” URL-je",
+      "welcome_title": "Üdvözlő cím",
+      "welcome_text": "Üdvözlő szöveg",
+      "welcome_text_description": "A címmel együtt a bejelentkezési kártyán jelenik meg, széles képernyőn osztott elrendezésnél pedig mellette. Egy üres sor új bekezdést kezd. A **félkövér**, a *dőlt* és a [linkek](https://example.com) is működnek.",
       "accessibility_statement_url": "Akadálymentességi nyilatkozat URL-je",
       "accessibility_feedback_url": "Akadály bejelentése (URL vagy e-mail-cím)",
       "feedback_placeholder": "{url} vagy {email}",

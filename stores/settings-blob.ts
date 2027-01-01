@@ -119,6 +119,9 @@ function importedValue(key: string, value: unknown): unknown {
   // global/non-record value rather than corrupting the map.
   if (key === 'preferredIdentityIds' && !isRecord(value)) return SKIP;
   if (key === 'proofreadingPlugins' || key === 'proofreadingNoticeSeen') return booleanRecord(value);
+  if (key === 'emailKeywordsMoved') {
+    return isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([id, mark]) => id !== '__proto__' && (mark === true || (typeof mark === 'string' && mark !== '')))) : SKIP;
+  }
   if (key === 'writingLanguage' && !isWritingLanguage(value)) return SKIP;
   if ((key === 'hiddenSharedMailAccounts' || key === 'sharedMailAccountOrder' || key === 'unifiedExcludedSharedAccounts' || key === 'replyOnlyIdentities' || key === 'signatureSources') && !isRecord(value)) return SKIP;
   if (key === 'calendarVisibility') return isRecord(value) ? sanitizeLoginChoices(value) : SKIP;
@@ -195,6 +198,7 @@ export function createSettingsBlobActions(set: SetSettings, get: GetSettings, de
       plainTextFont: state.plainTextFont,
       printTheme: state.printTheme,
       mailAttachmentAction: state.mailAttachmentAction,
+      attachmentPreviewIn: state.attachmentPreviewIn,
       archiveMode: state.archiveMode,
       hoverActions: state.hoverActions,
       hoverActionsMode: state.hoverActionsMode,
@@ -202,6 +206,7 @@ export function createSettingsBlobActions(set: SetSettings, get: GetSettings, de
       swipeRightAction: state.swipeRightAction,
       swipeLeftAction: state.swipeLeftAction,
       disableThreading: state.disableThreading,
+      desktopClicks: state.desktopClicks,
       trustedSenders: state.trustedSenders,
       trustedSendersAddressBook: state.trustedSendersAddressBook,
       sendConfirmation: state.sendConfirmation,
@@ -318,6 +323,7 @@ export function createSettingsBlobActions(set: SetSettings, get: GetSettings, de
       emailKeywords: state.emailKeywords,
       nestedTags: state.nestedTags,
       emailKeywordsChoiceTracked: state.emailKeywordsChoiceTracked,
+      emailKeywordsMoved: state.emailKeywordsMoved,
       attachmentReminderEnabled: state.attachmentReminderEnabled,
       attachmentReminderKeywords: state.attachmentReminderKeywords,
       emptySubjectWarningEnabled: state.emptySubjectWarningEnabled,

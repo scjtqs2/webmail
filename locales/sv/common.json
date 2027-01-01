@@ -171,9 +171,15 @@
       "other_account": "Inloggningen godkändes, men e-postservern bekräftar inte att det är samma konto.",
       "name_in_use": "Adressen tillhörde ett annat konto som fortfarande finns i den här webbläsaren. Ta först bort det kontot här och logga sedan in igen.",
       "not_waiting": "Kontot loggades in eller togs bort på en annan flik. Öppna inloggningssidan igen.",
-      "account_limit": "Kontolistan är full. Ta först bort ett konto här och logga sedan in igen."
+      "account_limit": "Kontolistan är full. Ta först bort ett konto här och logga sedan in igen.",
+      "store_not_cleared": "Data som sparats på den här enheten under det här namnet kunde inte läggas undan. Stäng Bulwarks andra flikar och försök igen.",
+      "browser_storage_full": "Webbläsarens lagring för Bulwark är full, så data som sparats här under det här namnet kunde inte läggas undan. Logga ut från ett konto du inte längre behöver här och försök igen, eller radera den här webbplatsens data i webbläsarens inställningar. Då raderas även oskickade meddelanden som sparats här."
     },
+    "remove_unsent": "Tas bort tillsammans med det här kontot: {items}.",
+    "remove_unsent_unknown": "Det här kontot kan ha oskickade meddelanden eller osparade ändringar här. De tas bort.",
     "sign_in_as_new": "Logga in som nytt konto",
+    "sign_out_unfinished": "Utloggningen slutfördes inte, så den här webbläsaren kan fortfarande vara inloggad. Det avslutas också om du raderar den här webbplatsens data i webbläsaren.",
+    "sign_out_again": "Logga ut igen",
     "show_password": "Visa lösenord",
     "hide_password": "Dölj lösenord",
     "totp_toggle": "Jag har en kod från min autentiseringsapp",
@@ -1306,6 +1312,7 @@
     "add_link": "Lägg till länk",
     "draft_saved": "Utkastet sparades",
     "save_failed": "Det gick inte att spara",
+    "plugin_save_failed": "Utkastet sparades inte eftersom ett tillägg inte kunde förbereda det.",
     "discard_signed_out": "Utkastet togs inte bort: kontot det sparades i är inte längre inloggat. Det finns kvar i kontots Utkast.",
     "to_placeholder": "Mottagarens e-postadresser",
     "cc_placeholder": "Kopiamottagare",
@@ -1600,7 +1607,8 @@
   "confirm_dialog": {
     "confirm": "Bekräfta",
     "cancel": "Avbryt",
-    "cannot_undo": "Det går inte att ångra."
+    "cannot_undo": "Det går inte att ångra.",
+    "not_loaded": "Det gick inte att läsa in. Kontrollera anslutningen eller läs om sidan."
   },
   "common": {
     "print": "Skriv ut",
@@ -2164,6 +2172,7 @@
       "parent_field": "Överordnad etikett",
       "no_parent": "Ingen överordnad",
       "too_long": "Den här etikettsökvägen är för lång (högst {max} tecken)",
+      "too_many": "Det finns för många etiketter. Ta bort några innan du lägger till fler.",
       "has_children_locked": "Andra etiketter är kapslade under den här, så namn och överordnad är låsta. Flytta eller ta bort dem först.",
       "has_children_delete": "Ta bort etiketterna som är kapslade under den här först",
       "visibility_field": "Synlighet i sidofältet",
@@ -2174,7 +2183,7 @@
       },
       "unrecognized": {
         "title": "Hitta etiketter på dina meddelanden som saknas här",
-        "description": "Den här webbläsaren sparar namn och färger för dina etiketter. Etiketterna i sig sparas på dina meddelanden. Sök i din e-post efter etiketter som saknas här och lägg till dem igen.",
+        "description": "Sök i din e-post efter etiketter som saknas här och lägg till dem igen.",
         "scan": "Sök efter etiketter",
         "rescan": "Sök igen",
         "scanning": "Söker… {scanned} av {total} meddelanden",
@@ -2522,6 +2531,11 @@
         "preview": "Förhandsgranska när det går",
         "download": "Ladda ner direkt"
       },
+      "attachment_preview_in": {
+        "label": "Öppna förhandsgranskningar",
+        "window": "Över hela fönstret",
+        "mail_area": "I e-postområdet"
+      },
       "emails_per_page": {
         "10": "10 e-postmeddelanden",
         "25": "25 e-postmeddelanden",
@@ -2545,6 +2559,10 @@
       "show_conversation": {
         "label": "Visa hela konversationen",
         "description": "Öppnar ett meddelande tillsammans med de andra meddelandena i konversationen. När det är av visas bara meddelandet du öppnar."
+      },
+      "desktop_clicks": {
+        "label": "Markera meddelanden som i ett e-postprogram på datorn",
+        "description": "Ctrl-, ⌘- eller Shift-klick tar med det öppna meddelandet. Ett vanligt klick avmarkerar allt."
       },
       "external_content": {
         "label": "Externt innehåll",
@@ -5788,6 +5806,7 @@
       "default": "Standard",
       "row_actions": "Åtgärder för {name}",
       "confirm_delete": "Ta bort ”{name}”? Alla händelser i kalendern tas bort.",
+      "calendar_has_events": "{count, plural, one {Kalendern har # händelse.} other {Kalendern har # händelser.}}",
       "confirm_clear": "Rensa alla händelser från ”{name}”? Det går inte att ångra.",
       "set_default": "Ange som standard",
       "default_updated": "Standardkalendern uppdaterad",
@@ -5980,6 +5999,10 @@
   "ux_pim_event": {
     "time_zone": "Tidszon",
     "time_zone_line": "Tidszon: {zone}",
+    "different_end_time_zone": "Annan tidszon för slutet",
+    "end_time_zone": "Tidszon för slutet",
+    "end_time_zone_line": "Tidszon för slutet: {zone}",
+    "use_start_time_zone": "Använd tidszonen för starten",
     "your_time": "{times} din tid",
     "zone_times": "{times} {zone} ({local} din tid)",
     "zone_only": "{times} {zone}",
@@ -6437,7 +6460,18 @@
     "any_size": "Vilken storlek som helst",
     "larger_than_mb": "Större än {size} MB",
     "custom_size": "Anpassad storlek",
-    "name_or_address": "Namn eller adress"
+    "name_or_address": "Namn eller adress",
+    "older_than_days": "{count, plural, one {Äldre än # dag} other {Äldre än # dagar}}",
+    "older_than_weeks": "{count, plural, one {Äldre än # vecka} other {Äldre än # veckor}}",
+    "older_than_months": "{count, plural, one {Äldre än # månad} other {Äldre än # månader}}",
+    "older_than_years": "{count, plural, one {Äldre än # år} other {Äldre än # år}}",
+    "older_than_other": "Äldre än...",
+    "older_than_amount": "Antal",
+    "older_than_unit": "Enhet",
+    "unit_days": "{count, plural, one {dag} other {dagar}}",
+    "unit_weeks": "{count, plural, one {vecka} other {veckor}}",
+    "unit_months": "{count, plural, one {månad} other {månader}}",
+    "unit_years": "{count, plural, one {år} other {år}}"
   },
   "welcome": {
     "title": "Välkommen till din brevlåda",
@@ -6469,7 +6503,7 @@
     "office_close": "Stäng redigeraren",
     "open_in_new_tab": "Öppna i ny flik",
     "title": "Filer",
-    "search_placeholder": "Sök i den här mappen",
+    "search_placeholder": "Sök filer...",
     "empty_state_title": "Inga filer än",
     "new_folder": "Ny mapp",
     "new_folder_name": "Mappnamn",
@@ -6634,6 +6668,9 @@
     "show_hidden_files": "Visa dolda filer",
     "clear_search": "Rensa sökningen",
     "no_results_for": "Inget i den här mappen matchar ”{query}”",
+    "no_names_for": "Inget filnamn matchar ”{query}”",
+    "found_inside": "Hittades inuti filen",
+    "search_inside_failed": "Det gick inte att söka inuti filerna.",
     "download_count": "{count, plural, one {Ladda ner 1 fil} other {Ladda ner # filer}}",
     "delete_count": "{count, plural, one {Ta bort 1 objekt} other {Ta bort # objekt}}",
     "close_details": "Stäng detaljerna",
@@ -6994,6 +7031,19 @@
     "reload": "Läs in igen"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# oskickat meddelande} other {# oskickade meddelanden}}",
+      "changes": "{count, plural, one {# ändring som inte sparades på servern} other {# ändringar som inte sparades på servern}}"
+    },
+    "set_aside": {
+      "text": "Ligger stängda på den här enheten, från ett tidigare konto med det här namnet: {items}.",
+      "text_unknown": "Det kan ligga oskickade meddelanden eller osparade ändringar från ett tidigare konto med det här namnet stängda på den här enheten.",
+      "delete": "Ta bort",
+      "delete_note": "De varken visas eller skickas. Borttagningen kan inte ångras.",
+      "checking": "Bulwark kontrollerar fortfarande något som sparats på den här enheten för det här kontot. Det hjälper att stänga de andra flikarna.",
+      "own": "Dina tidigare oskickade meddelanden och ändringar finns sparade på den här enheten. De kommer tillbaka när inget annat väntar på att skickas.",
+      "since": "Sedan {date}"
+    },
     "settings": {
       "title": "Offline",
       "description": "Läs och skriv e-post på den här enheten utan anslutning.",
@@ -7790,6 +7840,7 @@
     "message_list": "Meddelandelista",
     "reading_pane": "Läsfönster",
     "name_unread": "{name}, {count} olästa",
+    "name_overdue": "{name}, {count, plural, one {# förfallen} other {# förfallna}}",
     "name_count": "{name}, {count}",
     "app_signed_out": "Utloggad från {name}",
     "app_offline": "Ingen anslutning till {name}",
@@ -9259,6 +9310,8 @@
       "oauth_client_id": "OAuth-klient-ID",
       "oauth_issuer": "OAuth-utfärdarens URL",
       "oauth_secret": "OAuth-klienthemlighet",
+      "oauth_secret_again": "Klienten eller dess leverantör har ändrats. Ange hemligheten igen.",
+      "oauth_secret_needed": "Den globala hemligheten används inte för den här servern. Ange serverns egen, om klienten inte är offentlig.",
       "button_label": "Text på inloggningsknappen",
       "button_placeholder": "Logga in med Google",
       "button_hint": "Med ett klient-ID får servern en egen inloggningsknapp med den här texten på inloggningssidan, oavsett vilken server som är vald och även när OAuth är avstängt globalt.",
@@ -9308,6 +9361,11 @@
       "client_id": "Klient-ID",
       "client_secret": "Klienthemlighet",
       "secret_saved": "(sparad - skriv för att ersätta)",
+      "secret_method": "Hur hemligheten skickas",
+      "secret_method_description": "Automatiskt följer det som leverantören anger. Ändra bara om leverantören nekar klienten.",
+      "secret_auto": "Automatiskt",
+      "secret_header": "Rubrik ({method})",
+      "secret_body": "Brödtext ({method})",
       "issuer_url": "Utfärdarens URL",
       "private_endpoints": "Tillåt privata slutpunkter",
       "private_endpoints_description": "Tillåt att upptäckta slutpunkter på andra värdar pekar på RFC-1918- eller loopback-adresser. Slutpunkter på utfärdarens egen värd är alltid tillåtna, så split-DNS-miljöer behöver sällan detta.",
@@ -10506,6 +10564,9 @@
       "website_url": "URL till företagets webbplats",
       "username_placeholder": "Platshållare för e-postadressen vid inloggning",
       "forgot_password_url": "URL för glömt lösenord",
+      "welcome_title": "Välkomstrubrik",
+      "welcome_text": "Välkomsttext",
+      "welcome_text_description": "Visas tillsammans med rubriken i inloggningskortet, eller bredvid det med delad layout på en bred skärm. En tom rad börjar ett nytt stycke. **Fetstil**, *kursiv* och [länkar](https://example.com) fungerar.",
       "accessibility_statement_url": "URL till tillgänglighetsutlåtandet",
       "accessibility_feedback_url": "Rapportera ett hinder (URL eller e-postadress)",
       "feedback_placeholder": "{url} eller {email}",

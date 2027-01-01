@@ -171,9 +171,15 @@
       "other_account": "S'ha acceptat l'inici de sessió, però el servidor de correu no confirma que sigui el mateix compte.",
       "name_in_use": "Aquesta adreça era d'un altre compte que encara és en aquest navegador. Primer elimineu aquell compte d'aquí i torneu a iniciar la sessió.",
       "not_waiting": "S'ha iniciat la sessió en aquest compte o s'ha eliminat en una altra pestanya. Torneu a obrir la pàgina d'inici de sessió.",
-      "account_limit": "La llista de comptes és plena. Primer elimineu un compte d'aquí i torneu a iniciar la sessió."
+      "account_limit": "La llista de comptes és plena. Primer elimineu un compte d'aquí i torneu a iniciar la sessió.",
+      "store_not_cleared": "Les dades desades en aquest dispositiu amb aquest nom no s'han pogut apartar. Tanqueu les altres pestanyes de Bulwark i proveu-ho de nou.",
+      "browser_storage_full": "L'emmagatzematge del navegador per a Bulwark és ple i les dades desades aquí amb aquest nom no s'han pogut apartar. Tanqueu la sessió d'un compte que ja no necessiteu aquí i proveu-ho de nou, o suprimiu les dades d'aquest lloc a la configuració del navegador. Això també suprimeix els missatges no enviats desats aquí."
     },
+    "remove_unsent": "Amb aquest compte se suprimiran: {items}.",
+    "remove_unsent_unknown": "És possible que aquest compte tingui aquí missatges no enviats o canvis no desats. Se suprimiran.",
     "sign_in_as_new": "Inicia la sessió com a compte nou",
+    "sign_out_unfinished": "La sessió no s'ha acabat de tancar i pot ser que encara estigui oberta en aquest navegador. També es tanca si suprimiu les dades d'aquest lloc al navegador.",
+    "sign_out_again": "Torna a tancar la sessió",
     "show_password": "Mostra la contrasenya",
     "hide_password": "Amaga la contrasenya",
     "totp_toggle": "Tinc un codi de la meva aplicació d'autenticació",
@@ -1305,6 +1311,7 @@
     "add_link": "Afegeix un enllaç",
     "draft_saved": "S'ha desat l'esborrany",
     "save_failed": "No s'ha pogut desar",
+    "plugin_save_failed": "No s'ha desat l'esborrany perquè un connector no l'ha pogut preparar.",
     "discard_signed_out": "No s'ha suprimit l'esborrany: el compte on es va desar ja no té la sessió iniciada. Es queda als esborranys d'aquell compte.",
     "to_placeholder": "Adreces electròniques dels destinataris",
     "cc_placeholder": "Destinataris amb CC",
@@ -1595,7 +1602,8 @@
   "confirm_dialog": {
     "confirm": "Confirma",
     "cancel": "Cancel·la",
-    "cannot_undo": "Això no es pot desfer."
+    "cannot_undo": "Això no es pot desfer.",
+    "not_loaded": "No s'ha pogut carregar. Comproveu la connexió o torneu a carregar la pàgina."
   },
   "common": {
     "print": "Imprimeix",
@@ -2159,6 +2167,7 @@
       "parent_field": "Etiqueta principal",
       "no_parent": "Sense etiqueta principal",
       "too_long": "Aquest camí d'etiqueta és massa llarg (com a màxim {max} caràcters)",
+      "too_many": "Hi ha massa etiquetes. Suprimiu-ne algunes abans d'afegir-ne més.",
       "has_children_locked": "Hi ha altres etiquetes imbricades sota aquesta, per això el seu nom i la seva etiqueta principal estan bloquejats. Mou-les o elimina-les primer.",
       "has_children_delete": "Elimina primer les etiquetes imbricades sota aquesta",
       "visibility_field": "Visibilitat a la barra lateral",
@@ -2169,7 +2178,7 @@
       },
       "unrecognized": {
         "title": "Cerca etiquetes dels missatges que falten aquí",
-        "description": "Aquest navegador desa els noms i els colors de les etiquetes. Les etiquetes es desen als missatges. Cerqueu al correu les etiquetes que falten aquí i torneu-les a afegir.",
+        "description": "Cerqueu al correu les etiquetes que falten aquí i torneu-les a afegir.",
         "scan": "Cerca etiquetes",
         "rescan": "Torna a cercar",
         "scanning": "S'està analitzant… {scanned} de {total} correus",
@@ -2517,6 +2526,11 @@
         "preview": "Previsualitza quan sigui possible",
         "download": "Baixa immediatament"
       },
+      "attachment_preview_in": {
+        "label": "Obre les previsualitzacions",
+        "window": "Sobre tota la finestra",
+        "mail_area": "A l'àrea del correu"
+      },
       "emails_per_page": {
         "10": "10 correus",
         "25": "25 correus",
@@ -2540,6 +2554,10 @@
       "show_conversation": {
         "label": "Mostra tota la conversa",
         "description": "Obre un missatge amb la resta de missatges de la conversa. Si està desactivat, només es mostra el missatge que obriu."
+      },
+      "desktop_clicks": {
+        "label": "Selecciona missatges com en un programa de correu d'escriptori",
+        "description": "Ctrl, ⌘ o Maj + clic inclou el missatge obert. Un clic normal esborra la selecció."
       },
       "external_content": {
         "label": "Contingut extern",
@@ -5783,6 +5801,7 @@
       "default": "Predeterminat",
       "row_actions": "Accions per a {name}",
       "confirm_delete": "Voleu suprimir «{name}»? S'eliminaran tots els esdeveniments d'aquest calendari.",
+      "calendar_has_events": "{count, plural, one {Aquest calendari té # esdeveniment.} other {Aquest calendari té # esdeveniments.}}",
       "confirm_clear": "Voleu esborrar tots els esdeveniments de «{name}»? Això no es pot desfer.",
       "set_default": "Estableix com a predeterminat",
       "default_updated": "Calendari predeterminat actualitzat",
@@ -5975,6 +5994,10 @@
   "ux_pim_event": {
     "time_zone": "Fus horari",
     "time_zone_line": "Fus horari: {zone}",
+    "different_end_time_zone": "Un altre fus horari al final",
+    "end_time_zone": "Fus horari del final",
+    "end_time_zone_line": "Fus horari del final: {zone}",
+    "use_start_time_zone": "Usa el fus horari de l'inici",
     "your_time": "{times} la vostra hora",
     "zone_times": "{times} {zone} ({local} la vostra hora)",
     "zone_only": "{times} {zone}",
@@ -6432,7 +6455,18 @@
     "any_size": "Qualsevol mida",
     "larger_than_mb": "Més de {size} MB",
     "custom_size": "Mida personalitzada",
-    "name_or_address": "Nom o adreça"
+    "name_or_address": "Nom o adreça",
+    "older_than_days": "{count, plural, one {Més antic de # dia} other {Més antic de # dies}}",
+    "older_than_weeks": "{count, plural, one {Més antic de # setmana} other {Més antic de # setmanes}}",
+    "older_than_months": "{count, plural, one {Més antic de # mes} other {Més antic de # mesos}}",
+    "older_than_years": "{count, plural, one {Més antic de # any} other {Més antic de # anys}}",
+    "older_than_other": "Més antic de...",
+    "older_than_amount": "Número",
+    "older_than_unit": "Unitat",
+    "unit_days": "{count, plural, one {dia} other {dies}}",
+    "unit_weeks": "{count, plural, one {setmana} other {setmanes}}",
+    "unit_months": "{count, plural, one {mes} other {mesos}}",
+    "unit_years": "{count, plural, one {any} other {anys}}"
   },
   "welcome": {
     "title": "Us donem la benvinguda a la bústia",
@@ -6629,6 +6663,9 @@
     "show_hidden_files": "Mostra els fitxers ocults",
     "clear_search": "Esborra la cerca",
     "no_results_for": "No hi ha res en aquesta carpeta que coincideixi amb «{query}»",
+    "no_names_for": "Cap nom de fitxer coincideix amb «{query}»",
+    "found_inside": "Trobat dins del fitxer",
+    "search_inside_failed": "No s'ha pogut cercar dins dels fitxers.",
     "download_count": "{count, plural, one {Baixa 1 fitxer} other {Baixa # fitxers}}",
     "delete_count": "{count, plural, one {Suprimeix 1 element} other {Suprimeix # elements}}",
     "close_details": "Tanca els detalls",
@@ -6989,6 +7026,19 @@
     "reload": "Torna a carregar"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# missatge sense enviar} other {# missatges sense enviar}}",
+      "changes": "{count, plural, one {# canvi que no s'ha desat al servidor} other {# canvis que no s'han desat al servidor}}"
+    },
+    "set_aside": {
+      "text": "Es conserven tancats en aquest dispositiu, d'un compte anterior amb aquest nom: {items}.",
+      "text_unknown": "És possible que en aquest dispositiu es conservin tancats missatges no enviats o canvis no desats d'un compte anterior amb aquest nom.",
+      "delete": "Suprimeix",
+      "delete_note": "No es mostren ni s'envien. La supressió no es pot desfer.",
+      "checking": "Bulwark encara comprova una cosa desada en aquest dispositiu per a aquest compte. Tancar les seves altres pestanyes hi ajuda.",
+      "own": "Els vostres missatges i canvis anteriors no enviats estan desats en aquest dispositiu. Tornaran quan no hi hagi res més pendent d'enviar.",
+      "since": "Des del {date}"
+    },
     "settings": {
       "title": "Sense connexió",
       "description": "Llegiu i escriviu correu en aquest dispositiu sense connexió.",
@@ -7785,6 +7835,7 @@
     "message_list": "Llista de missatges",
     "reading_pane": "Panell de lectura",
     "name_unread": "{name}, {count} sense llegir",
+    "name_overdue": "{name}, {count, plural, one {# vençuda} other {# vençudes}}",
     "name_count": "{name}, {count}",
     "app_signed_out": "Sessió tancada a {name}",
     "app_offline": "Sense connexió amb {name}",
@@ -9254,6 +9305,8 @@
       "oauth_client_id": "ID de client OAuth",
       "oauth_issuer": "URL de l'emissor OAuth",
       "oauth_secret": "Secret de client OAuth",
+      "oauth_secret_again": "El client o el seu proveïdor ha canviat. Torneu a introduir el secret.",
+      "oauth_secret_needed": "El secret global no s'utilitza per a aquest servidor. Introduïu el seu, tret que el client sigui públic.",
       "button_label": "Text del botó d'inici de sessió",
       "button_placeholder": "Inicia la sessió amb Google",
       "button_hint": "Amb un ID de client, aquest text dona al servidor el seu propi botó d'inici de sessió a la pàgina d'inici de sessió, sigui quin sigui el servidor seleccionat i fins i tot amb OAuth desactivat globalment.",
@@ -9303,6 +9356,11 @@
       "client_id": "ID de client",
       "client_secret": "Secret de client",
       "secret_saved": "(desat - escriviu per substituir-lo)",
+      "secret_method": "Com s'envia el secret",
+      "secret_method_description": "El mode automàtic segueix el que anuncia el proveïdor. Canvieu-ho només si el proveïdor rebutja el client.",
+      "secret_auto": "Automàtic",
+      "secret_header": "Capçalera ({method})",
+      "secret_body": "Cos ({method})",
       "issuer_url": "URL de l'emissor",
       "private_endpoints": "Permet punts d'accés privats",
       "private_endpoints_description": "Permet que els punts d'accés descoberts en altres amfitrions es resolguin en adreces RFC-1918 o de bucle local. Els punts d'accés a l'amfitrió del mateix emissor sempre estan permesos, així que les configuracions amb DNS dividit rarament ho necessiten.",
@@ -10501,6 +10559,9 @@
       "website_url": "URL del lloc web de l'empresa",
       "username_placeholder": "Text d'exemple del correu a l'inici de sessió",
       "forgot_password_url": "URL de «Heu oblidat la contrasenya?»",
+      "welcome_title": "Títol de benvinguda",
+      "welcome_text": "Text de benvinguda",
+      "welcome_text_description": "Es mostra amb el títol a la targeta d’inici de sessió, o al seu costat amb la disposició dividida en una pantalla ampla. Una línia en blanc comença un paràgraf nou. La **negreta**, la *cursiva* i els [enllaços](https://example.com) funcionen.",
       "accessibility_statement_url": "URL de la declaració d'accessibilitat",
       "accessibility_feedback_url": "Informa d'una barrera (URL o correu electrònic)",
       "feedback_placeholder": "{url} o {email}",

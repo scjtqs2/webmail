@@ -171,9 +171,15 @@
       "other_account": "La connexion a été acceptée, mais le serveur de messagerie ne confirme pas qu'il s'agit du même compte.",
       "name_in_use": "Cette adresse appartenait à un autre compte encore présent dans ce navigateur. Retirez d'abord ce compte ici, puis reconnectez-vous.",
       "not_waiting": "Ce compte a été connecté ou retiré dans un autre onglet. Rouvrez la page de connexion.",
-      "account_limit": "La liste des comptes est pleine. Retirez d'abord un compte ici, puis reconnectez-vous."
+      "account_limit": "La liste des comptes est pleine. Retirez d'abord un compte ici, puis reconnectez-vous.",
+      "store_not_cleared": "Les données conservées sur cet appareil sous ce nom n'ont pas pu être mises de côté. Fermez les autres onglets de Bulwark et réessayez.",
+      "browser_storage_full": "Le stockage du navigateur pour Bulwark est plein, les données conservées ici sous ce nom n'ont donc pas pu être mises de côté. Déconnectez un compte dont vous n'avez plus besoin ici et réessayez, ou supprimez les données de ce site dans les paramètres du navigateur. Cela supprime aussi les messages non envoyés conservés ici."
     },
+    "remove_unsent": "Seront supprimés avec ce compte : {items}.",
+    "remove_unsent_unknown": "Ce compte a peut-être ici des messages non envoyés ou des modifications non enregistrées. Ils seront supprimés.",
     "sign_in_as_new": "Se connecter comme nouveau compte",
+    "sign_out_unfinished": "La déconnexion n'est pas terminée, ce navigateur est peut-être encore connecté. Supprimer les données de ce site dans le navigateur y met fin aussi.",
+    "sign_out_again": "Se déconnecter à nouveau",
     "show_password": "Afficher le mot de passe",
     "hide_password": "Masquer le mot de passe",
     "totp_toggle": "J'ai un code de mon application d'authentification",
@@ -1303,6 +1309,7 @@
     "saving": "Enregistrement...",
     "draft_saved": "Brouillon enregistré",
     "save_failed": "Échec de l'enregistrement",
+    "plugin_save_failed": "Le brouillon n’a pas été enregistré car une extension n’a pas pu le préparer.",
     "discard_signed_out": "Le brouillon n'a pas été supprimé : le compte dans lequel il a été enregistré n'est plus connecté. Il reste dans les brouillons de ce compte.",
     "to_placeholder": "Adresses email des destinataires",
     "cc_placeholder": "Destinataires en copie",
@@ -1599,7 +1606,8 @@
   "confirm_dialog": {
     "confirm": "Confirmer",
     "cancel": "Annuler",
-    "cannot_undo": "Cette action est irréversible."
+    "cannot_undo": "Cette action est irréversible.",
+    "not_loaded": "Le chargement a échoué. Vérifiez votre connexion ou rechargez la page."
   },
   "common": {
     "print": "Imprimer",
@@ -2160,6 +2168,7 @@
       "parent_field": "Étiquette parente",
       "no_parent": "Aucune étiquette parente",
       "too_long": "Ce chemin d'étiquette est trop long ({max} caractères au maximum)",
+      "too_many": "Il y a trop d'étiquettes. Supprimez-en quelques-unes avant d'en ajouter d'autres.",
       "has_children_locked": "D'autres étiquettes sont imbriquées sous celle-ci, son nom et son étiquette parente sont donc verrouillés. Déplacez-les ou supprimez-les d'abord.",
       "has_children_delete": "Retirez d'abord les étiquettes imbriquées sous celle-ci",
       "visibility_field": "Visibilité dans la barre latérale",
@@ -2170,7 +2179,7 @@
       },
       "unrecognized": {
         "title": "Trouver les étiquettes de vos messages qui manquent ici",
-        "description": "Ce navigateur garde les noms et les couleurs de vos étiquettes. Les étiquettes elles-mêmes sont enregistrées sur vos messages. Cherchez dans votre messagerie les étiquettes qui manquent ici et ajoutez-les à nouveau.",
+        "description": "Cherchez dans votre messagerie les étiquettes qui manquent ici et ajoutez-les à nouveau.",
         "scan": "Rechercher des étiquettes",
         "rescan": "Analyser à nouveau",
         "scanning": "Analyse en cours… {scanned} e-mails sur {total}",
@@ -2518,6 +2527,11 @@
         "preview": "Aperçu si possible",
         "download": "Télécharger immédiatement"
       },
+      "attachment_preview_in": {
+        "label": "Ouvrir les aperçus",
+        "window": "Sur toute la fenêtre",
+        "mail_area": "Dans la zone de messagerie"
+      },
       "emails_per_page": {
         "10": "10 e-mails",
         "25": "25 e-mails",
@@ -2541,6 +2555,10 @@
       "show_conversation": {
         "label": "Afficher toute la conversation",
         "description": "Ouvre un message avec les autres messages de sa conversation. Lorsque cette option est désactivée, seul le message ouvert est affiché."
+      },
+      "desktop_clicks": {
+        "label": "Sélectionner les messages comme dans un logiciel de messagerie",
+        "description": "Ctrl, ⌘ ou Maj + clic inclut le message ouvert. Un clic simple annule la sélection."
       },
       "external_content": {
         "label": "Contenu externe",
@@ -5793,6 +5811,7 @@
       "error_delete": "Échec de la suppression du calendrier",
       "copy_url": "Copier l'adresse pour d'autres applications",
       "url_copied": "Adresse copiée",
+      "calendar_has_events": "{count, plural, one {Ce calendrier contient # événement.} other {Ce calendrier contient # événements.}}",
       "confirm_clear": "Supprimer tous les événements de \"{name}\" ? Cette action est irréversible.",
       "set_default": "Définir par défaut",
       "default_updated": "Calendrier par défaut mis à jour",
@@ -5979,6 +5998,10 @@
   "ux_pim_event": {
     "time_zone": "Fuseau horaire",
     "time_zone_line": "Fuseau horaire : {zone}",
+    "different_end_time_zone": "Autre fuseau horaire pour la fin",
+    "end_time_zone": "Fuseau horaire de fin",
+    "end_time_zone_line": "Fuseau horaire de fin : {zone}",
+    "use_start_time_zone": "Utiliser le fuseau horaire de début",
     "your_time": "{times} votre heure",
     "zone_times": "{times} {zone} ({local} votre heure)",
     "zone_only": "{times} {zone}",
@@ -6071,7 +6094,18 @@
     "any_size": "Toutes tailles",
     "larger_than_mb": "Plus de {size} Mo",
     "custom_size": "Taille personnalisée",
-    "name_or_address": "Nom ou adresse"
+    "name_or_address": "Nom ou adresse",
+    "older_than_days": "{count, plural, one {Plus de # jour} other {Plus de # jours}}",
+    "older_than_weeks": "{count, plural, one {Plus de # semaine} other {Plus de # semaines}}",
+    "older_than_months": "{count, plural, one {Plus de # mois} other {Plus de # mois}}",
+    "older_than_years": "{count, plural, one {Plus de # an} other {Plus de # ans}}",
+    "older_than_other": "Plus ancien que...",
+    "older_than_amount": "Nombre",
+    "older_than_unit": "Unité",
+    "unit_days": "{count, plural, one {jour} other {jours}}",
+    "unit_weeks": "{count, plural, one {semaine} other {semaines}}",
+    "unit_months": "{count, plural, one {mois} other {mois}}",
+    "unit_years": "{count, plural, one {an} other {ans}}"
   },
   "welcome": {
     "title": "Bienvenue dans votre boite mail",
@@ -6268,6 +6302,9 @@
     "show_hidden_files": "Afficher les fichiers cachés",
     "clear_search": "Effacer la recherche",
     "no_results_for": "Aucun élément de ce dossier ne correspond à \"{query}\"",
+    "no_names_for": "Aucun nom de fichier ne correspond à \"{query}\"",
+    "found_inside": "Trouvé dans le contenu",
+    "search_inside_failed": "Impossible de rechercher dans le contenu des fichiers.",
     "download_count": "{count, plural, one {Télécharger 1 fichier} other {Télécharger # fichiers}}",
     "delete_count": "{count, plural, one {Supprimer 1 élément} other {Supprimer # éléments}}",
     "close_details": "Fermer les détails",
@@ -6993,6 +7030,19 @@
     "reload": "Recharger"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# message non envoyé} other {# messages non envoyés}}",
+      "changes": "{count, plural, one {# modification qui n'a pas été enregistrée sur le serveur} other {# modifications qui n'ont pas été enregistrées sur le serveur}}"
+    },
+    "set_aside": {
+      "text": "Conservés fermés sur cet appareil, d'un ancien compte portant ce nom : {items}.",
+      "text_unknown": "Des messages non envoyés ou des modifications non enregistrées d'un ancien compte portant ce nom sont peut-être conservés fermés sur cet appareil.",
+      "delete": "Supprimer",
+      "delete_note": "Ils ne sont ni affichés ni envoyés. La suppression est définitive.",
+      "checking": "Bulwark vérifie encore quelque chose conservé sur cet appareil pour ce compte. Fermer ses autres onglets peut aider.",
+      "own": "Vos messages et modifications précédents non envoyés sont conservés sur cet appareil. Ils reviendront dès que plus rien d'autre n'attendra d'être envoyé.",
+      "since": "Depuis le {date}"
+    },
     "settings": {
       "title": "Hors ligne",
       "description": "Lire et écrire des e-mails sur cet appareil sans connexion.",
@@ -7789,6 +7839,7 @@
     "message_list": "Liste des messages",
     "reading_pane": "Volet de lecture",
     "name_unread": "{name}, {count} non lus",
+    "name_overdue": "{name}, {count} en retard",
     "name_count": "{name}, {count}",
     "app_signed_out": "Déconnecté de {name}",
     "app_offline": "Pas de connexion à {name}",
@@ -9258,6 +9309,8 @@
       "oauth_client_id": "ID client OAuth",
       "oauth_issuer": "URL de l'émetteur OAuth",
       "oauth_secret": "Secret client OAuth",
+      "oauth_secret_again": "Le client ou son fournisseur a changé. Saisissez à nouveau le secret.",
+      "oauth_secret_needed": "Le secret global n'est pas utilisé pour ce serveur. Saisissez le sien, sauf si le client est public.",
       "button_label": "Libellé du bouton de connexion",
       "button_placeholder": "Se connecter avec Google",
       "button_hint": "Avec un ID client, ce libellé donne au serveur son propre bouton de connexion sur la page de connexion, quel que soit le serveur sélectionné et même quand OAuth est désactivé globalement.",
@@ -9307,6 +9360,11 @@
       "client_id": "ID client",
       "client_secret": "Secret client",
       "secret_saved": "(enregistré - saisissez pour remplacer)",
+      "secret_method": "Mode d'envoi du secret",
+      "secret_method_description": "Le mode automatique suit ce que le fournisseur annonce. Ne le changez que si le fournisseur refuse le client.",
+      "secret_auto": "Automatique",
+      "secret_header": "En-tête ({method})",
+      "secret_body": "Corps ({method})",
       "issuer_url": "URL de l'émetteur",
       "private_endpoints": "Autoriser les points de terminaison privés",
       "private_endpoints_description": "Permettre aux points de terminaison découverts sur d'autres hôtes de pointer vers des adresses RFC-1918 ou de bouclage. Les points de terminaison sur l'hôte même de l'émetteur sont toujours autorisés : les configurations en split DNS en ont donc rarement besoin.",
@@ -10505,6 +10563,9 @@
       "website_url": "URL du site web de l'entreprise",
       "username_placeholder": "Texte d'exemple du champ e-mail de connexion",
       "forgot_password_url": "URL pour mot de passe oublié",
+      "welcome_title": "Titre de bienvenue",
+      "welcome_text": "Texte de bienvenue",
+      "welcome_text_description": "Affiché avec le titre dans la carte de connexion, ou à côté de celle-ci avec la disposition divisée sur un écran large. Une ligne vide commence un nouveau paragraphe. Le **gras**, l’*italique* et les [liens](https://example.com) fonctionnent.",
       "accessibility_statement_url": "URL de la déclaration d'accessibilité",
       "accessibility_feedback_url": "Signaler un obstacle (URL ou e-mail)",
       "feedback_placeholder": "{url} ou {email}",

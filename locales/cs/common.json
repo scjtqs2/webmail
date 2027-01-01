@@ -171,9 +171,15 @@
       "other_account": "Přihlášení bylo přijato, ale poštovní server nepotvrdil, že jde o stejný účet.",
       "name_in_use": "Tato adresa patřila jinému účtu, který je stále v tomto prohlížeči. Nejprve zde tento účet odeberte a pak se znovu přihlaste.",
       "not_waiting": "Tento účet byl přihlášen nebo odebrán na jiné kartě. Otevřete přihlašovací stránku znovu.",
-      "account_limit": "Seznam účtů je plný. Nejprve zde některý účet odeberte a pak se znovu přihlaste."
+      "account_limit": "Seznam účtů je plný. Nejprve zde některý účet odeberte a pak se znovu přihlaste.",
+      "store_not_cleared": "Data uložená v tomto zařízení pod tímto názvem se nepodařilo odložit stranou. Zavřete ostatní karty Bulwarku a zkuste to znovu.",
+      "browser_storage_full": "Úložiště prohlížeče pro Bulwark je plné, a proto se data uložená zde pod tímto názvem nepodařilo odložit stranou. Odhlaste účet, který zde už nepotřebujete, a zkuste to znovu, nebo smažte data tohoto webu v nastavení prohlížeče. Tím se smažou i neodeslané zprávy uložené zde."
     },
+    "remove_unsent": "S tímto účtem se smaže: {items}.",
+    "remove_unsent_unknown": "Tento účet tu může mít neodeslané zprávy nebo neuložené změny. Budou smazány.",
     "sign_in_as_new": "Přihlásit se jako nový účet",
+    "sign_out_unfinished": "Odhlášení se nedokončilo, takže tento prohlížeč může být stále přihlášený. Ukončíte to i smazáním dat tohoto webu v prohlížeči.",
+    "sign_out_again": "Odhlásit se znovu",
     "show_password": "Zobrazit heslo",
     "hide_password": "Skrýt heslo",
     "totp_toggle": "Mám kód z ověřovací aplikace",
@@ -1303,6 +1309,7 @@
     "saving": "Ukládání...",
     "draft_saved": "Koncept byl uložen",
     "save_failed": "Uložení selhalo",
+    "plugin_save_failed": "Koncept se neuložil, protože ho doplněk nedokázal připravit.",
     "discard_signed_out": "Koncept nebyl smazán: účet, ve kterém byl uložen, už není přihlášen. Zůstává v konceptech tohoto účtu.",
     "to_placeholder": "E-mailové adresy příjemců",
     "cc_placeholder": "Příjemci kopie",
@@ -1595,7 +1602,8 @@
   "confirm_dialog": {
     "confirm": "Potvrdit",
     "cancel": "Zrušit",
-    "cannot_undo": "Tuto akci nelze vrátit zpět."
+    "cannot_undo": "Tuto akci nelze vrátit zpět.",
+    "not_loaded": "Tohle se nepodařilo načíst. Zkontrolujte připojení nebo načtěte stránku znovu."
   },
   "common": {
     "print": "Tisk",
@@ -2156,6 +2164,7 @@
       "parent_field": "Nadřazený štítek",
       "no_parent": "Bez nadřazeného štítku",
       "too_long": "Tato cesta štítku je příliš dlouhá (nejvýše {max} znaků)",
+      "too_many": "Štítků je příliš mnoho. Než přidáte další, některé odstraňte.",
       "has_children_locked": "Pod tímto štítkem jsou vnořeny další štítky, proto jsou jeho název a nadřazený štítek uzamčeny. Nejprve je přesuňte nebo odeberte.",
       "has_children_delete": "Nejprve odeberte štítky vnořené pod tímto",
       "visibility_field": "Viditelnost v postranním panelu",
@@ -2166,7 +2175,7 @@
       },
       "unrecognized": {
         "title": "Najít štítky na zprávách, které tu chybí",
-        "description": "Tento prohlížeč ukládá názvy a barvy štítků. Samotné štítky jsou uložené na zprávách. Vyhledejte v poště štítky, které tu chybí, a znovu je přidejte.",
+        "description": "Vyhledejte v poště štítky, které tu chybí, a znovu je přidejte.",
         "scan": "Vyhledat štítky",
         "rescan": "Hledat znovu",
         "scanning": "Prohledávání… {scanned} z {total} zpráv",
@@ -2514,6 +2523,11 @@
         "preview": "Náhled, pokud je to možné",
         "download": "Okamžitě stáhnout"
       },
+      "attachment_preview_in": {
+        "label": "Otevírat náhledy",
+        "window": "Přes celé okno",
+        "mail_area": "V oblasti pošty"
+      },
       "emails_per_page": {
         "10": "10 zpráv",
         "25": "25 zpráv",
@@ -2537,6 +2551,10 @@
       "show_conversation": {
         "label": "Zobrazovat celou konverzaci",
         "description": "Otevře zprávu spolu s ostatními zprávami její konverzace. Když je vypnuto, zobrazí se jen zpráva, kterou otevřete."
+      },
+      "desktop_clicks": {
+        "label": "Vybírat zprávy jako v poštovním programu pro počítač",
+        "description": "Kliknutí s Ctrl, ⌘ nebo Shift zahrne i otevřenou zprávu. Obyčejné kliknutí výběr zruší."
       },
       "external_content": {
         "label": "Externí obsah",
@@ -5754,6 +5772,7 @@
       "default": "Výchozí",
       "row_actions": "Akce pro {name}",
       "confirm_delete": "Odstranit \"{name}\"? Všechny události v tomto kalendáři budou odstraněny.",
+      "calendar_has_events": "{count, plural, one {V tomto kalendáři je # událost.} few {V tomto kalendáři jsou # události.} many {V tomto kalendáři je # události.} other {V tomto kalendáři je # událostí.}}",
       "confirm_clear": "Vymazat všechny události z \"{name}\"? Tuto akci nelze vrátit zpět.",
       "set_default": "Nastavit jako výchozí",
       "default_updated": "Výchozí kalendář aktualizován",
@@ -5975,6 +5994,10 @@
   "ux_pim_event": {
     "time_zone": "Časové pásmo",
     "time_zone_line": "Časové pásmo: {zone}",
+    "different_end_time_zone": "Jiné časové pásmo konce",
+    "end_time_zone": "Časové pásmo konce",
+    "end_time_zone_line": "Časové pásmo konce: {zone}",
+    "use_start_time_zone": "Použít časové pásmo začátku",
     "your_time": "{times} váš čas",
     "zone_times": "{times} {zone} ({local} váš čas)",
     "zone_only": "{times} {zone}",
@@ -6067,7 +6090,18 @@
     "any_size": "Libovolná velikost",
     "larger_than_mb": "Větší než {size} MB",
     "custom_size": "Vlastní velikost",
-    "name_or_address": "Jméno nebo adresa"
+    "name_or_address": "Jméno nebo adresa",
+    "older_than_days": "{count, plural, one {Starší než # den} few {Starší než # dny} other {Starší než # dní}}",
+    "older_than_weeks": "{count, plural, one {Starší než # týden} few {Starší než # týdny} other {Starší než # týdnů}}",
+    "older_than_months": "{count, plural, one {Starší než # měsíc} few {Starší než # měsíce} other {Starší než # měsíců}}",
+    "older_than_years": "{count, plural, one {Starší než # rok} few {Starší než # roky} other {Starší než # let}}",
+    "older_than_other": "Starší než...",
+    "older_than_amount": "Počet",
+    "older_than_unit": "Jednotka",
+    "unit_days": "{count, plural, one {den} few {dny} other {dní}}",
+    "unit_weeks": "{count, plural, one {týden} few {týdny} other {týdnů}}",
+    "unit_months": "{count, plural, one {měsíc} few {měsíce} other {měsíců}}",
+    "unit_years": "{count, plural, one {rok} few {roky} other {let}}"
   },
   "welcome": {
     "title": "Vítejte ve své poštovní schránce",
@@ -6264,6 +6298,9 @@
     "show_hidden_files": "Zobrazovat skryté soubory",
     "clear_search": "Vymazat hledání",
     "no_results_for": "V této složce nic neodpovídá „{query}“",
+    "no_names_for": "Žádný název souboru neodpovídá „{query}“",
+    "found_inside": "Nalezeno uvnitř souboru",
+    "search_inside_failed": "Uvnitř souborů se nepodařilo hledat.",
     "download_count": "{count, plural, one {Stáhnout 1 soubor} few {Stáhnout # soubory} many {Stáhnout # souboru} other {Stáhnout # souborů}}",
     "delete_count": "{count, plural, one {Odstranit 1 položku} few {Odstranit # položky} many {Odstranit # položky} other {Odstranit # položek}}",
     "close_details": "Zavřít podrobnosti",
@@ -6989,6 +7026,19 @@
     "reload": "Načíst znovu"
   },
   "offline": {
+    "waiting": {
+      "messages": "{count, plural, one {# neodeslaná zpráva} few {# neodeslané zprávy} many {# neodeslané zprávy} other {# neodeslaných zpráv}}",
+      "changes": "{count, plural, one {# změna neuložená na serveru} few {# změny neuložené na serveru} many {# změny neuložené na serveru} other {# změn neuložených na serveru}}"
+    },
+    "set_aside": {
+      "text": "V tomto zařízení je uzavřeně uloženo z dřívějšího účtu s tímto názvem: {items}.",
+      "text_unknown": "V tomto zařízení mohou být uzavřeně uložené neodeslané zprávy nebo neuložené změny dřívějšího účtu s tímto názvem.",
+      "delete": "Odstranit",
+      "delete_note": "Nezobrazují se ani neodesílají. Smazání nelze vrátit zpět.",
+      "checking": "Bulwark ještě ověřuje něco, co je v tomto zařízení uloženo pro tento účet. Pomůže zavřít jeho ostatní karty.",
+      "own": "Vaše dřívější neodeslané zprávy a změny jsou uloženy v tomto zařízení. Vrátí se, jakmile na odeslání nebude čekat nic jiného.",
+      "since": "Od {date}"
+    },
     "settings": {
       "title": "Offline",
       "description": "Čtěte a pište poštu na tomto zařízení bez připojení.",
@@ -7785,6 +7835,7 @@
     "message_list": "Seznam zpráv",
     "reading_pane": "Podokno čtení",
     "name_unread": "{name}, Nepřečteno: {count}",
+    "name_overdue": "{name}, Po termínu: {count}",
     "name_count": "{name}, {count}",
     "app_signed_out": "Odhlášeno z {name}",
     "app_offline": "Žádné spojení s {name}",
@@ -9254,6 +9305,8 @@
       "oauth_client_id": "ID klienta OAuth",
       "oauth_issuer": "URL vydavatele OAuth",
       "oauth_secret": "Tajný klíč klienta OAuth",
+      "oauth_secret_again": "Klient nebo jeho poskytovatel se změnil. Zadejte tajný klíč znovu.",
+      "oauth_secret_needed": "Globální tajný klíč se pro tento server nepoužívá. Zadejte jeho vlastní, pokud klient není veřejný.",
       "button_label": "Popisek tlačítka přihlášení",
       "button_placeholder": "Přihlásit se přes Google",
       "button_hint": "S ID klienta dostane server s tímto popiskem vlastní tlačítko přihlášení na přihlašovací stránce, bez ohledu na to, který server je zvolený, a i když je OAuth globálně vypnutý.",
@@ -9303,6 +9356,11 @@
       "client_id": "ID klienta",
       "client_secret": "Tajný klíč klienta",
       "secret_saved": "(uložen - zadáním nového ho nahradíte)",
+      "secret_method": "Způsob odeslání tajného klíče",
+      "secret_method_description": "Automatická volba se řídí tím, co poskytovatel oznamuje. Změňte ji jen tehdy, když poskytovatel klienta odmítá.",
+      "secret_auto": "Automaticky",
+      "secret_header": "Hlavička ({method})",
+      "secret_body": "Tělo ({method})",
       "issuer_url": "URL vydavatele",
       "private_endpoints": "Povolit soukromé koncové body",
       "private_endpoints_description": "Povolí, aby nalezené koncové body na jiných hostitelích odkazovaly na adresy RFC-1918 nebo loopback. Koncové body na hostiteli samotného vydavatele jsou povoleny vždy, takže prostředí se split DNS to potřebují jen zřídka.",
@@ -10501,6 +10559,9 @@
       "website_url": "URL webu firmy",
       "username_placeholder": "Zástupný text pole e-mailu při přihlášení",
       "forgot_password_url": "URL pro „Zapomněli jste heslo?“",
+      "welcome_title": "Uvítací nadpis",
+      "welcome_text": "Uvítací text",
+      "welcome_text_description": "Zobrazuje se s nadpisem v přihlašovací kartě, nebo vedle ní při rozděleném rozložení na široké obrazovce. Prázdný řádek začíná nový odstavec. Funguje **tučné písmo**, *kurzíva* i [odkazy](https://example.com).",
       "accessibility_statement_url": "URL prohlášení o přístupnosti",
       "accessibility_feedback_url": "Nahlásit bariéru (URL nebo e-mail)",
       "feedback_placeholder": "{url} nebo {email}",
