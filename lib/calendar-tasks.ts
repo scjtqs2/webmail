@@ -1,6 +1,8 @@
 import { addDays, differenceInCalendarDays, format, isBefore, isSameDay, parseISO, startOfDay, endOfDay } from "date-fns";
 import type { Calendar, CalendarTask } from "@/lib/jmap/types";
 import type { TaskViewFilter } from "@/stores/task-store";
+import { compareTasksByManualOrder, type TaskSortOrder } from "@/lib/task-order";
+import { takesEvents } from "@/lib/calendar-targets";
 import { dateForWall, parseWall, wallClockFieldsAsUtc, wallString } from "@/lib/calendar-zoned-time";
 import { EVENT_STEPS, generateDates } from "@/lib/recurrence-dates";
 import {
@@ -26,13 +28,17 @@ export interface TaskDateRange {
 export function filterTasksByCalendars(
   tasks: CalendarTask[],
   selectedCalendarIds: string[],
-  calendars: Pick<Calendar, "id" | "isTasksOnly">[] = [],
+  calendars: (Pick<Calendar, "id" | "isTasksOnly"> & Partial<Calendar>)[] = [],
   hiddenTaskListIds: string[] = [],
 ): CalendarTask[] {
   const visible = new Set(selectedCalendarIds);
   const hidden = new Set(hiddenTaskListIds);
+  const fullCalendars = calendars as Calendar[];
   for (const cal of calendars) {
     if (!cal.isTasksOnly) continue;
+    // Shared calendars that still take events stay in the event sidebar and
+    // follow selectedCalendarIds instead of hiddenTaskListIds.
+    if (cal.isShared && takesEvents(cal as Calendar, fullCalendars)) continue;
     if (hidden.has(cal.id)) visible.delete(cal.id);
     else visible.add(cal.id);
   }
@@ -424,6 +430,7 @@ export function filterTasksForList(
   hiddenTaskListIds: string[],
   filter: TaskViewFilter,
   displayZone = getEffectiveTimeZone(),
+  sortOrder: TaskSortOrder = "default",
 ): CalendarTask[] {
   const hidden = new Set(hiddenTaskListIds);
   // A series is listed as its first open occurrence.
@@ -449,7 +456,7 @@ export function filterTasksForList(
   }
 
   // Sort: overdue first, then by due date (no due date last), then by priority
-  result.sort((a, b) => {
+  const compareDefault = (a: CalendarTask, b: CalendarTask): number => {
     // Completed tasks at the bottom
     if (a.progress === "completed" && b.progress !== "completed") return 1;
     if (a.progress !== "completed" && b.progress === "completed") return -1;
@@ -468,7 +475,11 @@ export function filterTasksForList(
     const aPri = a.priority || 10;
     const bPri = b.priority || 10;
     return aPri - bPri;
-  });
+  };
+
+  result.sort(sortOrder === "manual"
+    ? (a, b) => compareTasksByManualOrder(a, b, compareDefault)
+    : compareDefault);
 
   return result;
 }
